@@ -10,7 +10,7 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"effect": "4.1.5"
+		"effect": "4.1.7"
 	},
 	"devDependencies": {
 		"@openaudit/config": "workspace:*",

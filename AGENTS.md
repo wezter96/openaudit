@@ -24,7 +24,7 @@ Bun + TypeScript + **Effect 4** monorepo (Better-T-Stack). Scripts live in `pack
 - A new auditor or wrapped tool updates the counts in the README intro. `apps/cli/test/readme.test.ts` checks them against the registry, and checks that every wrapped tool is named and the lists stay sorted. Don't hard-code a total that features grow anywhere else; compare against the registry.
 
 ## Effect 4
-APIs differ from v3: `Context.Service<Self, Shape>()("id")`, `Effect.catch`, `Effect.catchDefect`, `Schema.Literals([...])`. When unsure, read the source in `node_modules/.bun/effect@4.0.3/node_modules/effect/src`.
+APIs differ from v3: `Context.Service<Self, Shape>()("id")`, `Effect.catch`, `Effect.catchDefect`, `Schema.Literals([...])`. When unsure, read the source in `packages/core/node_modules/effect/src`.
 
 <!-- BEGIN:turborepo-agent-rules -->
 
