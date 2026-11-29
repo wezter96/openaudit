@@ -29,6 +29,6 @@
 		"@types/bun": "catalog:",
 		"playwright": "1.65.1",
 		"typescript": "^6.0.3",
-		"wrangler": "^4.168.0"
+		"wrangler": "^4.169.0"
 	}
 }
