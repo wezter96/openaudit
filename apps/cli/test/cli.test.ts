@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	setDefaultTimeout,
+	test,
+} from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +15,10 @@ import { Schema } from "effect";
 import { parseConfig } from "../src/config";
 
 const BIN = join(import.meta.dir, "..", "src", "bin.ts");
+
+// Tests spawn the CLI several times in a row, and each cold start costs about a
+// second on a loaded machine, so the 5s default kills them under CI load.
+setDefaultTimeout(30_000);
 
 // --ai without an API key falls back to the Claude Code login; keep it out of tests.
 const NO_AI_LOGIN = {
