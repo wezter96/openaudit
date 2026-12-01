@@ -85,7 +85,7 @@
         "@openaudit/badge": "workspace:*",
         "astro": "7.4.13",
         "effect": "4.1.7",
-        "marked": "^18.3.0",
+        "marked": "^18.4.0",
         "yaml": "^2.9.1",
       },
       "devDependencies": {
@@ -96,7 +96,7 @@
         "@types/bun": "catalog:",
         "playwright": "1.65.1",
         "typescript": "^6.0.3",
-        "wrangler": "^4.169.0",
+        "wrangler": "^4.169.1",
       },
     },
     "apps/web": {
