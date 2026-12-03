@@ -19,7 +19,7 @@
 
 </div>
 
-openaudit runs 40 built-in auditors and wraps 53 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
+openaudit runs 41 built-in auditors and wraps 61 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
 
 - **One issue, one finding.** When gitleaks, TruffleHog and the built-in secret scan all find the same key, you get one finding that says who confirmed it, scored once.
 - **A report people actually read.** A self-contained interactive HTML page with an overview, a tab per area and an OWASP Top 10 / CWE Top 25 view. It also comes as JSON, SARIF, Markdown and CSV.
@@ -99,6 +99,7 @@ Wrapped tools run when they're installed.
   end-of-life runtimes and frameworks (endoflife.date),
   language strictness,
   lockfile integrity and install scripts,
+  MCP server config security (hardcoded secrets, dangerous flags, unencrypted remote URLs),
   performance,
   privacy (tracking SDKs, PII in logs),
   quality,
@@ -116,10 +117,14 @@ Wrapped tools run when they're installed.
     Brakeman,
     gosec,
     mobsfscan,
-    Semgrep
+    Semgrep,
+    Sobelow (mix)\*
   - **Types and lint:**
     Biome,
     clippy\*,
+    Cppcheck,
+    dart analyze,
+    detekt,
     ESLint\*,
     golangci-lint\*,
     mypy\*,
@@ -129,12 +134,15 @@ Wrapped tools run when they're installed.
     ruff,
     ShellCheck,
     staticcheck,
+    SwiftLint,
     tsc
   - **APIs:**
     oasdiff (breaking changes, in diff mode),
     Spectral
   - **Dependencies:**
     cargo-audit,
+    cargo-deny,
+    dotnet audit\*,
     govulncheck\*,
     Grype\*,
     npm/pnpm/bun audit,
@@ -142,6 +150,7 @@ Wrapped tools run when they're installed.
     pip-audit,
     Trivy
   - **Supply chain:**
+    cargo-geiger\*,
     GuardDog (malicious packages)\*,
     OpenSSF Scorecard,
     Syft licences\*

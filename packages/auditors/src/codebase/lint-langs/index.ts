@@ -6,9 +6,13 @@
  * PMD ignore project config that could.
  */
 
+export * from "./cpp";
+export * from "./dart";
 export * from "./go";
 export * from "./java";
+export * from "./kotlin";
 export * from "./php";
 export * from "./python";
 export * from "./rust";
 export * from "./shell";
+export * from "./swift";

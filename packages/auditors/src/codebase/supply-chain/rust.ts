@@ -1,4 +1,5 @@
 import {
+	type Category,
 	defineAuditor,
 	type FindingInput,
 	requireTool,
@@ -8,9 +9,9 @@ import {
 } from "@openaudit/core";
 import { Effect } from "effect";
 
-import { arr, parseJson, str, withTempDir } from "../../tool";
+import { arr, jsonLines, num, parseJson, str, withTempDir } from "../../tool";
 import { osvSeverity } from "../dependencies";
-import { isRecord } from "../util";
+import { cweUrl, isRecord, kebab, truncate } from "../util";
 import {
 	type AdvisoryId,
 	type FilePath,
@@ -186,6 +187,232 @@ export const cargoAudit = defineAuditor({
 						yield* parseJson(res.stdout, "cargo-audit"),
 						ws.root,
 						lock,
+					),
+				);
+			}
+			return findings;
+		}),
+});
+
+/* -------------------------------------------------------------------------- */
+/*                                 cargo-deny                                 */
+/* -------------------------------------------------------------------------- */
+
+const DENY_ID = "code.cargo-deny";
+
+const denyCategory = (code: string, hasAdvisory: boolean): Category => {
+	if (hasAdvisory || code.startsWith("A")) return "security";
+	if (code.startsWith("L")) return "compliance";
+	return "supply-chain";
+};
+
+const denySeverity = (
+	level: string | undefined,
+	advisory: Json | undefined,
+): Severity => {
+	if (advisory) {
+		const id = str(advisory.id) ?? "unknown";
+		const cvss = str(advisory.cvss);
+		if (cvss) return cargoSeverity(id, cvss);
+		return "high";
+	}
+	return (level ?? "").toLowerCase() === "error" ? "medium" : "low";
+};
+
+/** Parses NDJSON lines emitted by `cargo deny check --format json`. */
+export const parseCargoDenyReport = (
+	stdout: string,
+	file: FilePath = "Cargo.toml",
+): FindingInput[] => {
+	const findings: FindingInput[] = [];
+	for (const rec of jsonLines(stdout)) {
+		if (rec.type !== "diagnostic" || !isRecord(rec.fields)) continue;
+		const fields = rec.fields;
+		const level = str(fields.severity)?.toLowerCase();
+		if (level !== "error" && level !== "warning") continue;
+		const code = str(fields.code) ?? "deny";
+		const message = str(fields.message) ?? code;
+		const advisory = isRecord(fields.advisory) ? fields.advisory : undefined;
+		const advId = advisory ? str(advisory.id) : undefined;
+		const advUrl = advisory ? str(advisory.url) : undefined;
+		const aliases = advisory ? strings(advisory.aliases) : [];
+		findings.push({
+			ruleId: `${DENY_ID}/${kebab(code)}`,
+			title: truncate(
+				advId ? `${advId}: ${str(advisory?.title) ?? message}` : message,
+				100,
+			),
+			severity: denySeverity(level, advisory),
+			category: denyCategory(code, Boolean(advisory)),
+			message: `${message} (cargo-deny ${code}${advId ? `, ${advId}` : ""})`,
+			location: { file },
+			evidence: advId ?? code,
+			remediation:
+				"Update, replace, or configure policy for the flagged crate in `Cargo.toml` / `deny.toml`.",
+			references: [
+				...(advId ? [rustsecUrl(advId)] : []),
+				...(advUrl ? [advUrl] : []),
+				"https://embarkstudios.github.io/cargo-deny/",
+			],
+			confidence: "high",
+			tags: [
+				"rust",
+				"owasp-a06",
+				...(advId ? advisoryTags([advId, ...aliases]) : []),
+			],
+		});
+	}
+	return findings;
+};
+
+export const cargoDeny = defineAuditor({
+	id: DENY_ID,
+	title: "cargo-deny (Rust advisories, licenses & bans)",
+	description:
+		"Runs `cargo deny check --format json` on Rust manifests (`Cargo.toml`) to check RustSec advisories, dependency licenses, crate bans, and sources without compiling target code.",
+	categories: ["supply-chain", "security", "compliance"],
+	targets: ["codebase"],
+	engine: "external",
+	tool: "cargo-deny",
+	network: true,
+	defaultEnabled: true,
+	run: (ctx) =>
+		Effect.gen(function* () {
+			const ws = yield* requireWorkspace(ctx);
+			const manifests = yield* findFiles(
+				ctx,
+				(p) => baseOf(p) === "Cargo.toml",
+			);
+			if (!manifests.length) return yield* skip("No Cargo.toml found");
+			const bin = yield* requireTool(
+				ctx,
+				"cargo-deny",
+				"Install: cargo install cargo-deny --locked (or brew install cargo-deny).",
+			);
+			const findings: FindingInput[] = [];
+			for (const manifest of manifests) {
+				const res = yield* run(
+					ctx,
+					[
+						bin,
+						"check",
+						"--format",
+						"json",
+						"--manifest-path",
+						ws.absolute(manifest),
+					],
+					// 0 = clean, 1 = denied advisories/licenses/bans.
+					{ cwd: ws.root, okCodes: [0, 1] },
+				);
+				findings.push(...parseCargoDenyReport(res.stdout, manifest));
+			}
+			return findings;
+		}),
+});
+
+/* -------------------------------------------------------------------------- */
+/*                                cargo-geiger                                */
+/* -------------------------------------------------------------------------- */
+
+const GEIGER_ID = "code.cargo-geiger";
+
+const unsafeCount = (used: Json): number => {
+	let total = 0;
+	for (const key of [
+		"functions",
+		"exprs",
+		"item_impls",
+		"item_traits",
+		"methods",
+	]) {
+		const bucket = recordOf(used[key]);
+		total += num(bucket.unsafe_) ?? 0;
+	}
+	return total;
+};
+
+/** Parses `cargo geiger --output-format Json` output. */
+export const parseCargoGeigerReport = (
+	json: unknown,
+	file: FilePath = "Cargo.toml",
+): FindingInput[] => {
+	if (!isRecord(json)) return [];
+	const findings: FindingInput[] = [];
+	for (const item of arr(json.packages)) {
+		if (!isRecord(item)) continue;
+		const pkg = recordOf(item.package);
+		const id = recordOf(pkg.id);
+		const name = str(id.name);
+		if (!name) continue;
+		const version = str(id.version);
+		const unsafety = recordOf(item.unsafety);
+		const used = recordOf(unsafety.used);
+		const count = unsafeCount(used);
+		if (count <= 0) continue;
+		const at = version ? `${name}@${version}` : name;
+		findings.push({
+			ruleId: `${GEIGER_ID}/unsafe-usage`,
+			title: `${at} uses ${count} unsafe Rust construct${count === 1 ? "" : "s"}`,
+			severity: count >= 10 ? "medium" : "low",
+			category: "security",
+			message: `Crate ${at} contains ${count} used \`unsafe\` Rust construct${count === 1 ? "" : "s"} (functions, expressions, impls, traits, or methods).`,
+			location: { file },
+			evidence: `${at} (unsafe=${count})`,
+			remediation:
+				"Audit `unsafe` blocks for memory-safety invariants, add `// SAFETY:` comments, or prefer safe abstractions / `#![forbid(unsafe_code)]` where possible.",
+			references: ["https://github.com/geiger-rs/cargo-geiger", cweUrl(119)],
+			confidence: "high",
+			tags: ["rust", "unsafe", "cwe-119"],
+		});
+	}
+	return findings;
+};
+
+export const cargoGeiger = defineAuditor({
+	id: GEIGER_ID,
+	title: "cargo-geiger (Rust unsafe usage)",
+	description:
+		"Runs `cargo geiger --output-format Json` on Rust manifests (`Cargo.toml`) to quantify `unsafe` Rust usage across a crate and its dependency graph. Opt-in because cargo metadata resolution may inspect local/cached crates.",
+	categories: ["security", "supply-chain"],
+	targets: ["codebase"],
+	engine: "external",
+	tool: "cargo-geiger",
+	defaultEnabled: false,
+	run: (ctx) =>
+		Effect.gen(function* () {
+			const ws = yield* requireWorkspace(ctx);
+			const manifests = yield* findFiles(
+				ctx,
+				(p) => baseOf(p) === "Cargo.toml",
+			);
+			if (!manifests.length) return yield* skip("No Cargo.toml found");
+			const bin = yield* requireTool(
+				ctx,
+				"cargo-geiger",
+				"Install: cargo install cargo-geiger --locked.",
+			);
+			const findings: FindingInput[] = [];
+			for (const manifest of manifests) {
+				const res = yield* run(
+					ctx,
+					[
+						bin,
+						"--output-format",
+						"Json",
+						"--manifest-path",
+						ws.absolute(manifest),
+					],
+					{
+						cwd: ws.root,
+						okCodes: [0, 1],
+						env: { CARGO_NET_OFFLINE: "true" },
+					},
+				);
+				if (!res.stdout.trim()) continue;
+				findings.push(
+					...parseCargoGeigerReport(
+						yield* parseJson(res.stdout, "cargo-geiger"),
+						manifest,
 					),
 				);
 			}

@@ -1,11 +1,12 @@
 import type { Auditor } from "@openaudit/core";
 
+import { dotnetAudit } from "./dotnet";
 import { govulncheck } from "./go";
 import { grype, syftLicenses } from "./grype-syft";
 import { guarddog } from "./guarddog";
 import { bunAudit, npmAudit, pnpmAudit } from "./js-audits";
 import { pipAudit } from "./python";
-import { cargoAudit } from "./rust";
+import { cargoAudit, cargoDeny, cargoGeiger } from "./rust";
 import { scorecard } from "./scorecard";
 
 /**
@@ -21,6 +22,7 @@ import { scorecard } from "./scorecard";
  * guarddog would import from its cwd) in the target is never picked up.
  */
 
+export * from "./dotnet";
 export * from "./go";
 export * from "./grype-syft";
 export * from "./guarddog";
@@ -33,6 +35,9 @@ export const supplyChainToolAuditors: ReadonlyArray<Auditor> = [
 	govulncheck,
 	pipAudit,
 	cargoAudit,
+	cargoDeny,
+	cargoGeiger,
+	dotnetAudit,
 	npmAudit,
 	pnpmAudit,
 	bunAudit,

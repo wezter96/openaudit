@@ -125,4 +125,28 @@ describe("code.security", () => {
 		expect(findings[0]?.evidence).not.toContain(password);
 		expect(findings[0]?.evidence).toContain("postgres://admin:");
 	});
+
+	test("RegExp.prototype.exec() is not flagged as child_process command injection", () => {
+		const d = "$";
+		const text = [
+			'import { execFile } from "node:child_process";',
+			'const m1 = /foo(\\d+)/g.exec("prefix" + input);',
+			`const m2 = /bar/.exec(\`hello ${d}{user}\`);`,
+			'const m3 = new RegExp("baz").exec("a" + b);',
+			'const re = /qux/; const m4 = re.exec("x" + y);',
+			"const linePattern = /abc/; const m5 = linePattern.exec(a + b);",
+		].join("\n");
+		expect(scanSecurity({ path: "a.ts", text })).toEqual([]);
+	});
+
+	test("child_process.exec() with variables is still flagged", () => {
+		const d = "$";
+		const text = [
+			'import cp from "node:child_process";',
+			`cp.exec(\`ls ${d}{dir}\`);`,
+		].join("\n");
+		expect(scanSecurity({ path: "a.ts", text }).map((f) => f.ruleId)).toEqual([
+			"code.security/command-injection",
+		]);
+	});
 });

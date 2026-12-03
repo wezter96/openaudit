@@ -184,4 +184,40 @@ describe("code.history auditor (real git)", () => {
 		const report = await runAuditor(codeHistory, root);
 		expect(report.results[0]?.status).toBe("skipped");
 	});
+
+	test("supports linked git worktrees where .git is a gitfile", async () => {
+		const { repo, markers } = hostileRepo();
+		const wtParent = mkdtempSync(join(tmpdir(), "openaudit-wt-"));
+		tmps.push(wtParent);
+		const wt = join(wtParent, "linked");
+		git(repo, [
+			"-c",
+			"core.fsmonitor=false",
+			"worktree",
+			"add",
+			"-q",
+			"-b",
+			"wt-branch",
+			wt,
+		]);
+		const report = await runAuditor(codeHistory, wt);
+		expect(report.results[0]?.status).not.toBe("skipped");
+		const findings = report.results.flatMap((r) => r.findings);
+		expect(findings.map((f) => f.ruleId).sort()).toEqual([
+			"code.history/change-coupling",
+			"code.history/truck-factor",
+		]);
+		for (const name of ["fsmonitor", "external", "pager", "gpg"])
+			expect(existsSync(join(markers, name))).toBe(false);
+	});
+
+	test("still refuses a forged .git gitfile pointing to an unrelated repo", async () => {
+		const { repo } = hostileRepo();
+		const fake = mkdtempSync(join(tmpdir(), "openaudit-fake-wt-"));
+		tmps.push(fake);
+		writeFileSync(join(fake, ".git"), `gitdir: ${join(repo, ".git")}\n`);
+		writeFileSync(join(fake, "a.ts"), "export const a = 1;\n");
+		const report = await runAuditor(codeHistory, fake);
+		expect(report.results[0]?.status).toBe("skipped");
+	});
 });

@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { type AuditContext, AuditorError } from "@openaudit/core";
 import { Effect } from "effect";
@@ -157,11 +157,48 @@ const runLog = (ctx: AuditContext, git: Dir, common: Dir, head: ObjectId) =>
 	);
 
 /**
+ * Resolves a genuine linked git worktree where `.git` is a regular file
+ * (`gitdir: /path/to/.git/worktrees/<name>`). Verifies bidirectional linkage
+ * (`<gitdir>/gitdir` points back to `<root>/.git`) so a hostile repository
+ * cannot aim a gitfile at an unrelated repository on disk.
+ */
+const resolveLinkedWorktree = async (
+	root: Dir,
+): Promise<{ readonly gitDir: Dir; readonly common: Dir } | undefined> => {
+	const top = await realpath(root).catch(() => undefined);
+	if (!top) return undefined;
+	const dotGit = join(top, ".git");
+	const st = await lstat(dotGit).catch(() => undefined);
+	if (!st?.isFile() || st.isSymbolicLink()) return undefined;
+	const text = await readFile(dotGit, "utf8").catch(() => undefined);
+	const pointer = text ? /^gitdir: (.+)$/m.exec(text)?.[1]?.trim() : undefined;
+	if (!pointer) return undefined;
+	const gitDir = await realpath(resolve(top, pointer)).catch(() => undefined);
+	if (!gitDir) return undefined;
+	const gitDirStat = await lstat(gitDir).catch(() => undefined);
+	if (!gitDirStat?.isDirectory()) return undefined;
+	const backRef = await readTrimmed(join(gitDir, "gitdir"));
+	if (!backRef) return undefined;
+	const backTarget = await realpath(resolve(gitDir, backRef)).catch(
+		() => undefined,
+	);
+	const realDotGit = await realpath(dotGit).catch(() => undefined);
+	if (!backTarget || !realDotGit || backTarget !== realDotGit) return undefined;
+	const common = await commonDirOf(gitDir);
+	const commonReal = await realpath(common).catch(() => undefined);
+	if (!commonReal) return undefined;
+	const commonStat = await lstat(commonReal).catch(() => undefined);
+	if (!commonStat?.isDirectory()) return undefined;
+	return { gitDir, common: commonReal };
+};
+
+/**
  * The last year of non-merge commits on HEAD. `confineGitDir` first checks
- * the target's git directory stays inside the target; git then runs on a
- * scratch git directory that borrows only the target's objects, so the
- * target's config, hooks and attributes are never read. `git log
- * --name-only` compares commits, never the working tree.
+ * the target's git directory stays inside the target (falling back to a
+ * bidirectionally verified linked git worktree); git then runs on a scratch
+ * git directory that borrows only the target's objects, so the target's
+ * config, hooks and attributes are never read. `git log --name-only` compares
+ * commits, never the working tree.
  */
 export const readHistory = (
 	ctx: AuditContext,
@@ -178,11 +215,18 @@ export const readHistory = (
 					cause,
 				}),
 		});
-		if ("refused" in confined) return { unavailable: confined.refused };
-		const common = yield* Effect.promise(() => commonDirOf(confined.gitDir));
-		const head = yield* Effect.promise(() =>
-			headCommit(confined.gitDir, common),
-		);
+		let gitDir: Dir;
+		let common: Dir;
+		if ("refused" in confined) {
+			const wt = yield* Effect.promise(() => resolveLinkedWorktree(root));
+			if (!wt) return { unavailable: confined.refused };
+			gitDir = wt.gitDir;
+			common = wt.common;
+		} else {
+			gitDir = confined.gitDir;
+			common = yield* Effect.promise(() => commonDirOf(gitDir));
+		}
+		const head = yield* Effect.promise(() => headCommit(gitDir, common));
 		if (!head) return { commits: [] };
 		const res = yield* runLog(ctx, git, common, head);
 		if (res.code !== 0)

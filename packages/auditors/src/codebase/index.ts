@@ -14,6 +14,9 @@ import { licenses } from "./licenses";
 import { lintJsAuditors } from "./lint-js";
 import {
 	clippy,
+	cppcheck,
+	dartAnalyze,
+	detekt,
 	golangciLint,
 	mypy,
 	phpstan,
@@ -21,8 +24,10 @@ import {
 	ruff,
 	shellcheck,
 	staticcheck,
+	swiftlint,
 } from "./lint-langs";
 import { lockfiles } from "./lockfiles";
+import { mcpConfig } from "./mcp-config";
 import { mobsfscan } from "./mobsfscan";
 import { oasdiff } from "./oasdiff";
 import { performanceAuditor } from "./performance";
@@ -33,6 +38,7 @@ import { bandit, brakeman, gosec, trufflehog } from "./sast-tools";
 import { secrets } from "./secrets";
 import { secretsHistory } from "./secrets-history";
 import { security } from "./security";
+import { sobelow } from "./sobelow";
 import { spectral } from "./spectral";
 import { strictness } from "./strictness";
 import { supplyChainToolAuditors } from "./supply-chain-tools";
@@ -57,6 +63,7 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	api,
 	codePrivacy,
 	agentConfig,
+	mcpConfig,
 	gitleaks,
 	semgrep,
 	osvScanner,
@@ -65,6 +72,7 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	bandit,
 	gosec,
 	brakeman,
+	sobelow,
 	jscpd,
 	knip,
 	scancode,
@@ -79,6 +87,10 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	golangciLint,
 	phpstan,
 	pmd,
+	dartAnalyze,
+	swiftlint,
+	detekt,
+	cppcheck,
 	spectral,
 	oasdiff,
 	secretsHistory,

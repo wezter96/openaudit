@@ -70,6 +70,58 @@ describe("container.compose", () => {
 			hostIp: undefined,
 			container: 27017,
 		});
+		const d = "$";
+		expect(parsePort(`${d}{BIND_ADDRESS:-127.0.0.1}:3306:3306`)).toEqual({
+			hostIp: `${d}{BIND_ADDRESS:-127.0.0.1}`,
+			container: 3306,
+		});
+		expect(parsePort(`${d}{BIND_ADDRESS:-::1}:5432:5432`)).toEqual({
+			hostIp: `${d}{BIND_ADDRESS:-::1}`,
+			container: 5432,
+		});
+	});
+
+	test("does not flag database ports bound via shell variable with loopback default", () => {
+		const d = "$";
+		const text = [
+			"services:",
+			"  db:",
+			"    image: mysql:8.4",
+			"    restart: unless-stopped",
+			"    healthcheck:",
+			"      disable: true",
+			"    ports:",
+			`      - "${d}{BIND_ADDRESS:-127.0.0.1}:3306:3306"`,
+			`      - "${d}{BIND_ADDRESS-127.0.0.1}:5432:5432"`,
+			`      - "${d}{BIND_ADDRESS:-::1}:6379:6379"`,
+			`      - "${d}{BIND_ADDRESS:-[::1]}:27017:27017"`,
+			`      - "${d}{BIND_ADDRESS:-localhost}:9200:9200"`,
+			"      - target: 1433",
+			"        published: 1433",
+			`        host_ip: "${d}{BIND_ADDRESS:-127.0.0.1}"`,
+		].join("\n");
+		expect(auditCompose("docker-compose.yml", text)).toEqual([]);
+	});
+
+	test("still flags database ports with non-loopback or missing variable defaults", () => {
+		const d = "$";
+		const text = [
+			"services:",
+			"  db:",
+			"    image: mysql:8.4",
+			"    restart: unless-stopped",
+			"    healthcheck:",
+			"      disable: true",
+			"    ports:",
+			`      - "${d}{BIND_ADDRESS:-0.0.0.0}:3306:3306"`,
+			`      - "${d}{BIND_ADDRESS}:5432:5432"`,
+		].join("\n");
+		expect(
+			auditCompose("docker-compose.yml", text).map((f) => f.ruleId),
+		).toEqual([
+			"container.compose/database-port-exposed",
+			"container.compose/database-port-exposed",
+		]);
 	});
 
 	test("long-syntax volumes, deploy restart policy and list env", () => {

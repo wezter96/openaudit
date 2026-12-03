@@ -52,6 +52,38 @@ interface PortBinding {
 	readonly container: number | undefined;
 }
 
+/** Splits a short port spec on `:` outside `${...}` interpolations and `[...]` IPv6 literals. */
+const splitPortSpec = (spec: string): string[] => {
+	const parts: string[] = [];
+	let cur = "";
+	let braces = 0;
+	let brackets = 0;
+	for (let i = 0; i < spec.length; i++) {
+		const ch = spec[i] ?? "";
+		if (ch === "$" && spec[i + 1] === "{") {
+			braces++;
+			cur += "${";
+			i++;
+			continue;
+		}
+		if (ch === "}" && braces > 0) {
+			braces--;
+			cur += ch;
+			continue;
+		}
+		if (ch === "[" && braces === 0) brackets++;
+		else if (ch === "]" && braces === 0 && brackets > 0) brackets--;
+		if (ch === ":" && braces === 0 && brackets === 0) {
+			parts.push(cur);
+			cur = "";
+			continue;
+		}
+		cur += ch;
+	}
+	parts.push(cur);
+	return parts;
+};
+
 /** Parses short (`127.0.0.1:5432:5432/tcp`) and long port syntax. */
 export const parsePort = (entry: unknown): PortBinding => {
 	const long = asRecord(entry);
@@ -61,13 +93,12 @@ export const parsePort = (entry: unknown): PortBinding => {
 			container: Number.parseInt(String(long.target ?? ""), 10) || undefined,
 		};
 	const spec = String(entry).replace(/\/(tcp|udp|sctp)$/, "");
-	const ipv6 = /^\[([^\]]+)\]:(.*)$/.exec(spec);
-	const parts = ipv6
-		? [ipv6[1] ?? "", ...(ipv6[2] ?? "").split(":")]
-		: spec.split(":");
+	const parts = splitPortSpec(spec);
+	const rawHost = parts.length === 3 ? parts[0] : undefined;
+	const hostIp = rawHost?.replace(/^\[([^\]]+)\]$/, "$1");
 	const containerPart = parts[parts.length - 1] ?? "";
 	return {
-		hostIp: parts.length === 3 ? parts[0] : undefined,
+		hostIp,
 		container:
 			Number.parseInt(containerPart.split("-")[0] ?? "", 10) || undefined,
 	};
@@ -288,8 +319,14 @@ const plaintextSecretFindings: ServiceRule = (service) =>
 			}),
 		);
 
-const isLoopback = (hostIp: string | undefined) =>
-	hostIp !== undefined && hostIp !== "" && LOOPBACK_RE.test(hostIp);
+const VAR_DEFAULT_RE = /^\$\{[A-Za-z_]\w*:?-(.+)\}$/;
+
+const isLoopback = (hostIp: string | undefined): boolean => {
+	if (!hostIp) return false;
+	if (LOOPBACK_RE.test(hostIp)) return true;
+	const m = VAR_DEFAULT_RE.exec(hostIp);
+	return m?.[1] !== undefined && LOOPBACK_RE.test(m[1]);
+};
 
 const databasePortFindings: ServiceRule = (service) =>
 	asArray(service.svc.ports).flatMap((p, i) => {

@@ -380,7 +380,7 @@ describe("untrusted target config", () => {
 		const ran = JSON.parse(res.stdout).results.map(
 			(r: { auditor: string }) => r.auditor,
 		);
-		expect(ran).toEqual(["code.hygiene"]);
+		expect(ran).toEqual(["code.hygiene", "agent.mcp-config"]);
 		await rm(root, { recursive: true, force: true });
 	});
 

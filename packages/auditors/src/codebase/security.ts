@@ -45,6 +45,7 @@ interface MatchContext {
 	readonly window: string;
 	readonly text: string;
 	readonly path: string;
+	readonly index: number;
 }
 
 interface SastRule {
@@ -67,6 +68,20 @@ const PASSWORD_CONTEXT = /passw|pwd|credential/i;
 
 const isStringLiteral = (s: string) =>
 	/^\s*(?:"[^"$]*"|'[^']*'|`[^`$]*`)\s*;?\s*$/.test(s);
+
+const REGEX_RECEIVER_RE =
+	/(?:^|[^$\w])(?:re|regex|regexp|pattern|matcher)$|(?:\w+(?:Regex|RegExp|Pattern)|[A-Z0-9_]+_(?:RE|REGEX|PATTERN))$/;
+
+/** True when `exec(` is a `RegExp.prototype.exec()` call rather than `child_process.exec()`. */
+const isRegExpExec = (text: string, index: number): boolean => {
+	const prefix = text.slice(Math.max(0, index - 160), index);
+	const dot = /\.\s*$/.exec(prefix);
+	if (!dot) return false;
+	const receiver = prefix.slice(0, dot.index).trimEnd();
+	if (/\/[dgimsuvy]*$/.test(receiver)) return true;
+	if (/\bRegExp\s*\([^)\n]*\)$/.test(receiver)) return true;
+	return REGEX_RECEIVER_RE.test(receiver);
+};
 
 export const SAST_RULES: ReadonlyArray<SastRule> = [
 	{
@@ -126,8 +141,12 @@ export const SAST_RULES: ReadonlyArray<SastRule> = [
 				/new\s+ProcessBuilder\([^)\n]*"(?:sh|bash|cmd)"\s*,\s*"(?:-c|\/c)"/g,
 			],
 		},
-		when: ({ text, path }) =>
-			languageOf(path) !== "js" || /child_process|shelljs/.test(text),
+		when: ({ match, text, path, index }) => {
+			if (languageOf(path) !== "js") return true;
+			if (!/child_process|shelljs/.test(text)) return false;
+			if (/^exec\s*\(/.test(match) && isRegExpExec(text, index)) return false;
+			return true;
+		},
 	},
 	{
 		id: "xss",
@@ -617,6 +636,7 @@ const whenHolds = (
 			window: windowAt(file.text, index),
 			text: file.text,
 			path: file.path,
+			index,
 		})
 	);
 };
