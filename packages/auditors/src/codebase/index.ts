@@ -28,6 +28,7 @@ import {
 } from "./lint-langs";
 import { lockfiles } from "./lockfiles";
 import { mcpConfig } from "./mcp-config";
+import { meshPolicy } from "./mesh-policy";
 import { mobsfscan } from "./mobsfscan";
 import { oasdiff } from "./oasdiff";
 import { performanceAuditor } from "./performance";
@@ -64,6 +65,7 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	codePrivacy,
 	agentConfig,
 	mcpConfig,
+	meshPolicy,
 	gitleaks,
 	semgrep,
 	osvScanner,

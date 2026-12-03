@@ -19,7 +19,7 @@
 
 </div>
 
-openaudit runs 41 built-in auditors and wraps 61 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
+openaudit runs 42 built-in auditors and wraps 61 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
 
 - **One issue, one finding.** When gitleaks, TruffleHog and the built-in secret scan all find the same key, you get one finding that says who confirmed it, scored once.
 - **A report people actually read.** A self-contained interactive HTML page with an overview, a tab per area and an OWASP Top 10 / CWE Top 25 view. It also comes as JSON, SARIF, Markdown and CSV.
@@ -91,6 +91,7 @@ Wrapped tools run when they're installed.
 
 - **Built in:**
   accessibility,
+  AgentMesh policy security (default-allow egress, wildcard egress, excessive lease TTLs, unapproved high-privilege capabilities, cleartext HTTP egress, disabled post-quantum crypto, unverified coordinator),
   AI-agent config (hidden instructions in AGENTS.md and Cursor/Copilot rules, unpinned or plaintext MCP servers, over-broad agent permissions),
   API specs (OpenAPI, GraphQL),
   change coupling and knowledge risk from git history,
