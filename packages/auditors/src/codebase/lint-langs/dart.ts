@@ -24,13 +24,18 @@ const DART_SEVERITY: Record<string, Severity> = {
 	INFO: "info",
 };
 
+const RELIABILITY_SEVERITIES = new Set(["ERROR", "WARNING"]);
+const RELIABILITY_TYPES = new Set(["COMPILE_TIME_ERROR", "STATIC_WARNING"]);
+
 const DART_CATEGORY = (severity: string, type: string): Category =>
-	severity === "ERROR" ||
-	severity === "WARNING" ||
-	type === "COMPILE_TIME_ERROR" ||
-	type === "STATIC_WARNING"
+	RELIABILITY_SEVERITIES.has(severity) || RELIABILITY_TYPES.has(type)
 		? "reliability"
 		: "maintainability";
+
+const positiveInt = (raw: string): number | undefined => {
+	const n = Number.parseInt(raw, 10);
+	return Number.isFinite(n) && n > 0 ? n : undefined;
+};
 
 /** Splits a `dart analyze --format=machine` line on unescaped `|` separators. */
 const splitMachineLine = (line: string): string[] => {
@@ -54,6 +59,72 @@ const splitMachineLine = (line: string): string[] => {
 	return parts;
 };
 
+interface DartRow {
+	readonly severity: Severity;
+	readonly sevKey: string;
+	readonly type: string;
+	readonly code: string;
+	readonly file: FilePath;
+	readonly prefix: FilePath;
+	readonly lineStr: string;
+	readonly colStr: string;
+	readonly message: string;
+}
+
+const buildDartFinding = (row: DartRow): FindingInput => ({
+	ruleId: `${ID}/${kebab(row.code)}`,
+	title: truncate(row.message.replace(/\.$/, ""), 100),
+	severity: row.severity,
+	category: DART_CATEGORY(row.sevKey, row.type.toUpperCase()),
+	message: `${row.message} (dart analyze: ${row.code})`,
+	location: {
+		file: row.prefix ? `${row.prefix}/${row.file}` : row.file,
+		line: positiveInt(row.lineStr),
+		column: positiveInt(row.colStr),
+	},
+	remediation:
+		"Fix the analyzer diagnostic, or document a scoped `// ignore: <lint>` comment if intentional.",
+	references: [`https://dart.dev/tools/linter-rules/${row.code.toLowerCase()}`],
+	confidence: "high",
+	tags: ["dart", ...(row.type ? [`dart-${kebab(row.type)}`] : [])],
+});
+
+const parseDartLine = (
+	raw: string,
+	root: FilePath,
+	prefix: FilePath,
+): FindingInput | undefined => {
+	const line = raw.trim();
+	const parts = line ? splitMachineLine(line) : [];
+	if (parts.length < 8) return undefined;
+	const [
+		sevRaw = "",
+		type = "",
+		code = "",
+		filePath = "",
+		lineStr = "",
+		colStr = "",
+		,
+		...rest
+	] = parts;
+	const sevKey = sevRaw.toUpperCase();
+	const severity = DART_SEVERITY[sevKey];
+	if (!severity || !code) return undefined;
+	const file = inRoot(root, filePath);
+	if (!file) return undefined;
+	return buildDartFinding({
+		severity,
+		sevKey,
+		type,
+		code,
+		file,
+		prefix,
+		lineStr,
+		colStr,
+		message: rest.join("|").trim() || code,
+	});
+};
+
 /**
  * Parses `dart analyze --format=machine` output:
  * `SEVERITY|TYPE|ERROR_CODE|FILE_PATH|LINE|COLUMN|LENGTH|MESSAGE`
@@ -65,44 +136,8 @@ export const parseDartAnalyzeOutput = (
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];
 	for (const raw of stdout.split("\n")) {
-		const line = raw.trim();
-		if (!line) continue;
-		const parts = splitMachineLine(line);
-		if (parts.length < 8) continue;
-		const [
-			sevRaw = "",
-			type = "",
-			code = "",
-			filePath = "",
-			lineStr = "",
-			colStr = "",
-			,
-			...rest
-		] = parts;
-		const severity = DART_SEVERITY[sevRaw.toUpperCase()];
-		if (!severity || !code) continue;
-		const file = inRoot(root, filePath);
-		if (!file) continue;
-		const message = rest.join("|").trim() || code;
-		const lineNo = Number.parseInt(lineStr, 10);
-		const colNo = Number.parseInt(colStr, 10);
-		findings.push({
-			ruleId: `${ID}/${kebab(code)}`,
-			title: truncate(message.replace(/\.$/, ""), 100),
-			severity,
-			category: DART_CATEGORY(sevRaw.toUpperCase(), type.toUpperCase()),
-			message: `${message} (dart analyze: ${code})`,
-			location: {
-				file: prefix ? `${prefix}/${file}` : file,
-				line: Number.isFinite(lineNo) && lineNo > 0 ? lineNo : undefined,
-				column: Number.isFinite(colNo) && colNo > 0 ? colNo : undefined,
-			},
-			remediation:
-				"Fix the analyzer diagnostic, or document a scoped `// ignore: <lint>` comment if intentional.",
-			references: [`https://dart.dev/tools/linter-rules/${code.toLowerCase()}`],
-			confidence: "high",
-			tags: ["dart", ...(type ? [`dart-${kebab(type)}`] : [])],
-		});
+		const finding = parseDartLine(raw, root, prefix);
+		if (finding) findings.push(finding);
 	}
 	return dedupe(findings);
 };

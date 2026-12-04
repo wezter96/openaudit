@@ -156,6 +156,35 @@ const runLog = (ctx: AuditContext, git: Dir, common: Dir, head: ObjectId) =>
 		}),
 	);
 
+const safeRealpath = (p: string): Promise<string | undefined> =>
+	realpath(p).catch(() => undefined);
+
+const realDirectory = async (p: string): Promise<Dir | undefined> => {
+	const real = await safeRealpath(p);
+	if (!real) return undefined;
+	const st = await lstat(real).catch(() => undefined);
+	return st?.isDirectory() ? real : undefined;
+};
+
+const readGitfilePointer = async (
+	dotGit: string,
+): Promise<string | undefined> => {
+	const st = await lstat(dotGit).catch(() => undefined);
+	if (!st?.isFile() || st.isSymbolicLink()) return undefined;
+	const text = await readFile(dotGit, "utf8").catch(() => undefined);
+	return text ? /^gitdir: (.+)$/m.exec(text)?.[1]?.trim() : undefined;
+};
+
+const verifyBackRef = async (gitDir: Dir, dotGit: string): Promise<boolean> => {
+	const backRef = await readTrimmed(join(gitDir, "gitdir"));
+	if (!backRef) return false;
+	const [backTarget, realDotGit] = await Promise.all([
+		safeRealpath(resolve(gitDir, backRef)),
+		safeRealpath(dotGit),
+	]);
+	return Boolean(backTarget && backTarget === realDotGit);
+};
+
 /**
  * Resolves a genuine linked git worktree where `.git` is a regular file
  * (`gitdir: /path/to/.git/worktrees/<name>`). Verifies bidirectional linkage
@@ -165,31 +194,15 @@ const runLog = (ctx: AuditContext, git: Dir, common: Dir, head: ObjectId) =>
 const resolveLinkedWorktree = async (
 	root: Dir,
 ): Promise<{ readonly gitDir: Dir; readonly common: Dir } | undefined> => {
-	const top = await realpath(root).catch(() => undefined);
+	const top = await safeRealpath(root);
 	if (!top) return undefined;
 	const dotGit = join(top, ".git");
-	const st = await lstat(dotGit).catch(() => undefined);
-	if (!st?.isFile() || st.isSymbolicLink()) return undefined;
-	const text = await readFile(dotGit, "utf8").catch(() => undefined);
-	const pointer = text ? /^gitdir: (.+)$/m.exec(text)?.[1]?.trim() : undefined;
+	const pointer = await readGitfilePointer(dotGit);
 	if (!pointer) return undefined;
-	const gitDir = await realpath(resolve(top, pointer)).catch(() => undefined);
-	if (!gitDir) return undefined;
-	const gitDirStat = await lstat(gitDir).catch(() => undefined);
-	if (!gitDirStat?.isDirectory()) return undefined;
-	const backRef = await readTrimmed(join(gitDir, "gitdir"));
-	if (!backRef) return undefined;
-	const backTarget = await realpath(resolve(gitDir, backRef)).catch(
-		() => undefined,
-	);
-	const realDotGit = await realpath(dotGit).catch(() => undefined);
-	if (!backTarget || !realDotGit || backTarget !== realDotGit) return undefined;
-	const common = await commonDirOf(gitDir);
-	const commonReal = await realpath(common).catch(() => undefined);
-	if (!commonReal) return undefined;
-	const commonStat = await lstat(commonReal).catch(() => undefined);
-	if (!commonStat?.isDirectory()) return undefined;
-	return { gitDir, common: commonReal };
+	const gitDir = await realDirectory(resolve(top, pointer));
+	if (!gitDir || !(await verifyBackRef(gitDir, dotGit))) return undefined;
+	const common = await realDirectory(await commonDirOf(gitDir));
+	return common ? { gitDir, common } : undefined;
 };
 
 /**

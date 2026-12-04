@@ -134,7 +134,7 @@ if(!tabs.length){routeStacked(target);return;}
 const i=panelIndex(id);
 if(i>=0){select(i);return;}
 if(inTab(target)){reveal(target);return;}
-select(current<0?0:current);
+select(Math.max(current,0));
 }
 function routeStacked(target){if(target&&target.tagName!=="SECTION")reveal(target);}
 function inTab(el){if(!el||!tabs.length)return false;return closest(el,".panel")!==null;}

@@ -52,55 +52,73 @@ interface PortBinding {
 	readonly container: number | undefined;
 }
 
+interface PortScanState {
+	braces: number;
+	brackets: number;
+}
+
+const updateBracketDepth = (state: PortScanState, ch: string): void => {
+	if (state.braces > 0) return;
+	if (ch === "[") state.brackets++;
+	else if (ch === "]" && state.brackets > 0) state.brackets--;
+};
+
+const isTopLevelColon = (state: PortScanState, ch: string): boolean =>
+	ch === ":" && state.braces + state.brackets === 0;
+
+const isInterpolationStart = (spec: string, i: number): boolean =>
+	spec[i] === "$" && spec[i + 1] === "{";
+
 /** Splits a short port spec on `:` outside `${...}` interpolations and `[...]` IPv6 literals. */
 const splitPortSpec = (spec: string): string[] => {
 	const parts: string[] = [];
+	const state: PortScanState = { braces: 0, brackets: 0 };
 	let cur = "";
-	let braces = 0;
-	let brackets = 0;
 	for (let i = 0; i < spec.length; i++) {
-		const ch = spec[i] ?? "";
-		if (ch === "$" && spec[i + 1] === "{") {
-			braces++;
+		if (isInterpolationStart(spec, i)) {
+			state.braces++;
 			cur += "${";
 			i++;
 			continue;
 		}
-		if (ch === "}" && braces > 0) {
-			braces--;
+		const ch = spec[i] ?? "";
+		if (ch === "}" && state.braces > 0) {
+			state.braces--;
 			cur += ch;
 			continue;
 		}
-		if (ch === "[" && braces === 0) brackets++;
-		else if (ch === "]" && braces === 0 && brackets > 0) brackets--;
-		if (ch === ":" && braces === 0 && brackets === 0) {
+		if (isTopLevelColon(state, ch)) {
 			parts.push(cur);
 			cur = "";
 			continue;
 		}
+		updateBracketDepth(state, ch);
 		cur += ch;
 	}
 	parts.push(cur);
 	return parts;
 };
 
+const stripBrackets = (raw: string | undefined): string | undefined =>
+	raw?.replace(/^\[([^\]]+)\]$/, "$1");
+
+const parseContainerPort = (part: string): number | undefined =>
+	Number.parseInt(part.split("-")[0] ?? "", 10) || undefined;
+
+const parseLongPort = (long: Record<string, unknown>): PortBinding => ({
+	hostIp: long.host_ip === undefined ? undefined : String(long.host_ip),
+	container: Number.parseInt(String(long.target ?? ""), 10) || undefined,
+});
+
 /** Parses short (`127.0.0.1:5432:5432/tcp`) and long port syntax. */
 export const parsePort = (entry: unknown): PortBinding => {
 	const long = asRecord(entry);
-	if (long)
-		return {
-			hostIp: long.host_ip === undefined ? undefined : String(long.host_ip),
-			container: Number.parseInt(String(long.target ?? ""), 10) || undefined,
-		};
+	if (long) return parseLongPort(long);
 	const spec = String(entry).replace(/\/(tcp|udp|sctp)$/, "");
 	const parts = splitPortSpec(spec);
-	const rawHost = parts.length === 3 ? parts[0] : undefined;
-	const hostIp = rawHost?.replace(/^\[([^\]]+)\]$/, "$1");
-	const containerPart = parts[parts.length - 1] ?? "";
 	return {
-		hostIp,
-		container:
-			Number.parseInt(containerPart.split("-")[0] ?? "", 10) || undefined,
+		hostIp: stripBrackets(parts.length === 3 ? parts[0] : undefined),
+		container: parseContainerPort(parts[parts.length - 1] ?? ""),
 	};
 };
 

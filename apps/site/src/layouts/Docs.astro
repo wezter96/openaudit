@@ -154,6 +154,10 @@ const next = index >= 0 && index < DOCS.length - 1 ? DOCS[index + 1] : undefined
 		transition: transform 0.45s var(--settle);
 	}
 
+	.toc a {
+		font-size: 0.875rem;
+	}
+
 	.docs-nav a:hover,
 	.toc a:hover {
 		color: var(--ink);
@@ -167,10 +171,6 @@ const next = index >= 0 && index < DOCS.length - 1 ? DOCS[index + 1] : undefined
 	.docs-nav a[aria-current="page"]::before,
 	.toc a.active::before {
 		transform: none;
-	}
-
-	.toc a {
-		font-size: 0.875rem;
 	}
 
 	.toc a.active {

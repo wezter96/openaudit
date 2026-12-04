@@ -67,7 +67,6 @@ const optIn = auditors.filter((a) => a.optIn).length;
 						data-areas={a.categories.join(" ")}
 						data-engine={a.engine}
 						data-optin={a.optIn ? "1" : "0"}
-						data-text={`${a.id} ${a.title} ${a.tool ?? ""} ${a.description}`.toLowerCase()}
 					>
 						<a class="row" href={u(`/auditors/${a.id}/`)}>
 							<span class:list={["eng", `eng-${a.engine}`]} title={ENGINE_LABEL[a.engine]}>

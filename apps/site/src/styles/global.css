@@ -1231,17 +1231,17 @@ html:not(.js) .needs-js {
 	vertical-align: top;
 }
 
-.table th:first-child,
-.table td:first-child {
-	padding-left: 0;
-}
-
 .table thead th {
 	font-size: 0.8125rem;
 	font-weight: 550;
 	color: var(--graphite);
 	white-space: nowrap;
 	border-bottom-color: var(--hair);
+}
+
+.table th:first-child,
+.table td:first-child {
+	padding-left: 0;
 }
 
 .table td code,

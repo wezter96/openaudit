@@ -34,23 +34,84 @@ const CPPCHECK_SEVERITY: Record<string, Severity> = {
 	information: "info",
 };
 
+const RELIABILITY_SEVERITIES = new Set(["error", "warning", "portability"]);
+const IGNORED_IDS = new Set(["missingInclude", "missingIncludeSystem"]);
+
 const cppcheckCategory = (
 	severity: string,
 	cwe: number | undefined,
 ): Category => {
 	if (cwe !== undefined && SECURITY_CWES.has(cwe)) return "security";
 	if (severity === "performance") return "performance";
-	if (
-		severity === "error" ||
-		severity === "warning" ||
-		severity === "portability"
-	)
-		return "reliability";
+	if (RELIABILITY_SEVERITIES.has(severity)) return "reliability";
 	return "maintainability";
+};
+
+const positiveInt = (raw: string): number | undefined => {
+	const n = Number.parseInt(raw, 10);
+	return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
 const FIELD_SEP = "\u001f";
 export const CPPCHECK_TEMPLATE = `{file}${FIELD_SEP}{line}${FIELD_SEP}{column}${FIELD_SEP}{severity}${FIELD_SEP}{id}${FIELD_SEP}{cwe}${FIELD_SEP}{message}`;
+
+interface CppcheckRow {
+	readonly file: FilePath;
+	readonly lineStr: string;
+	readonly colStr: string;
+	readonly sevKey: string;
+	readonly id: string;
+	readonly cwe: number | undefined;
+	readonly message: string;
+}
+
+const buildCppcheckFinding = (row: CppcheckRow): FindingInput => ({
+	ruleId: `${ID}/${kebab(row.id)}`,
+	title: truncate(row.message.replace(/\.$/, ""), 100),
+	severity: CPPCHECK_SEVERITY[row.sevKey] ?? "low",
+	category: cppcheckCategory(row.sevKey, row.cwe),
+	message: `${row.message} (cppcheck: ${row.id})`,
+	location: {
+		file: row.file,
+		line: positiveInt(row.lineStr),
+		column: positiveInt(row.colStr),
+	},
+	remediation:
+		"Fix the static analysis issue reported by cppcheck, or add a justified inline suppression comment.",
+	references: row.cwe ? [cweUrl(row.cwe)] : [],
+	confidence: "high",
+	tags: ["c-cpp", ...(row.cwe ? [`cwe-${row.cwe}`] : [])],
+});
+
+const parseCppcheckLine = (
+	raw: string,
+	root: FilePath,
+): FindingInput | undefined => {
+	const line = raw.trim();
+	const parts = line.split(FIELD_SEP);
+	if (parts.length < 7) return undefined;
+	const [
+		filePath = "",
+		lineStr = "",
+		colStr = "",
+		sevRaw = "",
+		id = "",
+		cweStr = "",
+		...msgParts
+	] = parts;
+	if (!id || IGNORED_IDS.has(id)) return undefined;
+	const file = inRoot(root, filePath);
+	if (!file) return undefined;
+	return buildCppcheckFinding({
+		file,
+		lineStr,
+		colStr,
+		sevKey: sevRaw.toLowerCase(),
+		id,
+		cwe: positiveInt(cweStr),
+		message: msgParts.join(FIELD_SEP).trim() || id,
+	});
+};
 
 /**
  * Parses `cppcheck --template=...` stderr lines:
@@ -62,47 +123,8 @@ export const parseCppcheckOutput = (
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];
 	for (const raw of stderr.split("\n")) {
-		const line = raw.trim();
-		if (!line.includes(FIELD_SEP)) continue;
-		const parts = line.split(FIELD_SEP);
-		if (parts.length < 7) continue;
-		const [
-			filePath = "",
-			lineStr = "",
-			colStr = "",
-			sevRaw = "",
-			id = "",
-			cweStr = "",
-			...msgParts
-		] = parts;
-		if (!id || id === "missingInclude" || id === "missingIncludeSystem")
-			continue;
-		const file = inRoot(root, filePath);
-		if (!file) continue;
-		const sevKey = sevRaw.toLowerCase();
-		const severity = CPPCHECK_SEVERITY[sevKey] ?? "low";
-		const cweNum = Number.parseInt(cweStr, 10);
-		const cwe = Number.isFinite(cweNum) && cweNum > 0 ? cweNum : undefined;
-		const message = msgParts.join(FIELD_SEP).trim() || id;
-		const lineNo = Number.parseInt(lineStr, 10);
-		const colNo = Number.parseInt(colStr, 10);
-		findings.push({
-			ruleId: `${ID}/${kebab(id)}`,
-			title: truncate(message.replace(/\.$/, ""), 100),
-			severity,
-			category: cppcheckCategory(sevKey, cwe),
-			message: `${message} (cppcheck: ${id})`,
-			location: {
-				file,
-				line: Number.isFinite(lineNo) && lineNo > 0 ? lineNo : undefined,
-				column: Number.isFinite(colNo) && colNo > 0 ? colNo : undefined,
-			},
-			remediation:
-				"Fix the static analysis issue reported by cppcheck, or add a justified inline suppression comment.",
-			references: cwe ? [cweUrl(cwe)] : [],
-			confidence: "high",
-			tags: ["c-cpp", ...(cwe ? [`cwe-${cwe}`] : [])],
-		});
+		const finding = parseCppcheckLine(raw, root);
+		if (finding) findings.push(finding);
 	}
 	return dedupe(findings);
 };

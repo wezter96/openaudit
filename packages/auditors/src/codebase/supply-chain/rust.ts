@@ -219,6 +219,75 @@ const denySeverity = (
 	return (level ?? "").toLowerCase() === "error" ? "medium" : "low";
 };
 
+interface DenyAdvisoryMeta {
+	readonly title: string;
+	readonly suffix: string;
+	readonly evidence: string;
+	readonly references: string[];
+	readonly tags: string[];
+}
+
+const plainDenyMeta = (message: string, code: string): DenyAdvisoryMeta => ({
+	title: message,
+	suffix: "",
+	evidence: code,
+	references: ["https://embarkstudios.github.io/cargo-deny/"],
+	tags: ["rust", "owasp-a06"],
+});
+
+const denyAdvisoryMeta = (
+	advisory: Json | undefined,
+	message: string,
+	code: string,
+): DenyAdvisoryMeta => {
+	const advId = str(advisory?.id);
+	if (!advisory || !advId) return plainDenyMeta(message, code);
+	const advUrl = str(advisory.url);
+	return {
+		title: `${advId}: ${str(advisory.title) ?? message}`,
+		suffix: `, ${advId}`,
+		evidence: advId,
+		references: [
+			rustsecUrl(advId),
+			...(advUrl ? [advUrl] : []),
+			"https://embarkstudios.github.io/cargo-deny/",
+		],
+		tags: [
+			"rust",
+			"owasp-a06",
+			...advisoryTags([advId, ...strings(advisory.aliases)]),
+		],
+	};
+};
+
+const toCargoDenyFinding = (
+	rec: Json,
+	file: FilePath,
+): FindingInput | undefined => {
+	if (rec.type !== "diagnostic" || !isRecord(rec.fields)) return undefined;
+	const fields = rec.fields;
+	const level = str(fields.severity)?.toLowerCase();
+	if (level !== "error" && level !== "warning") return undefined;
+	const code = str(fields.code) ?? "deny";
+	const message = str(fields.message) ?? code;
+	const advisory = isRecord(fields.advisory) ? fields.advisory : undefined;
+	const meta = denyAdvisoryMeta(advisory, message, code);
+	return {
+		ruleId: `${DENY_ID}/${kebab(code)}`,
+		title: truncate(meta.title, 100),
+		severity: denySeverity(level, advisory),
+		category: denyCategory(code, Boolean(advisory)),
+		message: `${message} (cargo-deny ${code}${meta.suffix})`,
+		location: { file },
+		evidence: meta.evidence,
+		remediation:
+			"Update, replace, or configure policy for the flagged crate in `Cargo.toml` / `deny.toml`.",
+		references: meta.references,
+		confidence: "high",
+		tags: meta.tags,
+	};
+};
+
 /** Parses NDJSON lines emitted by `cargo deny check --format json`. */
 export const parseCargoDenyReport = (
 	stdout: string,
@@ -226,41 +295,8 @@ export const parseCargoDenyReport = (
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];
 	for (const rec of jsonLines(stdout)) {
-		if (rec.type !== "diagnostic" || !isRecord(rec.fields)) continue;
-		const fields = rec.fields;
-		const level = str(fields.severity)?.toLowerCase();
-		if (level !== "error" && level !== "warning") continue;
-		const code = str(fields.code) ?? "deny";
-		const message = str(fields.message) ?? code;
-		const advisory = isRecord(fields.advisory) ? fields.advisory : undefined;
-		const advId = advisory ? str(advisory.id) : undefined;
-		const advUrl = advisory ? str(advisory.url) : undefined;
-		const aliases = advisory ? strings(advisory.aliases) : [];
-		findings.push({
-			ruleId: `${DENY_ID}/${kebab(code)}`,
-			title: truncate(
-				advId ? `${advId}: ${str(advisory?.title) ?? message}` : message,
-				100,
-			),
-			severity: denySeverity(level, advisory),
-			category: denyCategory(code, Boolean(advisory)),
-			message: `${message} (cargo-deny ${code}${advId ? `, ${advId}` : ""})`,
-			location: { file },
-			evidence: advId ?? code,
-			remediation:
-				"Update, replace, or configure policy for the flagged crate in `Cargo.toml` / `deny.toml`.",
-			references: [
-				...(advId ? [rustsecUrl(advId)] : []),
-				...(advUrl ? [advUrl] : []),
-				"https://embarkstudios.github.io/cargo-deny/",
-			],
-			confidence: "high",
-			tags: [
-				"rust",
-				"owasp-a06",
-				...(advId ? advisoryTags([advId, ...aliases]) : []),
-			],
-		});
+		const finding = toCargoDenyFinding(rec, file);
+		if (finding) findings.push(finding);
 	}
 	return findings;
 };

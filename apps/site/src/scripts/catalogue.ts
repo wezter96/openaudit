@@ -5,6 +5,9 @@
 
 const form = document.querySelector<HTMLFormElement>("[data-filters]");
 const items = [...document.querySelectorAll<HTMLLIElement>("[data-list] > li")];
+const itemText = new Map(
+	items.map((li) => [li, (li.textContent ?? "").toLowerCase()]),
+);
 const count = document.querySelector<HTMLElement>("[data-count]");
 const empty = document.querySelector<HTMLElement>("[data-empty]");
 const resets = document.querySelectorAll<HTMLButtonElement>("[data-reset]");
@@ -28,12 +31,21 @@ const pick = (select: HTMLSelectElement, value: string | null) => {
 const listed = (value: string, list: string | undefined) =>
 	!value || (list ?? "").split(" ").includes(value);
 
-const matches = (f: Filters, words: ReadonlyArray<string>, d: DOMStringMap) =>
-	listed(f.target.value, d.targets) &&
-	listed(f.area.value, d.areas) &&
-	(!f.engine.value || d.engine === f.engine.value) &&
-	(!f.byDefault.checked || d.optin === "0") &&
-	words.every((w) => (d.text ?? "").includes(w));
+const matches = (
+	f: Filters,
+	words: ReadonlyArray<string>,
+	li: HTMLLIElement,
+) => {
+	const d = li.dataset;
+	const text = itemText.get(li) ?? "";
+	return (
+		listed(f.target.value, d.targets) &&
+		listed(f.area.value, d.areas) &&
+		(!f.engine.value || d.engine === f.engine.value) &&
+		(!f.byDefault.checked || d.optin === "0") &&
+		words.every((w) => text.includes(w))
+	);
+};
 
 /** The set filters as a query string, empty when none is set. */
 const filterQuery = (f: Filters) => {
@@ -61,7 +73,7 @@ const apply = (f: Filters) => {
 	const words = f.q.value.toLowerCase().split(/\s+/).filter(Boolean);
 	let shown = 0;
 	for (const li of items) {
-		const ok = matches(f, words, li.dataset);
+		const ok = matches(f, words, li);
 		li.classList.toggle("out", !ok);
 		if (ok) shown++;
 	}

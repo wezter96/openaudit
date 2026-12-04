@@ -27,14 +27,11 @@ const DETEKT_SEVERITY: Record<string, Severity> = {
 	note: "info",
 };
 
+const RELIABILITY_MARKERS = ["potential-bugs", "exceptions", "coroutines"];
+
 const detektCategory = (ruleId: string): Category => {
 	const lower = ruleId.toLowerCase();
-	if (
-		lower.includes("potential-bugs") ||
-		lower.includes("exceptions") ||
-		lower.includes("coroutines")
-	)
-		return "reliability";
+	if (RELIABILITY_MARKERS.some((m) => lower.includes(m))) return "reliability";
 	if (lower.includes("performance")) return "performance";
 	return "maintainability";
 };
@@ -44,26 +41,56 @@ const ruleNameOf = (ruleId: string): string => {
 	return parts[parts.length - 1] || ruleId;
 };
 
+const recordProp = (
+	obj: Record<string, unknown> | undefined,
+	key: string,
+): Record<string, unknown> | undefined => {
+	const val = obj?.[key];
+	return isRecord(val) ? val : undefined;
+};
+
 const locationOf = (
 	result: Record<string, unknown>,
 	root: FilePath,
 ): { file: FilePath; line?: number; column?: number } | undefined => {
 	const first = arr(result.locations).find(isRecord);
-	const phys =
-		first && isRecord(first.physicalLocation)
-			? first.physicalLocation
-			: undefined;
-	const artifact =
-		phys && isRecord(phys.artifactLocation) ? phys.artifactLocation : undefined;
-	const rawUri = str(artifact?.uri);
-	const uri = rawUri?.replace(/^file:\/\//, "");
+	const phys = recordProp(first, "physicalLocation");
+	const uri = str(recordProp(phys, "artifactLocation")?.uri)?.replace(
+		/^file:\/\//,
+		"",
+	);
 	const file = inRoot(root, uri);
 	if (!file) return undefined;
-	const region = phys && isRecord(phys.region) ? phys.region : undefined;
+	const region = recordProp(phys, "region");
 	return {
 		file,
 		line: num(region?.startLine),
 		column: num(region?.startColumn),
+	};
+};
+
+const toDetektFinding = (
+	item: Record<string, unknown>,
+	root: FilePath,
+): FindingInput | undefined => {
+	const loc = locationOf(item, root);
+	if (!loc) return undefined;
+	const fullRule = str(item.ruleId) ?? "finding";
+	const shortRule = ruleNameOf(fullRule);
+	const message = str(recordProp(item, "message")?.text) ?? shortRule;
+	const level = (str(item.level) ?? "warning").toLowerCase();
+	return {
+		ruleId: `${ID}/${kebab(shortRule)}`,
+		title: truncate(message.replace(/\.$/, ""), 100),
+		severity: DETEKT_SEVERITY[level] ?? "low",
+		category: detektCategory(fullRule),
+		message: `${message} (detekt: ${fullRule})`,
+		location: loc,
+		remediation:
+			'Fix the detekt finding, or suppress a justified case with `@Suppress("<Rule>")`.',
+		references: ["https://detekt.dev/docs/rules/"],
+		confidence: "high",
+		tags: ["kotlin"],
 	};
 };
 
@@ -78,26 +105,8 @@ export const parseDetektSarif = (
 		if (!isRecord(r)) continue;
 		for (const item of arr(r.results)) {
 			if (!isRecord(item)) continue;
-			const loc = locationOf(item, root);
-			if (!loc) continue;
-			const fullRule = str(item.ruleId) ?? "finding";
-			const shortRule = ruleNameOf(fullRule);
-			const msgObj = isRecord(item.message) ? item.message : undefined;
-			const message = str(msgObj?.text) ?? shortRule;
-			const level = (str(item.level) ?? "warning").toLowerCase();
-			findings.push({
-				ruleId: `${ID}/${kebab(shortRule)}`,
-				title: truncate(message.replace(/\.$/, ""), 100),
-				severity: DETEKT_SEVERITY[level] ?? "low",
-				category: detektCategory(fullRule),
-				message: `${message} (detekt: ${fullRule})`,
-				location: loc,
-				remediation:
-					'Fix the detekt finding, or suppress a justified case with `@Suppress("<Rule>")`.',
-				references: ["https://detekt.dev/docs/rules/"],
-				confidence: "high",
-				tags: ["kotlin"],
-			});
+			const finding = toDetektFinding(item, root);
+			if (finding) findings.push(finding);
 		}
 	}
 	return dedupe(findings);

@@ -54,6 +54,36 @@ const ruleSlug = (type: string): string => {
 	return kebab(head.replace(/\./g, "-"));
 };
 
+const toSobelowFinding = (
+	item: Record<string, unknown>,
+	bucket: (typeof SOBELOW_BUCKETS)[number],
+	root: string,
+): FindingInput => {
+	const type = str(item.type) ?? "finding";
+	const file = relPath(root, str(item.file));
+	const line = num(item.line);
+	const meta = metaFor(type);
+	return {
+		ruleId: `${ID}/${ruleSlug(type)}`,
+		title: truncate(type, 100),
+		severity: bucket.severity,
+		category: "security",
+		message: `Sobelow flagged ${type}${file ? ` in ${file}` : ""}.`,
+		location: file ? { file, line } : undefined,
+		remediation:
+			"Review the Elixir/Phoenix code for the reported security class and apply parameterized queries, safe escaping, or hardened Phoenix config.",
+		references: [
+			"https://github.com/nccgroup/sobelow",
+			...(meta ? [cweUrl(meta.cwe), owaspUrl(meta.owasp)] : []),
+		],
+		confidence: bucket.confidence,
+		tags: [
+			"elixir",
+			...(meta ? [`cwe-${meta.cwe}`, `owasp-${meta.owasp}`] : []),
+		],
+	};
+};
+
 /** Parses `mix sobelow --format json` output. */
 export const parseSobelowReport = (
 	json: unknown,
@@ -62,32 +92,9 @@ export const parseSobelowReport = (
 	if (!isRecord(json)) return [];
 	const rootFindings = isRecord(json.findings) ? json.findings : json;
 	const out: FindingInput[] = [];
-	for (const { key, severity, confidence } of SOBELOW_BUCKETS) {
-		for (const item of arr(rootFindings[key])) {
-			if (!isRecord(item)) continue;
-			const type = str(item.type) ?? "finding";
-			const file = relPath(root, str(item.file));
-			const line = num(item.line);
-			const meta = metaFor(type);
-			out.push({
-				ruleId: `${ID}/${ruleSlug(type)}`,
-				title: truncate(type, 100),
-				severity,
-				category: "security",
-				message: `Sobelow flagged ${type}${file ? ` in ${file}` : ""}.`,
-				location: file ? { file, line } : undefined,
-				remediation:
-					"Review the Elixir/Phoenix code for the reported security class and apply parameterized queries, safe escaping, or hardened Phoenix config.",
-				references: [
-					"https://github.com/nccgroup/sobelow",
-					...(meta ? [cweUrl(meta.cwe), owaspUrl(meta.owasp)] : []),
-				],
-				confidence,
-				tags: [
-					"elixir",
-					...(meta ? [`cwe-${meta.cwe}`, `owasp-${meta.owasp}`] : []),
-				],
-			});
+	for (const bucket of SOBELOW_BUCKETS) {
+		for (const item of arr(rootFindings[bucket.key])) {
+			if (isRecord(item)) out.push(toSobelowFinding(item, bucket, root));
 		}
 	}
 	return out;
