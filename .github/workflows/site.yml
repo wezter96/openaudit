@@ -43,11 +43,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
 
       - name: Restore the last self-audit
@@ -111,11 +106,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: ${{ runner.os }}-bun-
       - name: Install, generate types, and audit this repository for /report/
         # Pull the full scanner image in parallel with bun install and check-types
         # so the ~45s pull overlaps setup. Generates env/Astro/router types before
@@ -187,38 +177,30 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
-      - name: Resolve Playwright version
-        id: pw
-        working-directory: apps/site
-        run: echo "version=$(bun -e 'console.log(require("./node_modules/playwright/package.json").version)')" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-site-${{ steps.pw.outputs.version }}
-      - name: Install Playwright system dependencies and browsers
-        # Bound apt timeouts so a throttled Azure Ubuntu mirror retries instead of
-        # stalling until job timeout. Chromium's headless libs are preinstalled on
-        # ubuntu-24.04, so only WebKit needs apt deps.
-        working-directory: apps/site
-        env:
-          CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
-        run: |
-          set -euo pipefail
-          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-retries > /dev/null
-          bunx playwright install-deps webkit
-          if [ "$CACHE_HIT" != "true" ]; then
-            bunx playwright install webkit chromium-headless-shell
-          fi
       - name: Check the deployed site in WebKit and Chromium
-        working-directory: apps/site
+        # Run inside Microsoft's official Playwright container matching the
+        # installed playwright version so WebKit and its ~120 Ubuntu shared
+        # libraries are preinstalled (avoiding slow/throttled azure.archive.ubuntu.com
+        # apt installs). Falls back to local install if a brand-new image tag is
+        # not yet published.
         env:
           URL: ${{ needs.deploy.outputs.url }}
-        run: bun run check:ui "$URL"
+        run: |
+          set -euo pipefail
+          pw_version=$(bun -e 'console.log(require("./apps/site/node_modules/playwright/package.json").version)')
+          image="mcr.microsoft.com/playwright:v${pw_version}-noble"
+          if docker pull --quiet "$image"; then
+            exec docker run --rm --ipc=host \
+              -v "$PWD:/work" \
+              -v "$(command -v bun):/usr/local/bin/bun:ro" \
+              -w /work/apps/site \
+              "$image" \
+              bun run check:ui "$URL"
+          fi
+          echo "::warning::Could not pull $image; falling back to local Playwright install"
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-retries > /dev/null
+          cd apps/site
+          bunx playwright install-deps webkit
+          bunx playwright install webkit chromium-headless-shell
+          bun run check:ui "$URL"
