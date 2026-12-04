@@ -43,6 +43,11 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
 
       - name: Restore the last self-audit
@@ -106,25 +111,30 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Generate types
-        # Creates the generated files (env typings, Astro and router types,
-        # project-reference declarations) so the self-audit's type check sees
-        # the same project a developer does.
-        run: bun run check-types
-
-      - name: Audit this repository for /report/
-        # Runs this commit's CLI inside the full scanner image, so the public
-        # report covers every bundled tool instead of skipping the ones the
-        # runner lacks. Published whatever the result; CI is where the gate lives.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+      - name: Install, generate types, and audit this repository for /report/
+        # Pull the full scanner image in parallel with bun install and check-types
+        # so the ~45s pull overlaps setup. Generates env/Astro/router types before
+        # running this commit's CLI inside the scanner image so the public report
+        # covers every bundled tool. Published whatever the result; CI is the gate.
         # The mount point names the report ("Audit of openaudit").
         # The read-only job token lets OpenSSF Scorecard query this repo.
         env:
           GITHUB_AUTH_TOKEN: ${{ github.token }}
-        run: >-
-          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GITHUB_AUTH_TOKEN
-          -v "$PWD:/openaudit" -w /openaudit --entrypoint bun ghcr.io/wezter96/openaudit:edge-full
-          apps/cli/src/bin.ts . --format html,json,sarif,markdown --out apps/site/public/report --fail-on none --quiet
+        run: |
+          set -euo pipefail
+          docker pull --quiet ghcr.io/wezter96/openaudit:edge-full &
+          pull_pid=$!
+          bun install --frozen-lockfile
+          bun run check-types
+          wait "$pull_pid"
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GITHUB_AUTH_TOKEN \
+            -v "$PWD:/openaudit" -w /openaudit --entrypoint bun ghcr.io/wezter96/openaudit:edge-full \
+            apps/cli/src/bin.ts . --format html,json,sarif,markdown --out apps/site/public/report --fail-on none --quiet
       - name: Keep the report for the next fast deploy
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -157,11 +167,19 @@ jobs:
   ui:
     # On main, after the report job, so it checks the report that stays live
     # rather than the cached one the fast deploy shipped. Elsewhere the report
-    # job is skipped and this runs right after the preview upload.
+    # job is skipped and this runs right after the preview upload. If deploy or
+    # report was cancelled by a newer push, skip instead of checking a stale run.
     needs: [deploy, report]
-    if: always() && needs.deploy.outputs.url != '' && needs.report.result != 'failure'
+    if: >-
+      always()
+      && needs.deploy.result == 'success'
+      && needs.deploy.outputs.url != ''
+      && (needs.report.result == 'success' || needs.report.result == 'skipped')
     runs-on: ubuntu-24.04 # Playwright has no WebKit for ubuntu 26.04 yet
-    timeout-minutes: 10
+    timeout-minutes: 12
+    concurrency:
+      group: site-ui-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -169,10 +187,36 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
-      - name: Install the browsers
+      - name: Resolve Playwright version
+        id: pw
         working-directory: apps/site
-        run: bunx playwright install --with-deps webkit chromium
+        run: echo "version=$(bun -e 'console.log(require("./node_modules/playwright/package.json").version)')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-site-${{ steps.pw.outputs.version }}
+      - name: Install Playwright system dependencies and browsers
+        # Bound apt timeouts so a throttled Azure Ubuntu mirror retries instead of
+        # stalling until job timeout. Chromium's headless libs are preinstalled on
+        # ubuntu-24.04, so only WebKit needs apt deps.
+        working-directory: apps/site
+        env:
+          CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-retries > /dev/null
+          bunx playwright install-deps webkit
+          if [ "$CACHE_HIT" != "true" ]; then
+            bunx playwright install webkit chromium-headless-shell
+          fi
       - name: Check the deployed site in WebKit and Chromium
         working-directory: apps/site
         env:

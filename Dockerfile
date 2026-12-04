@@ -97,9 +97,35 @@ ARG LIGHTHOUSE_VERSION=13.5.0
 ARG PA11Y_VERSION=10.0.0
 
 # --------------------------------------------------------------------------
-# Stage 1: download and verify the release binaries into /out.
+# Stage 1: download and verify the release binaries. Split into slim and full
+# stages so slim builds never fetch the full-only toolchains and full builds
+# fetch both in parallel.
 # checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
-FROM ${BUN_IMAGE} AS fetch
+FROM ${BUN_IMAGE} AS fetch-base
+USER 0
+# hadolint ignore=DL3008
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+
+# fetch <url> <sha256 | url of a checksum file> <out>
+COPY --chmod=0755 <<'EOF' /usr/local/bin/fetch
+#!/bin/sh
+set -eu
+url=$1; want=$2; out=$3
+curl -fsSL --retry 3 -o "$out" "$url"
+case "$want" in
+  http*)
+    base=${url##*/}
+    want=$(curl -fsSL --retry 3 "$want" | awk -v f="$base" '{ n = $2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }')
+    ;;
+esac
+[ -n "$want" ] || { echo "no checksum found for $url" >&2; exit 1; }
+echo "$want  $out" | sha256sum -c -
+EOF
+USER 1000
+
+FROM fetch-base AS fetch-slim
 ARG TARGETARCH
 ARG GITLEAKS_VERSION
 ARG TRUFFLEHOG_VERSION
@@ -126,53 +152,15 @@ ARG TFLINT_VERSION
 ARG TFLINT_AWS_VERSION
 ARG TFLINT_AZURERM_VERSION
 ARG TFLINT_GOOGLE_VERSION
-ARG PHPSTAN_VERSION
-ARG PHPSTAN_SHA256
-ARG PMD_VERSION
-ARG PMD_SHA256
-ARG PNPM_VERSION
-ARG PNPM_SHA256
-ARG BRAKEMAN_VERSION
-ARG BRAKEMAN_SHA256
-ARG GO_VERSION
-ARG GO_SHA256_AMD64
-ARG GO_SHA256_ARM64
-ARG NODE_VERSION
-ARG GOSEC_VERSION
-ARG GOLANGCI_LINT_VERSION
-ARG CARGO_AUDIT_VERSION
-ARG CARGO_AUDIT_SHA256_AMD64
-ARG CARGO_AUDIT_SHA256_ARM64
 
 USER 0
-# hadolint ignore=DL3008
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils \
- && rm -rf /var/lib/apt/lists/*
-
-# fetch <url> <sha256 | url of a checksum file> <out>
-COPY --chmod=0755 <<'EOF' /usr/local/bin/fetch
-#!/bin/sh
-set -eu
-url=$1; want=$2; out=$3
-curl -fsSL --retry 3 -o "$out" "$url"
-case "$want" in
-  http*)
-    base=${url##*/}
-    want=$(curl -fsSL --retry 3 "$want" | awk -v f="$base" '{ n = $2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }')
-    ;;
-esac
-[ -n "$want" ] || { echo "no checksum found for $url" >&2; exit 1; }
-echo "$want  $out" | sha256sum -c -
-EOF
-
 WORKDIR /tmp/dl
 RUN <<'EOF'
 set -eux
 mkdir -p /out
 case "$TARGETARCH" in
-  amd64) A=amd64; X=x86_64;  G=x64;   H=x86_64;   T=64bit; KL=linux;       KLSHA=$KUBE_LINTER_SHA256_AMD64; SCSHA=$SHELLCHECK_SHA256_AMD64; ZZSHA=$ZIZMOR_SHA256_AMD64; GOSHA=$GO_SHA256_AMD64; CASHA=$CARGO_AUDIT_SHA256_AMD64 ;;
-  arm64) A=arm64; X=aarch64; G=arm64; H=arm64; T=ARM64; KL=linux_arm64; KLSHA=$KUBE_LINTER_SHA256_ARM64; SCSHA=$SHELLCHECK_SHA256_ARM64; ZZSHA=$ZIZMOR_SHA256_ARM64; GOSHA=$GO_SHA256_ARM64; CASHA=$CARGO_AUDIT_SHA256_ARM64 ;;
+  amd64) A=amd64; X=x86_64;  G=x64;   H=x86_64; T=64bit; KL=linux;       KLSHA=$KUBE_LINTER_SHA256_AMD64; SCSHA=$SHELLCHECK_SHA256_AMD64; ZZSHA=$ZIZMOR_SHA256_AMD64 ;;
+  arm64) A=arm64; X=aarch64; G=arm64; H=arm64;  T=ARM64; KL=linux_arm64; KLSHA=$KUBE_LINTER_SHA256_ARM64; SCSHA=$SHELLCHECK_SHA256_ARM64; ZZSHA=$ZIZMOR_SHA256_ARM64 ;;
   *) echo "unsupported arch: $TARGETARCH" >&2; exit 1 ;;
 esac
 gh() { echo "https://github.com/$1/releases/download/$2"; }
@@ -249,6 +237,40 @@ for r in "aws:$TFLINT_AWS_VERSION" "azurerm:$TFLINT_AZURERM_VERSION" "google:$TF
 done
 
 chmod 0755 /out/* /out-tflint-plugins/*
+rm -rf /tmp/dl
+EOF
+USER 1000
+
+FROM fetch-base AS fetch-full
+ARG TARGETARCH
+ARG PHPSTAN_VERSION
+ARG PHPSTAN_SHA256
+ARG PMD_VERSION
+ARG PMD_SHA256
+ARG PNPM_VERSION
+ARG PNPM_SHA256
+ARG BRAKEMAN_VERSION
+ARG BRAKEMAN_SHA256
+ARG GO_VERSION
+ARG GO_SHA256_AMD64
+ARG GO_SHA256_ARM64
+ARG NODE_VERSION
+ARG GOSEC_VERSION
+ARG GOLANGCI_LINT_VERSION
+ARG CARGO_AUDIT_VERSION
+ARG CARGO_AUDIT_SHA256_AMD64
+ARG CARGO_AUDIT_SHA256_ARM64
+
+USER 0
+WORKDIR /tmp/dl
+RUN <<'EOF'
+set -eux
+case "$TARGETARCH" in
+  amd64) A=amd64; X=x86_64;  G=x64;   GOSHA=$GO_SHA256_AMD64; CASHA=$CARGO_AUDIT_SHA256_AMD64 ;;
+  arm64) A=arm64; X=aarch64; G=arm64; GOSHA=$GO_SHA256_ARM64; CASHA=$CARGO_AUDIT_SHA256_ARM64 ;;
+  *) echo "unsupported arch: $TARGETARCH" >&2; exit 1 ;;
+esac
+gh() { echo "https://github.com/$1/releases/download/$2"; }
 
 # full only: PHPStan (runs on the PHP CLI) and PMD (runs on the JRE).
 mkdir -p /out-full
@@ -291,13 +313,14 @@ chmod 0755 /out-full-bin/*
 # full only: the brakeman gem, installed offline in the full stage.
 mkdir -p /out-gems
 fetch "https://rubygems.org/downloads/brakeman-$BRAKEMAN_VERSION.gem" "$BRAKEMAN_SHA256" "/out-gems/brakeman-$BRAKEMAN_VERSION.gem"
+rm -rf /tmp/dl
 EOF
-
 USER 1000
 
 # --------------------------------------------------------------------------
 # Stage 2: Python scanners, one isolated environment each (so mobsfscan's semgrep
 # pin cannot clash with the standalone semgrep).
+# checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
 FROM ${BUN_IMAGE} AS pytools
 ARG SEMGREP_VERSION
 ARG BANDIT_VERSION
@@ -312,14 +335,14 @@ USER 0
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates python3 \
  && rm -rf /var/lib/apt/lists/*
-COPY --from=fetch /out/uv /usr/local/bin/uv
+COPY --from=fetch-slim /out/uv /usr/local/bin/uv
 ENV UV_TOOL_DIR=/opt/uv/tools \
     UV_TOOL_BIN_DIR=/opt/uv/bin \
     UV_PYTHON=/usr/bin/python3 \
     UV_PYTHON_DOWNLOADS=never \
-    UV_COMPILE_BYTECODE=1 \
-    UV_NO_CACHE=1
-RUN set -eux; \
+    UV_COMPILE_BYTECODE=1
+RUN --mount=type=cache,target=/root/.cache/uv \
+    set -eux; \
     for spec in "semgrep==$SEMGREP_VERSION" "bandit==$BANDIT_VERSION" "pip-audit==$PIP_AUDIT_VERSION" \
                 "checkov==$CHECKOV_VERSION" "ruff==$RUFF_VERSION" "mobsfscan==$MOBSFSCAN_VERSION" \
                 "guarddog==$GUARDDOG_VERSION" "sslyze==$SSLYZE_VERSION"; do \
@@ -331,6 +354,7 @@ USER 1000
 # --------------------------------------------------------------------------
 # Stage 3: Node scanners. Bun does not run postinstall scripts, so nothing
 # downloads a browser here.
+# checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
 FROM ${BUN_IMAGE} AS nodetools
 ARG SPECTRAL_VERSION
 ARG JSCPD_VERSION
@@ -339,7 +363,8 @@ ARG BIOME_VERSION
 ENV BUN_INSTALL=/opt/bun \
     BUN_INSTALL_BIN=/opt/bun/bin
 USER 0
-RUN bun add -g \
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun add -g \
       "@stoplight/spectral-cli@$SPECTRAL_VERSION" \
       "jscpd@$JSCPD_VERSION" \
       "oxlint@$OXLINT_VERSION" \
@@ -347,52 +372,74 @@ RUN bun add -g \
  && ls /opt/bun/bin
 USER 1000
 
+# checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
 FROM ${BUN_IMAGE} AS browsertools
 ARG LIGHTHOUSE_VERSION
 ARG PA11Y_VERSION
 ENV BUN_INSTALL=/opt/bun-browser \
     BUN_INSTALL_BIN=/opt/bun-browser/bin
 USER 0
-RUN bun add -g "lighthouse@$LIGHTHOUSE_VERSION" "pa11y@$PA11Y_VERSION" \
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun add -g "lighthouse@$LIGHTHOUSE_VERSION" "pa11y@$PA11Y_VERSION" \
  && ls /opt/bun-browser/bin
 USER 1000
 
 # full only: staticcheck and govulncheck publish no checksummed binaries, so they
 # are built with the bundled Go toolchain. `go install pkg@version` verifies every
 # module against the Go checksum database.
+# checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
 FROM ${BUN_IMAGE} AS gotools
 ARG STATICCHECK_VERSION
 ARG GOVULNCHECK_VERSION
-COPY --from=fetch /out-full/go /opt/go
+COPY --from=fetch-full /out-full/go /opt/go
 ENV GOTOOLCHAIN=local \
     CGO_ENABLED=0 \
     GOBIN=/out \
-    GOPATH=/tmp/gopath \
-    GOCACHE=/tmp/gocache
+    GOPATH=/go \
+    GOCACHE=/root/.cache/go-build
 USER 0
-RUN /opt/go/bin/go install -trimpath "honnef.co/go/tools/cmd/staticcheck@v$STATICCHECK_VERSION" \
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/go/pkg/mod \
+    /opt/go/bin/go install -trimpath "honnef.co/go/tools/cmd/staticcheck@v$STATICCHECK_VERSION" \
  && /opt/go/bin/go install -trimpath "golang.org/x/vuln/cmd/govulncheck@v$GOVULNCHECK_VERSION" \
  && ls /out
 USER 1000
 
 # --------------------------------------------------------------------------
 # Stage 4: openaudit itself, with only the CLI's dependency graph.
+# Manifests are copied before source so code edits reuse the installed layer.
+# checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
 FROM ${BUN_IMAGE} AS app
 USER 0
 WORKDIR /app
-COPY . .
+COPY package.json bun.lock ./
+COPY apps/badge-scanner/package.json apps/badge-scanner/
+COPY apps/cli/package.json apps/cli/
+COPY apps/server/package.json apps/server/
+COPY apps/site/package.json apps/site/
+COPY apps/web/package.json apps/web/
+COPY packages/agent/package.json packages/agent/
+COPY packages/api/package.json packages/api/
+COPY packages/auditors/package.json packages/auditors/
+COPY packages/badge/package.json packages/badge/
+COPY packages/config/package.json packages/config/
+COPY packages/core/package.json packages/core/
+COPY packages/mcp/package.json packages/mcp/
+COPY packages/ui/package.json packages/ui/
 # --production would skip linking the workspace packages, so install the CLI's own
 # workspace graph instead. Scripts are skipped (the root postinstall is for the web
 # app), and the musl copy of the agent SDK's native binary is dropped: this is glibc.
-RUN bun install --frozen-lockfile --ignore-scripts --filter ./apps/cli \
- && rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-*-musl* \
- && chmod +x apps/cli/src/bin.ts
-
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --ignore-scripts --filter ./apps/cli \
+ && rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-*-musl*
+COPY . .
+RUN chmod +x apps/cli/src/bin.ts
 USER 1000
 
 # --------------------------------------------------------------------------
-# Stage 5: runtime. `full` extends it with a browser; `slim` is last so a plain
-# `docker build .` produces the slim image.
+# Stage 5: runtime base. `/app` is copied in the final `slim` and `full` targets
+# so application edits never invalidate `full`'s browser and toolchain layers.
+# checkov:skip=CKV_DOCKER_7:BUN_IMAGE is pinned by tag and digest (ARG above)
 FROM ${BUN_IMAGE} AS runtime
 USER 0
 # git: --diff and history scanners; python3: the uv-installed tools; ca-certificates: advisory DBs.
@@ -403,16 +450,14 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git python3 \
  && rm -rf /var/lib/apt/lists/*
 
-COPY --from=fetch /out/ /usr/local/bin/
-COPY --from=fetch /out-tflint-plugins/ /opt/tflint-plugins/
+COPY --from=fetch-slim /out/ /usr/local/bin/
+COPY --from=fetch-slim /out-tflint-plugins/ /opt/tflint-plugins/
 COPY --from=pytools /opt/uv/ /opt/uv/
 COPY --from=nodetools /opt/bun/ /opt/bun/
-COPY --from=app /app /app
 # HOME is writable for any uid (`docker run --user`, pre-commit) so scanners can cache.
 # GuardDog refreshes its popular-packages lists (typosquatting) in place, so they
 # get a writable copy there too.
-RUN ln -s /app/apps/cli/src/bin.ts /usr/local/bin/openaudit \
- && mkdir -p /home/bun/.cache/guarddog \
+RUN mkdir -p /home/bun/.cache/guarddog \
  && cp /opt/uv/tools/guarddog/lib/python3*/site-packages/guarddog/analyzer/metadata/resources/top_*.json /home/bun/.cache/guarddog/ \
  && chmod -R a+rwX /home/bun/.cache \
  && chmod 1777 /home/bun
@@ -446,13 +491,13 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium fonts-liberation php-cli default-jre-headless ruby \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=browsertools /opt/bun-browser/ /opt/bun-browser/
-COPY --from=fetch /out-full/ /opt/
-COPY --from=fetch /out-full-bin/ /usr/local/bin/
+COPY --from=fetch-full /out-full/ /opt/
+COPY --from=fetch-full /out-full-bin/ /usr/local/bin/
 COPY --from=gotools /out/ /usr/local/bin/
-# The gem file was pinned by SHA-256 in fetch. --local installs it without contacting
+# The gem file was pinned by SHA-256 in fetch-full. --local installs it without contacting
 # rubygems.org; its one dependency, racc, is a default gem of Debian's Ruby.
 # hadolint ignore=DL3028
-RUN --mount=type=bind,from=fetch,source=/out-gems,target=/tmp/gems \
+RUN --mount=type=bind,from=fetch-full,source=/out-gems,target=/tmp/gems \
     gem install --local --no-document "/tmp/gems/brakeman-$BRAKEMAN_VERSION.gem"
 # Node.js stays off PATH: the Bun-installed scanners (#!/usr/bin/env node) resolve
 # `node` to Bun's fallback shim, and a real node earlier on PATH would silently
@@ -470,10 +515,17 @@ ENV PATH=/opt/bun-browser/bin:/opt/go/bin:$PATH \
     CHROME_PATH=/usr/bin/chromium \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     PUPPETEER_SKIP_DOWNLOAD=1
+COPY --from=app /app /app
+RUN ln -s /app/apps/cli/src/bin.ts /usr/local/bin/openaudit
+# One-shot CLI, not a service: nothing for a health check to probe.
+HEALTHCHECK NONE
 USER 1000
 
 # --------------------------------------------------------------------------
 FROM runtime AS slim
+USER 0
+COPY --from=app /app /app
+RUN ln -s /app/apps/cli/src/bin.ts /usr/local/bin/openaudit
 # One-shot CLI, not a service: nothing for a health check to probe.
 HEALTHCHECK NONE
 USER 1000
