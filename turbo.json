@@ -19,7 +19,6 @@
 			"persistent": true
 		},
 		"test": {
-			"dependsOn": ["^check-types"],
 			"outputs": []
 		}
 	},

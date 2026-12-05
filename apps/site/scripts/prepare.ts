@@ -100,13 +100,21 @@ await writeJson("version.json", { cli: cliVersion });
 /* ------------------------------- CLI help --------------------------------- */
 
 const subcommands = ["audit", "list", "doctor", "init", "mcp", "schema"];
-const help: Record<string, string> = { openaudit: await cli("--help") };
-for (const s of subcommands) help[s] = await cli(s, "--help");
+const [rootHelp, configSchema, ...subHelps] = await Promise.all([
+	cli("--help"),
+	cli("schema", "config"),
+	...subcommands.map((s) => cli(s, "--help")),
+]);
+const help: Record<string, string> = { openaudit: rootHelp };
+for (let i = 0; i < subcommands.length; i++) {
+	const name = subcommands[i];
+	const text = subHelps[i];
+	if (name !== undefined && text !== undefined) help[name] = text;
+}
 await writeJson("cli-help.json", help);
 
 /* ----------------------------- configuration ------------------------------ */
 
-const configSchema = await cli("schema", "config");
 const schema = JSON.parse(configSchema);
 // Which keys survive when the config is found inside the audited target.
 const everything = {

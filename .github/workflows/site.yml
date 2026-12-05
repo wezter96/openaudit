@@ -106,25 +106,25 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Generate types
-        # Creates the generated files (env typings, Astro and router types,
-        # project-reference declarations) so the self-audit's type check sees
-        # the same project a developer does.
-        run: bun run check-types
-
-      - name: Audit this repository for /report/
-        # Runs this commit's CLI inside the full scanner image, so the public
-        # report covers every bundled tool instead of skipping the ones the
-        # runner lacks. Published whatever the result; CI is where the gate lives.
+      - name: Install, generate types, and audit this repository for /report/
+        # Pull the full scanner image in parallel with bun install and check-types
+        # so the ~45s pull overlaps setup. Generates env/Astro/router types before
+        # running this commit's CLI inside the scanner image so the public report
+        # covers every bundled tool. Published whatever the result; CI is the gate.
         # The mount point names the report ("Audit of openaudit").
         # The read-only job token lets OpenSSF Scorecard query this repo.
         env:
           GITHUB_AUTH_TOKEN: ${{ github.token }}
-        run: >-
-          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GITHUB_AUTH_TOKEN
-          -v "$PWD:/openaudit" -w /openaudit --entrypoint bun ghcr.io/wezter96/openaudit:edge-full
-          apps/cli/src/bin.ts . --format html,json,sarif,markdown --out apps/site/public/report --fail-on none --quiet
+        run: |
+          set -euo pipefail
+          docker pull --quiet ghcr.io/wezter96/openaudit:edge-full &
+          pull_pid=$!
+          bun install --frozen-lockfile
+          bun run check-types
+          wait "$pull_pid"
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GITHUB_AUTH_TOKEN \
+            -v "$PWD:/openaudit" -w /openaudit --entrypoint bun ghcr.io/wezter96/openaudit:edge-full \
+            apps/cli/src/bin.ts . --format html,json,sarif,markdown --out apps/site/public/report --fail-on none --quiet
       - name: Keep the report for the next fast deploy
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -157,11 +157,19 @@ jobs:
   ui:
     # On main, after the report job, so it checks the report that stays live
     # rather than the cached one the fast deploy shipped. Elsewhere the report
-    # job is skipped and this runs right after the preview upload.
+    # job is skipped and this runs right after the preview upload. If deploy or
+    # report was cancelled by a newer push, skip instead of checking a stale run.
     needs: [deploy, report]
-    if: always() && needs.deploy.outputs.url != '' && needs.report.result != 'failure'
+    if: >-
+      always()
+      && needs.deploy.result == 'success'
+      && needs.deploy.outputs.url != ''
+      && (needs.report.result == 'success' || needs.report.result == 'skipped')
     runs-on: ubuntu-24.04 # Playwright has no WebKit for ubuntu 26.04 yet
-    timeout-minutes: 10
+    timeout-minutes: 12
+    concurrency:
+      group: site-ui-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,11 +178,29 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - name: Install the browsers
-        working-directory: apps/site
-        run: bunx playwright install --with-deps webkit chromium
       - name: Check the deployed site in WebKit and Chromium
-        working-directory: apps/site
+        # Run inside Microsoft's official Playwright container matching the
+        # installed playwright version so WebKit and its ~120 Ubuntu shared
+        # libraries are preinstalled (avoiding slow/throttled azure.archive.ubuntu.com
+        # apt installs). Falls back to local install if a brand-new image tag is
+        # not yet published.
         env:
           URL: ${{ needs.deploy.outputs.url }}
-        run: bun run check:ui "$URL"
+        run: |
+          set -euo pipefail
+          pw_version=$(bun -e 'console.log(require("./apps/site/node_modules/playwright/package.json").version)')
+          image="mcr.microsoft.com/playwright:v${pw_version}-noble"
+          if docker pull --quiet "$image"; then
+            exec docker run --rm --ipc=host \
+              -v "$PWD:/work" \
+              -v "$(command -v bun):/usr/local/bin/bun:ro" \
+              -w /work/apps/site \
+              "$image" \
+              bun run check:ui "$URL"
+          fi
+          echo "::warning::Could not pull $image; falling back to local Playwright install"
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-retries > /dev/null
+          cd apps/site
+          bunx playwright install-deps webkit
+          bunx playwright install webkit chromium-headless-shell
+          bun run check:ui "$URL"
