@@ -55,6 +55,10 @@
 			{
 				"fingerprint": "073efb043367d01d",
 				"reason": "jscpd: the dark palette in apps/site/src/styles/global.css appears twice on purpose, once for the system setting and once for the explicit data-theme toggle; one CSS rule cannot sit both inside and outside a media query"
+			},
+			{
+				"fingerprint": "7d49853568091e03",
+				"reason": "jscpd: the one-file-per-language linter wrappers share the same import header by construction; the wrapper logic itself differs per tool"
 			}
 		]
 	}
