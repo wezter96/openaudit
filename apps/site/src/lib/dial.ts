@@ -12,19 +12,14 @@ const at = (c: number, r: number, a: number) => {
 };
 
 /** Arc from `a0` to `a1` degrees, clockwise, 0° at 12 o'clock. */
-export const arc = (c: number, r: number, a0: number, a1: number): string => {
+const arc = (c: number, r: number, a0: number, a1: number): string => {
 	const [x0, y0] = at(c, r, a0);
 	const [x1, y1] = at(c, r, a1);
 	return `M${f(x0)} ${f(y0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${f(x1)} ${f(y1)}`;
 };
 
 /** The same arc drawn anticlockwise, so text along it reads upright. */
-export const arcReverse = (
-	c: number,
-	r: number,
-	a0: number,
-	a1: number,
-): string => {
+const arcReverse = (c: number, r: number, a0: number, a1: number): string => {
 	const [x0, y0] = at(c, r, a1);
 	const [x1, y1] = at(c, r, a0);
 	return `M${f(x0)} ${f(y0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 0 ${f(x1)} ${f(y1)}`;
@@ -50,7 +45,7 @@ export const capPoint = (c: number, r: number, score: number) => {
 };
 
 /** Average glyph advance of a segment label at its font size (10 units), measured in Inter. */
-export const LABEL_EM = 5.1;
+const LABEL_EM = 5.1;
 
 export interface Segment {
 	readonly label: string;

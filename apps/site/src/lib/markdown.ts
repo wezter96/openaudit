@@ -206,7 +206,7 @@ const HIGHLIGHTERS = new Map<Language, (code: PlainText) => string>([
 ]);
 
 /** Comments, strings and keys for the handful of languages the docs use. */
-export const highlight = (code: PlainText, lang: Language): string =>
+const highlight = (code: PlainText, lang: Language): string =>
 	(HIGHLIGHTERS.get(lang.toLowerCase()) ?? esc)(code);
 
 const parser = (from: RepoPath, shift: number) => {
@@ -330,13 +330,6 @@ export const tableIn = (file: RepoPath, heading: HeadingText): MdTable => {
 		header: table.header.map((c) => c.text),
 		rows: table.rows.map((r) => r.map((c) => c.text)),
 	};
-};
-
-/** Bullets of the first list in a section, as raw inline markdown. */
-export const listIn = (file: RepoPath, heading: HeadingText): string[] => {
-	const tokens = new Marked().lexer(section(readRepo(file), heading));
-	const list = tokens.find((t): t is Tokens.List => t.type === "list");
-	return list ? list.items.map((i) => i.text) : [];
 };
 
 /** Bullets of the first list anywhere in a file before its first `##`. */

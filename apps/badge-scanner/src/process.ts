@@ -5,7 +5,7 @@ import type { ChildEnv, ProcessRunner, RunOptions, RunResult } from "./types";
  * settings the openaudit image sets (guarddog's cache, Go's toolchain pin,
  * the browser path). Everything else, `SCANNER_TOKEN` included, stays here.
  */
-export const PASSED_ENV: ReadonlyArray<string> = [
+const PASSED_ENV: ReadonlyArray<string> = [
 	"PATH",
 	"HOME",
 	"LANG",

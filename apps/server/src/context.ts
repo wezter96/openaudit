@@ -37,5 +37,3 @@ export async function createContext({
 		allowPrivateTargets: ENV.ALLOW_PRIVATE_TARGETS,
 	};
 }
-
-export type Context = Awaited<ReturnType<typeof createContext>>;

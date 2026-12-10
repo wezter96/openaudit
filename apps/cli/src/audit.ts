@@ -46,13 +46,7 @@ import {
 import { createProgress } from "./progress";
 import { applySuppressions } from "./suppress";
 
-export {
-	type AuditFlags,
-	parseHeaders,
-	readBaseline,
-	splitList,
-	UsageError,
-} from "./audit-flags";
+export type { AuditFlags } from "./audit-flags";
 export { EXIT, type Io } from "./audit-output";
 
 /** Built-in plus agentic auditors; agentic ones only run with `--agentic`. */
