@@ -23,7 +23,7 @@ import type {
 import { type Workdir, withWorkdir } from "./workdir";
 
 /** What the Worker accepts, less room for the JSON envelope and escaping. */
-export const MAX_REPORT_BYTES = MAX_UPLOAD_BYTES - 2 * 1024 * 1024;
+const MAX_REPORT_BYTES = MAX_UPLOAD_BYTES - 2 * 1024 * 1024;
 
 /** Everything a job touches outside its own logic. */
 export interface JobDeps {
@@ -130,7 +130,7 @@ export const runJob = async (job: Job, deps: JobDeps): Promise<JobResult> => {
 };
 
 /** A quick audit stops sooner than a badge site scan. */
-export const QUICK_TIMEOUT_MS = 5 * 60_000;
+const QUICK_TIMEOUT_MS = 5 * 60_000;
 
 /**
  * Runs one quick audit: the site only, default auditors, no config. Never

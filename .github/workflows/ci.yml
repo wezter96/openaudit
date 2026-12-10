@@ -31,6 +31,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx biome ci .
       - run: bun run check-types
+      - run: bun run release:check
 
   test:
     runs-on: ubuntu-latest

@@ -14,7 +14,6 @@
 	"aliases": {
 		"components": "@openaudit/ui/components",
 		"utils": "@openaudit/ui/lib/utils",
-		"hooks": "@openaudit/ui/hooks",
 		"lib": "@openaudit/ui/lib",
 		"ui": "@openaudit/ui/components"
 	},

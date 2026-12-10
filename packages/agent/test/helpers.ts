@@ -86,7 +86,7 @@ export const urlContext = (
 };
 
 /** Loosely typed SDK messages for scripted runs. */
-export const msg = (m: Record<string, unknown>): SDKMessage =>
+const msg = (m: Record<string, unknown>): SDKMessage =>
 	m as unknown as SDKMessage;
 
 export const assistant = (error?: string) =>

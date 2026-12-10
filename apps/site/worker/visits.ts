@@ -36,7 +36,7 @@ const BOT =
 	/[a-z0-9_-]*(?:bot|crawl|spider|slurp|agent|fetcher|scraper|preview|monitor|uptime|lighthouse|headless|curl|wget|python|httpx|axios|node-fetch|undici|go-http|okhttp|java\/|libwww|scrapy|-user)[a-z0-9_-]*/i;
 
 /** `who` and the bot's name for a user agent string. */
-export const classify = (
+const classify = (
 	ua: string | null,
 ): { who: "human" | "bot"; name: string } => {
 	if (!ua) return { who: "bot", name: "unknown" };

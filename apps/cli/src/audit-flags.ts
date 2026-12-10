@@ -47,7 +47,7 @@ type FilePath = string;
 type HeaderFlag = string;
 
 /** Splits repeatable, comma-separated flag values: `-f json,sarif -f html`. */
-export const splitList = (values: ReadonlyArray<string>): string[] =>
+const splitList = (values: ReadonlyArray<string>): string[] =>
 	values
 		.flatMap((v) => v.split(","))
 		.map((v) => v.trim())
