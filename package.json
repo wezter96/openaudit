@@ -37,7 +37,7 @@
 		"check": "biome check --write .",
 		"test": "turbo run test",
 		"audit": "bun apps/cli/src/bin.ts",
-		"release:check": "cd apps/cli && bun run release:check && bun run build"
+		"release:check": "cd apps/cli && bun run release:check"
 	},
 	"overrides": {
 		"@astrojs/astro2tsx": "0.1.5",
