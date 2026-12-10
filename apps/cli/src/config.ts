@@ -25,8 +25,8 @@ const describe = <S extends Schema.Top>(schema: S, description: string) =>
 const Strings = (description: string) =>
 	describe(Schema.Array(Schema.String), description);
 
-export const FailOn = Schema.Union([Severity, Schema.Literal("none")]);
-export type FailOn = typeof FailOn.Type;
+const FailOn = Schema.Union([Severity, Schema.Literal("none")]);
+type FailOn = typeof FailOn.Type;
 
 const Reason = describe(
 	Schema.String,
@@ -324,7 +324,7 @@ export const resolveIgnores = (
 };
 
 /** Directory whose config applies to a target; URLs and images use the cwd. */
-export const configDirFor = async (target: string, cwd: string) => {
+const configDirFor = async (target: string, cwd: string) => {
 	if (/^https?:\/\/|^image:/i.test(target)) return cwd;
 	const abs = isAbsolute(target) ? target : resolve(cwd, target);
 	const stat = await Bun.file(abs)
@@ -348,7 +348,7 @@ export interface LoadedConfig {
  * Per-auditor settings a target may set for itself. A licence policy only adds
  * findings: without one, `code.licenses` is skipped.
  */
-export const TARGET_SETTINGS: ReadonlyArray<string> = ["code.licenses"];
+const TARGET_SETTINGS: ReadonlyArray<string> = ["code.licenses"];
 
 /** Options a config inside the target may set. */
 const TARGET_OPTIONS: ReadonlyArray<string> = ["maxPages", "settings"];

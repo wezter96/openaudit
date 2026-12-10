@@ -1,6 +1,6 @@
 import { type OpenauditCommand, parseCommand } from "./audit";
 
-export const DEFAULT_API_URL = "https://openaudit.se";
+const DEFAULT_API_URL = "https://openaudit.se";
 
 export interface ScannerConfig {
 	/** The badge API origin, without a trailing slash. */

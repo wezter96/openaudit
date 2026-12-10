@@ -14,7 +14,6 @@
 		"@openaudit/agent": "workspace:*",
 		"@openaudit/auditors": "workspace:*",
 		"@openaudit/core": "workspace:*",
-		"@orpc/client": "catalog:",
 		"@orpc/openapi": "catalog:",
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",

@@ -29,13 +29,13 @@ import { DAY } from "./store";
 /** Audits one address may start in a day. */
 export const QUICK_PER_IP = 5;
 /** Audits everyone together may start in a day; at the 5-minute timeout, at most half the scanner's day. */
-export const QUICK_PER_DAY = 150;
+const QUICK_PER_DAY = 150;
 /** Audits waiting at once; more are refused until the queue drains. */
 export const QUICK_QUEUE = 20;
 /** How long the scanner may hold a quick audit. */
 export const QUICK_LEASE: Seconds = 15 * 60;
 /** A finished audit of the same site this recent is reused. */
-export const QUICK_REUSE: Seconds = 60 * 60;
+const QUICK_REUSE: Seconds = 60 * 60;
 /** How long audits and reports are kept. */
 export const QUICK_KEEP: Seconds = 7 * DAY;
 
@@ -53,7 +53,7 @@ export interface QuickRow {
 }
 
 /** R2 keys sit under `_quick/`, which no project id (`[a-z0-9]…`) can be. */
-export const quickKey = (id: ScanId, ext: "json" | "html") =>
+const quickKey = (id: ScanId, ext: "json" | "html") =>
 	`_quick/${id}/site.${ext}`;
 
 const promise = <A>(run: () => Promise<A>) => Effect.promise(run);

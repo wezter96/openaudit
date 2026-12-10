@@ -17,7 +17,7 @@ export interface Workdir {
 	readonly siteOut: string;
 }
 
-export const createWorkdir = async (base = tmpdir()): Promise<Workdir> => {
+const createWorkdir = async (base = tmpdir()): Promise<Workdir> => {
 	const root = await mkdtemp(join(base, WORKDIR_PREFIX));
 	const workdir = {
 		root,
@@ -32,7 +32,7 @@ export const createWorkdir = async (base = tmpdir()): Promise<Workdir> => {
 	return workdir;
 };
 
-export const removeDir = (dir: string): Promise<void> =>
+const removeDir = (dir: string): Promise<void> =>
 	rm(dir, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
 
 /** Runs `job` in a fresh workdir and always removes it afterwards. */

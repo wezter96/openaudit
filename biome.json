@@ -50,6 +50,9 @@
 			"correctness": {
 				"useExhaustiveDependencies": "info"
 			},
+			"suspicious": {
+				"noExplicitAny": "error"
+			},
 			"nursery": {
 				"useTailwindSortedClasses": {
 					"level": "warn",
@@ -67,6 +70,7 @@
 				"useNumberNamespace": "error",
 				"noInferrableTypes": "error",
 				"noUselessElse": "error",
+				"useImportType": "error",
 				"noDescendingSpecificity": "off"
 			}
 		}
