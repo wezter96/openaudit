@@ -7,11 +7,11 @@ If you add a dependency to `core`, `auditors`, `agent` or `mcp`, add it to `apps
 ## Check a release locally
 
 ```sh
-bun run release:check                  # versions agree, bundle builds
+bun run release:check                  # versions agree, bundle builds and prints that version
 cd apps/cli && npm pack --dry-run      # should list 5 files, about 350 kB
 ```
 
-The version lives in two places that must match: `apps/cli/package.json` and `VERSION` in `packages/core/src/engine.ts`. `release:check` fails if they differ, and in CI also if the tag differs.
+The version lives in two places that must match: `apps/cli/package.json` and `VERSION` in `packages/core/src/engine.ts`. `release:check` fails if they differ, if the built bundle does not print that version, or if the publish layout is not `bin/openaudit.js`, `dist/cli.js`, `README.md` and `LICENSE`. In CI a tag must match too. Pull requests run the same check.
 
 ## First publish (manual)
 
