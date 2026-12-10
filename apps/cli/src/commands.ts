@@ -228,9 +228,7 @@ const agenticStatus = () => {
 	};
 };
 
-export const doctorReport = (
-	auditors: ReadonlyArray<Auditor> = allAuditors(),
-) => {
+const doctorReport = (auditors: ReadonlyArray<Auditor> = allAuditors()) => {
 	const tools = toolStatus(auditors);
 	const browser = browserStatus();
 	const agentic = agenticStatus();

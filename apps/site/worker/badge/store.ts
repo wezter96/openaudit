@@ -42,7 +42,7 @@ export const DAY: Seconds = 24 * 60 * 60;
 /** At most this many pending or active projects during the beta. */
 export const MAX_PROJECTS = 100;
 /** Registrations per IP per day. */
-export const MAX_REGISTRATIONS = 5;
+const MAX_REGISTRATIONS = 5;
 
 export const findProject = (db: D1, id: ProjectId) =>
 	db
@@ -87,7 +87,7 @@ export const idTaken = async (db: D1, id: ProjectId) =>
 	(await findProject(db, id)) !== null;
 
 /** Pending projects that never verified free their slot after a week. */
-export const PENDING_FOR: Seconds = 7 * DAY;
+const PENDING_FOR: Seconds = 7 * DAY;
 
 export const expirePending = (db: D1, now: Seconds) =>
 	db

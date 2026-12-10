@@ -25,7 +25,7 @@ export const wrappedCount = Number(
 	/wraps (\d+)/.exec(readmeIntro)?.[1] ?? counts.tools,
 );
 
-export interface Example {
+interface Example {
 	readonly severity: "critical" | "high" | "medium" | "low" | "info";
 	readonly rule: string;
 	readonly title: string;

@@ -3,7 +3,7 @@
  * values `mobile-encoders.ts` lacks (dimensions, references, enum flags).
  */
 
-export type LayoutValue =
+type LayoutValue =
 	| string
 	| boolean
 	| number
