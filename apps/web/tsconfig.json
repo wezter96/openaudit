@@ -22,6 +22,9 @@
 		"noUncheckedIndexedAccess": true,
 		"noImplicitOverride": true,
 		"noUncheckedSideEffectImports": true,
+		"noImplicitReturns": true,
+		"allowUnreachableCode": false,
+		"allowUnusedLabels": false,
 		"paths": {
 			"@/*": ["./src/*"],
 			"@openaudit/ui/*": ["../../packages/ui/src/*"]
