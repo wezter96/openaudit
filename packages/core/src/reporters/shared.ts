@@ -72,12 +72,20 @@ export const isWebUrl = (value: string): boolean =>
 export const plural = (n: number, word: string): string =>
 	`${n} ${word}${n === 1 ? "" : "s"}`;
 
-export const formatDuration = (ms: number): string =>
-	ms < 1000
-		? `${Math.round(ms)}ms`
-		: ms < 60_000
-			? `${(ms / 1000).toFixed(1)}s`
-			: `${Math.floor(ms / 60_000)}m${Math.round((ms % 60_000) / 1000)}s`;
+/**
+ * `842ms`, `1.5s`, `2m5s`. Seconds are rounded, and a rounded 60 carries into
+ * the next minute so a duration never prints as `60.0s` or `1m60s`.
+ */
+export const formatDuration = (ms: number): string => {
+	if (ms < 1000) return `${Math.round(ms)}ms`;
+	if (ms < 60_000) {
+		const seconds = (ms / 1000).toFixed(1);
+		if (seconds !== "60.0") return `${seconds}s`;
+	}
+	const wholeSeconds = Math.round(ms / 1000);
+	const minutes = Math.floor(wholeSeconds / 60);
+	return `${minutes}m${wholeSeconds % 60}s`;
+};
 
 /** ESC-introduced sequences: CSI, OSC/DCS/APC/PM/SOS strings, and two-byte escapes. */
 const ESCAPE_SEQUENCE =
