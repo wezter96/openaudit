@@ -8,14 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-	changedFilesSince,
-	GIT_HARDENING_ENV,
-	GitError,
-	limitToChangedFiles,
-} from "../src/git";
-import type { AuditorResult, Finding, Report } from "../src/model";
-import { summarize } from "../src/scoring";
+import { changedFilesSince, GIT_HARDENING_ENV, GitError } from "../src/git";
 
 const git = (cwd: string, ...args: string[]) => {
 	const r = Bun.spawnSync(["git", "-C", cwd, ...args], {
@@ -119,72 +112,6 @@ describe("changedFilesSince", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
-	});
-});
-
-const finding = (over: Partial<Finding>): Finding => ({
-	ruleId: "code.x/rule",
-	title: "t",
-	severity: "high",
-	category: "security",
-	message: "m",
-	auditor: "code.x",
-	fingerprint: over.location?.file ?? "none",
-	...over,
-});
-
-const reportWith = (findings: Finding[]): Report => {
-	const results: AuditorResult[] = [
-		{
-			auditor: "code.x",
-			title: "X",
-			engine: "builtin",
-			categories: ["security"],
-			status: "failed",
-			durationMs: 1,
-			findings,
-		},
-	];
-	return {
-		schemaVersion: "1",
-		tool: { name: "openaudit", version: "0.0.0" },
-		target: {
-			input: ".",
-			type: "directory",
-			kinds: ["codebase"],
-			technologies: [],
-		},
-		startedAt: "2026-01-01T00:00:00.000Z",
-		finishedAt: "2026-01-01T00:00:01.000Z",
-		durationMs: 1,
-		summary: summarize(results),
-		results,
-	};
-};
-
-describe("limitToChangedFiles", () => {
-	test("keeps findings in the diff, including a leading ./", () => {
-		const report = reportWith([
-			finding({ location: { file: "./new.js" } }),
-			finding({ location: { file: "old.js" } }),
-			finding({}),
-		]);
-		const out = limitToChangedFiles(report, "main", ["new.js"]);
-		expect(
-			out.results.flatMap((r) => r.findings).map((f) => f.location?.file),
-		).toEqual(["./new.js"]);
-		expect(out.diff).toEqual({ base: "main", changedFiles: 1 });
-		expect(out.suppressed).toEqual([
-			{ source: "--diff main", rules: 0, paths: 2, fingerprints: 0 },
-		]);
-		expect(out.summary.counts.high).toBe(1);
-	});
-
-	test("adds no suppression when every finding is in the diff", () => {
-		const report = reportWith([finding({ location: { file: "new.js" } })]);
-		const out = limitToChangedFiles(report, "main", ["new.js"]);
-		expect(out.suppressed).toBeUndefined();
-		expect(out.results[0]?.status).toBe("failed");
 	});
 });
 

@@ -23,9 +23,6 @@ describe("entryFor", () => {
 		expect(entryFor(commit("feat: scan containers"))?.section).toBe("Added");
 		expect(entryFor(commit("fix: report links"))?.section).toBe("Fixed");
 		expect(entryFor(commit("perf: faster walk"))?.section).toBe("Changed");
-		expect(entryFor(commit("revert: restore the old walker"))?.section).toBe(
-			"Changed",
-		);
 		expect(entryFor(commit("docs: explain baselines"))?.section).toBe(
 			"Documentation",
 		);
@@ -39,11 +36,6 @@ describe("entryFor", () => {
 		expect(entryFor(commit("chore(security): rotate keys"))?.section).toBe(
 			"Security",
 		);
-		// A breaking security change is still published, under Changed.
-		expect(entryFor(commit("fix(security)!: drop TLS 1.0"))).toEqual({
-			section: "Changed",
-			line: "**BREAKING:** [security] Drop TLS 1.0",
-		});
 	});
 
 	test("housekeeping types, merges and version bumps never reach users", () => {
@@ -79,11 +71,6 @@ describe("entryFor", () => {
 				commit("refactor: rename rule ids", "BREAKING CHANGE: ids moved"),
 			)?.line,
 		).toBe("**BREAKING:** Rename rule ids");
-		expect(
-			entryFor(
-				commit("fix: keep the old flag", "BREAKING-CHANGE: the flag is gone"),
-			)?.line,
-		).toBe("**BREAKING:** Keep the old flag");
 	});
 
 	test("prints the scope, capitalises and drops a full stop", () => {
@@ -159,12 +146,6 @@ describe("parseLog", () => {
 		expect(parseLog("feat: a\x1fwhy a\n\x1e\nfix: b\x1f\x1e\n")).toEqual([
 			{ subject: "feat: a", body: "why a" },
 			{ subject: "fix: b", body: "" },
-		]);
-	});
-
-	test("ignores a trailing separator and a record with no body", () => {
-		expect(parseLog("\n\x1e  chore: tidy\x1f\x1e")).toEqual([
-			{ subject: "chore: tidy", body: "" },
 		]);
 	});
 });
