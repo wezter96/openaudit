@@ -100,18 +100,6 @@ export const doc = (slug: DocSlug) =>
 /** The site path of a docs page. */
 export const docPath = (slug: string) => `/docs/${slug ? `${slug}/` : ""}`;
 
-export type Category =
-	| "security"
-	| "accessibility"
-	| "performance"
-	| "seo"
-	| "privacy"
-	| "best-practices"
-	| "reliability"
-	| "maintainability"
-	| "supply-chain"
-	| "compliance";
-
 export const CATEGORY_LABEL: Record<string, string> = {
 	security: "Security",
 	accessibility: "Accessibility",
@@ -150,7 +138,7 @@ export const auditors: ReadonlyArray<Auditor> = registry.auditors;
 export const playbooks: ReadonlyArray<Playbook> = registry.playbooks;
 
 /** Distinct external tools the registry wraps. */
-export const wrappedTools = [
+const wrappedTools = [
 	...new Set(auditors.flatMap((a) => (a.tool ? [a.tool] : []))),
 ].sort();
 
@@ -165,7 +153,7 @@ export const counts = {
 
 export const CATALOGUE_DESCRIPTION = `All ${counts.all} openaudit auditors: ${counts.builtin} built in, ${counts.external} that wrap an external tool and ${counts.agentic} agentic, filterable by target, area and engine.`;
 
-export interface CategoryScore {
+interface CategoryScore {
 	readonly category: string;
 	readonly score: number;
 	readonly grade: string;

@@ -39,9 +39,6 @@
 		"audit": "bun apps/cli/src/bin.ts",
 		"release:check": "cd apps/cli && bun run release:check && bun run build"
 	},
-	"dependencies": {
-		"zod": "catalog:"
-	},
 	"overrides": {
 		"@astrojs/astro2tsx": "0.1.5",
 		"cross-spawn": "^7.1.2",

@@ -5,9 +5,9 @@ import { GIT_HARDENING_ENV } from "@openaudit/core/git";
 import { lastLine, ScanError } from "./errors";
 import type { ChildEnv, Exec } from "./types";
 
-export const CLONE_TIMEOUT_MS = 5 * 60_000;
+const CLONE_TIMEOUT_MS = 5 * 60_000;
 const GIT_TIMEOUT_MS = 30_000;
-export const VERIFICATION_FILE = ".openaudit-badge";
+const VERIFICATION_FILE = ".openaudit-badge";
 /** A verification file is a code and maybe a comment; anything bigger is not one. */
 const MAX_VERIFICATION_BYTES = 64 * 1024;
 

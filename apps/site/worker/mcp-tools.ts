@@ -10,7 +10,7 @@ export const LIMITS = {
 	maxListResults: 200,
 } as const;
 
-export interface ToolDefinition {
+interface ToolDefinition {
 	readonly name: string;
 	readonly title: string;
 	readonly description: string;

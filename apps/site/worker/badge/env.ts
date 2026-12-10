@@ -4,7 +4,7 @@
  */
 import { Context } from "effect";
 
-export interface D1Result<T> {
+interface D1Result<T> {
 	readonly results: ReadonlyArray<T>;
 	readonly meta: { readonly changes: number };
 }
@@ -21,7 +21,7 @@ export interface D1 {
 	batch(statements: ReadonlyArray<D1Statement>): Promise<unknown>;
 }
 
-export interface R2Object {
+interface R2Object {
 	readonly body: ReadableStream;
 }
 

@@ -23,11 +23,11 @@ export interface ScanRow {
 }
 
 /** How long the scanner may hold a job. */
-export const LEASE: Seconds = 30 * 60;
+const LEASE: Seconds = 30 * 60;
 /** Time between scheduled scans. */
-export const INTERVAL: Seconds = 7 * DAY;
+const INTERVAL: Seconds = 7 * DAY;
 /** Finished scans kept per project. */
-export const KEEP = 5;
+const KEEP = 5;
 
 export type ReportFile =
 	| "codebase.json"
@@ -48,7 +48,7 @@ export const reportKey = (project: ProjectId, scan: ScanId, file: ReportFile) =>
 const parseSummary = (text: string | null): TargetSummary | null =>
 	text ? (JSON.parse(text) as TargetSummary) : null;
 
-export const toSummary = (row: ScanRow): ScanSummary => ({
+const toSummary = (row: ScanRow): ScanSummary => ({
 	id: row.id,
 	status: row.status === "ok" ? "ok" : "failed",
 	startedAt: row.started_at,
@@ -75,7 +75,7 @@ export const findScan = (db: D1, scan: ScanId) =>
 	db.prepare("SELECT * FROM scans WHERE id = ?").bind(scan).first<ScanRow>();
 
 /** How long a project waits after its scan's lease ran out. */
-export const RETRY_AFTER: Seconds = 60 * 60;
+const RETRY_AFTER: Seconds = 60 * 60;
 
 /**
  * Running scans past their lease fail ("scan timed out"), and their

@@ -5,7 +5,7 @@
  */
 
 const root = document.documentElement;
-export const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---- theme: follows the system until the reader picks one ---- */
 const dark = matchMedia("(prefers-color-scheme: dark)");

@@ -7,15 +7,13 @@
 		"./globals.css": "./src/styles/globals.css",
 		"./lib/*": "./src/lib/*.ts",
 		"./components/*": "./src/components/*.tsx",
-		"./hooks/*": "./src/hooks/*.ts",
-		"./postcss.config": "./postcss.config.mjs"
+		"./hooks/*": "./src/hooks/*.ts"
 	},
 	"scripts": {
 		"check-types": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.8.0",
-		"@shadcn/react": "^0.3.1",
 		"class-variance-authority": "^0.7.1",
 		"cn": "^0.5.2",
 		"lucide-react": "catalog:",
@@ -27,7 +25,6 @@
 	},
 	"devDependencies": {
 		"@openaudit/config": "workspace:*",
-		"@tailwindcss/postcss": "^4.3.5",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"tailwindcss": "catalog:",

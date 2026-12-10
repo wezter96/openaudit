@@ -59,7 +59,7 @@ export const fakeD1 = (): FakeD1 => {
 	};
 };
 
-export interface StoredObject {
+interface StoredObject {
 	readonly value: string;
 	readonly contentType: string;
 }

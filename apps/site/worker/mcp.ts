@@ -30,7 +30,7 @@ export {
 } from "./mcp-rpc";
 export type { Assets } from "./mcp-run";
 export { validate } from "./mcp-schema";
-export { LIMITS, TOOLS, type ToolDefinition } from "./mcp-tools";
+export { LIMITS, TOOLS } from "./mcp-tools";
 
 /* -------------------------------------------------------------------- HTTP */
 
