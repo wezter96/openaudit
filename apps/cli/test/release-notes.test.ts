@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 
 import {
 	type Commit,
@@ -22,6 +23,9 @@ describe("entryFor", () => {
 		expect(entryFor(commit("feat: scan containers"))?.section).toBe("Added");
 		expect(entryFor(commit("fix: report links"))?.section).toBe("Fixed");
 		expect(entryFor(commit("perf: faster walk"))?.section).toBe("Changed");
+		expect(entryFor(commit("revert: restore the old walker"))?.section).toBe(
+			"Changed",
+		);
 		expect(entryFor(commit("docs: explain baselines"))?.section).toBe(
 			"Documentation",
 		);
@@ -35,6 +39,11 @@ describe("entryFor", () => {
 		expect(entryFor(commit("chore(security): rotate keys"))?.section).toBe(
 			"Security",
 		);
+		// A breaking security change is still published, under Changed.
+		expect(entryFor(commit("fix(security)!: drop TLS 1.0"))).toEqual({
+			section: "Changed",
+			line: "**BREAKING:** [security] Drop TLS 1.0",
+		});
 	});
 
 	test("housekeeping types, merges and version bumps never reach users", () => {
@@ -70,6 +79,11 @@ describe("entryFor", () => {
 				commit("refactor: rename rule ids", "BREAKING CHANGE: ids moved"),
 			)?.line,
 		).toBe("**BREAKING:** Rename rule ids");
+		expect(
+			entryFor(
+				commit("fix: keep the old flag", "BREAKING-CHANGE: the flag is gone"),
+			)?.line,
+		).toBe("**BREAKING:** Keep the old flag");
 	});
 
 	test("prints the scope, capitalises and drops a full stop", () => {
@@ -146,5 +160,46 @@ describe("parseLog", () => {
 			{ subject: "feat: a", body: "why a" },
 			{ subject: "fix: b", body: "" },
 		]);
+	});
+
+	test("ignores a trailing separator and a record with no body", () => {
+		expect(parseLog("\n\x1e  chore: tidy\x1f\x1e")).toEqual([
+			{ subject: "chore: tidy", body: "" },
+		]);
+	});
+});
+
+describe("release-notes command", () => {
+	const script = join(import.meta.dir, "..", "scripts", "release-notes.ts");
+	const root = join(import.meta.dir, "..", "..", "..");
+
+	const run = async (args: string[]) => {
+		const proc = Bun.spawn(["bun", script, ...args], {
+			cwd: root,
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [stdout, stderr, code] = await Promise.all([
+			new Response(proc.stdout).text(),
+			new Response(proc.stderr).text(),
+			proc.exited,
+		]);
+		return { stdout, stderr, code };
+	};
+
+	test("asks for a ref when none is given", async () => {
+		const { stderr, code, stdout } = await run([]);
+		expect(code).toBe(2);
+		expect(stdout).toBe("");
+		expect(stderr).toContain(
+			"usage: bun apps/cli/scripts/release-notes.ts <tag|HEAD>",
+		);
+	});
+
+	test("fails when the ref is not a commit in this repo", async () => {
+		const { stderr, code } = await run(["this-ref-does-not-exist-9f3a"]);
+		expect(code).toBe(1);
+		expect(stderr).toContain("git log");
+		expect(stderr).toContain("this-ref-does-not-exist-9f3a");
 	});
 });

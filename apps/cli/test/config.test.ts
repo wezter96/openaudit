@@ -302,6 +302,57 @@ describe("applySuppressions", () => {
 		);
 	});
 
+	test("the first match is counted once, and a fingerprint beats a rule", () => {
+		const one = reportOf([
+			finding({
+				fingerprint: "aaaaaaaaaaaaaaaa",
+				ruleId: "code.x/noisy",
+				location: { file: "src/app.js" },
+			}),
+		]);
+		const out = applySuppressions(one, [
+			{
+				source: "--baseline report.json",
+				entries: [
+					{ kind: "rule", value: "code.x/*", reason: "noisy" },
+					{ kind: "fingerprint", value: "aaaaaaaaaaaaaaaa" },
+					{ kind: "fingerprint", value: "aaaaaaaaaaaaaaaa", reason: "again" },
+				],
+			},
+			{
+				source: "openaudit.config.json",
+				entries: [{ kind: "path", value: "src/**", reason: "later source" }],
+			},
+		]);
+		expect(out.report.results.flatMap((r) => r.findings)).toEqual([]);
+		expect(out.suppressed).toEqual([
+			{
+				source: "--baseline report.json",
+				rules: 0,
+				paths: 0,
+				fingerprints: 1,
+			},
+			{
+				source: "openaudit.config.json",
+				rules: 0,
+				paths: 0,
+				fingerprints: 0,
+			},
+		]);
+	});
+
+	test("a path suppression does not hide a finding with no file", () => {
+		const out = applySuppressions(report, [
+			{
+				source: "openaudit.config.json",
+				entries: [{ kind: "path", value: "**/*" }],
+			},
+		]);
+		const left = out.report.results.flatMap((r) => r.findings);
+		expect(left.map((f) => f.fingerprint)).toContain("3333333333333333");
+		expect(out.suppressed[0]?.paths).toBe(3);
+	});
+
 	test("reasons cannot inject terminal escapes", () => {
 		const out = applySuppressions(report, [
 			{

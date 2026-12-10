@@ -5,9 +5,11 @@ import {
 	CWE_TO_OWASP_2021,
 	CWE_TOP25_2024,
 	canonicalize,
+	cweIdsOf,
 	type Finding,
 	groupByCweTop25,
 	groupByOwasp,
+	hasComplianceMapping,
 	OWASP_TOP10_2021,
 	owaspMatchesOf,
 	type Report,
@@ -444,6 +446,14 @@ describe("compliance mapping", () => {
 		expect(
 			owaspMatchesOf(finding({ tags: ["cwe-99999", "owasp-a42"] })),
 		).toEqual([]);
+		// Case differs and the tag is repeated; one CWE id is enough.
+		expect(
+			cweIdsOf(
+				finding({ tags: ["CWE-79", "cwe-79", "cwe-nope", "owasp-a03"] }),
+			),
+		).toEqual([79]);
+		expect(hasComplianceMapping(finding({ tags: ["owasp-a01"] }))).toBe(true);
+		expect(hasComplianceMapping(finding({ tags: [] }))).toBe(false);
 	});
 
 	test("groups non-duplicate findings under every control", () => {
