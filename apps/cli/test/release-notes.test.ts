@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 
 import {
 	type Commit,
@@ -146,5 +147,40 @@ describe("parseLog", () => {
 			{ subject: "feat: a", body: "why a" },
 			{ subject: "fix: b", body: "" },
 		]);
+	});
+});
+
+describe("release-notes command", () => {
+	const script = join(import.meta.dir, "..", "scripts", "release-notes.ts");
+	const root = join(import.meta.dir, "..", "..", "..");
+
+	const run = async (args: string[]) => {
+		const proc = Bun.spawn(["bun", script, ...args], {
+			cwd: root,
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [stdout, stderr, code] = await Promise.all([
+			new Response(proc.stdout).text(),
+			new Response(proc.stderr).text(),
+			proc.exited,
+		]);
+		return { stdout, stderr, code };
+	};
+
+	test("asks for a ref when none is given", async () => {
+		const { stderr, code, stdout } = await run([]);
+		expect(code).toBe(2);
+		expect(stdout).toBe("");
+		expect(stderr).toContain(
+			"usage: bun apps/cli/scripts/release-notes.ts <tag|HEAD>",
+		);
+	});
+
+	test("fails when the ref is not a commit in this repo", async () => {
+		const { stderr, code } = await run(["this-ref-does-not-exist-9f3a"]);
+		expect(code).toBe(1);
+		expect(stderr).toContain("git log");
+		expect(stderr).toContain("this-ref-does-not-exist-9f3a");
 	});
 });
