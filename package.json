@@ -42,6 +42,7 @@
 	"overrides": {
 		"@astrojs/astro2tsx": "0.1.5",
 		"cross-spawn": "^7.1.2",
+		"css-what": "^8.1.0",
 		"ws": "^8.23.0"
 	},
 	"devDependencies": {
