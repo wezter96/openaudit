@@ -14,10 +14,10 @@
 		"deploy": "wrangler deploy"
 	},
 	"dependencies": {
-		"@astrojs/sitemap": "3.7.6",
+		"@astrojs/sitemap": "3.7.7",
 		"@openaudit/badge": "workspace:*",
-		"astro": "7.4.13",
-		"effect": "4.1.7",
+		"astro": "7.4.14",
+		"effect": "4.2.0",
 		"marked": "^18.4.0",
 		"yaml": "^2.9.1"
 	},
@@ -27,8 +27,8 @@
 		"@expo-google-fonts/jetbrains-mono": "^0.4.1",
 		"@resvg/resvg-js": "^2.6.2",
 		"@types/bun": "catalog:",
-		"playwright": "1.65.1",
+		"playwright": "1.65.2",
 		"typescript": "^6.0.3",
-		"wrangler": "^4.169.1"
+		"wrangler": "^4.171.0"
 	}
 }
