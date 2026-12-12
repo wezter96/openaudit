@@ -14,7 +14,7 @@
 			"@orpc/server": "^1.17.3",
 			"@orpc/openapi": "^1.17.3",
 			"@orpc/zod": "^1.17.3",
-			"lucide-react": "^1.85.0",
+			"lucide-react": "^1.87.0",
 			"next-themes": "^0.4.6",
 			"react": "^19.3.1",
 			"react-dom": "^19.3.1",
