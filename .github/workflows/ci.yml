@@ -44,14 +44,22 @@ jobs:
           audience: ${{ vars.CACHE_OIDC_AUDIENCE }}
           tags: tag:ci-openaudit
           timeout: 30s
-      - if: steps.cache_net.outcome == 'success'
+      - name: Check private cache route
+        id: cache_probe
+        if: steps.cache_net.outcome == 'success'
+        continue-on-error: true
+        run: |
+          ip route get 100.86.29.43
+          tailscale ping --c 1 --timeout 3s 100.86.29.43 || true
+          curl --fail --silent --show-error --max-time 4 --retry 1 --output /dev/null http://100.86.29.43:3098/v8/artifacts/status
+      - if: steps.cache_probe.outcome == 'success'
         env:
           TURBO_API: http://100.86.29.43:3098
           TURBO_TEAM: openaudit
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
         run: bun run check-types
-      - if: steps.cache_net.outcome != 'success'
+      - if: steps.cache_probe.outcome != 'success'
         run: bun run check-types
       - run: bun run release:check
 
@@ -96,14 +104,22 @@ jobs:
           audience: ${{ vars.CACHE_OIDC_AUDIENCE }}
           tags: tag:ci-openaudit
           timeout: 30s
-      - if: steps.cache_net.outcome == 'success'
+      - name: Check private cache route
+        id: cache_probe
+        if: steps.cache_net.outcome == 'success'
+        continue-on-error: true
+        run: |
+          ip route get 100.86.29.43
+          tailscale ping --c 1 --timeout 3s 100.86.29.43 || true
+          curl --fail --silent --show-error --max-time 4 --retry 1 --output /dev/null http://100.86.29.43:3098/v8/artifacts/status
+      - if: steps.cache_probe.outcome == 'success'
         env:
           TURBO_API: http://100.86.29.43:3098
           TURBO_TEAM: openaudit
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
         run: bun run test
-      - if: steps.cache_net.outcome != 'success'
+      - if: steps.cache_probe.outcome != 'success'
         run: bun run test
 
   self-audit:
