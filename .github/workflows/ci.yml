@@ -19,6 +19,9 @@ env:
 
 jobs:
   check:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,7 +33,26 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bunx biome ci .
-      - run: bun run check-types
+      - name: Connect to private Turbo cache
+        id: cache_net
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.CACHE_OIDC_CLIENT }}
+          audience: ${{ vars.CACHE_OIDC_AUDIENCE }}
+          tags: tag:ci-openaudit
+          timeout: 30s
+      - if: steps.cache_net.outcome == 'success'
+        env:
+          TURBO_API: http://100.86.29.43:3098
+          TURBO_TEAM: openaudit
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
+        run: bun run check-types
+      - if: steps.cache_net.outcome != 'success'
+        run: bun run check-types
       - run: bun run release:check
 
   test:
