@@ -32,7 +32,7 @@
 		"gate": "VITE_SERVER_URL=${VITE_SERVER_URL:-http://localhost:3000} bun run check-types && bun run test",
 		"gate:full": "bun run gate && bun run build && bun run release:check",
 		"score": "node \"${WEZ_LINT_DIR:-../wez-lint}/src/score/run.ts\" .",
-		"land": "bun run gate && git push origin HEAD:main",
+		"land": "for i in 1 2 3; do git pull --rebase origin main && bun run gate || exit 1; git push origin HEAD:main && exit 0; done; exit 1",
 		"build": "turbo run build",
 		"check-types": "turbo run check-types",
 		"dev:web": "turbo run dev -F web --",
