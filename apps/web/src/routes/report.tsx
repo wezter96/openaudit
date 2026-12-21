@@ -34,34 +34,57 @@ function useReportFile() {
 	const [loaded, setLoaded] = useState<Report | undefined>();
 	const [error, setError] = useState<string | undefined>();
 	const [busy, setBusy] = useState(false);
+	const requestIdRef = useRef(0);
 
-	const open = async (raw: string) => {
+	useEffect(
+		() => () => {
+			requestIdRef.current++;
+		},
+		[],
+	);
+
+	const open = async (raw: string, requestId = ++requestIdRef.current) => {
 		setBusy(true);
 		setError(undefined);
 		try {
 			const { validateReport } = await import("@/lib/validate-report");
+			if (requestIdRef.current !== requestId) return;
 			const result = validateReport(raw);
 			if (result.ok) setLoaded(result.report);
 			else setError(result.error);
 		} finally {
-			setBusy(false);
+			if (requestIdRef.current === requestId) setBusy(false);
 		}
 	};
 
 	const onFile = async (file: File | undefined) => {
 		if (!file) return;
+		const requestId = ++requestIdRef.current;
 		if (file.size > MAX_BYTES) {
+			setBusy(false);
 			setError(
 				`That file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the viewer opens reports up to 25 MB.`,
 			);
 			return;
 		}
-		await open(await file.text());
+		setBusy(true);
+		setError(undefined);
+		try {
+			const raw = await file.text();
+			if (requestIdRef.current !== requestId) return;
+			await open(raw, requestId);
+		} catch (cause) {
+			if (requestIdRef.current !== requestId) return;
+			setBusy(false);
+			setError(cause instanceof Error ? cause.message : "Could not read file.");
+		}
 	};
 
 	const clear = () => {
+		requestIdRef.current++;
 		setLoaded(undefined);
 		setError(undefined);
+		setBusy(false);
 	};
 
 	return { loaded, error, busy, open, onFile, clear };
