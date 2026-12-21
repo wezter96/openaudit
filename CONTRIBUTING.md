@@ -33,6 +33,12 @@ bunx biome ci .        # lint and format; `bun run check` fixes what it can
 bun run audit -- .     # openaudit audits itself; it should stay at grade A
 ```
 
+`check-types` also builds the web app, which validates its environment (`apps/web/.env.schema`). CI sets the two values below, so export them locally or the build stops with "Configuration is currently invalid":
+
+```bash
+export VITE_SERVER_URL=http://localhost:3000 CORS_ORIGIN=http://localhost:3001
+```
+
 Tests for one package run from inside it, e.g. `cd packages/auditors && bun test test/web-dns.test.ts`.
 
 External scanners are optional. Tests use recorded output and never need the tools installed, so you only install a scanner when you're wrapping or re-recording it.
