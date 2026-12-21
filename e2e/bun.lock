@@ -1,0 +1,18 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "openaudit-journeys",
+      "devDependencies": {
+        "playwright-core": "1.65.1",
+        "spana-test": "0.41.0",
+      },
+    },
+  },
+  "packages": {
+    "playwright-core": ["playwright-core@1.65.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw=="],
+
+    "spana-test": ["spana-test@0.41.0", "", { "peerDependencies": { "@cucumber/cucumber-expressions": "^19.0.0", "@cucumber/gherkin": "^39.0.0", "@cucumber/messages": "^32.0.0", "axe-core": "^4.10.0", "effect": ">=4.1.0 <5.0.0", "playwright-core": "^1.49.0" }, "optionalPeers": ["@cucumber/cucumber-expressions", "@cucumber/gherkin", "@cucumber/messages", "axe-core", "effect", "playwright-core"], "bin": { "spana": "dist/cli.js" } }, "sha512-hK45HI5O7x9eA2Dmb0GwEhWfUFQdRnXRHZEV5wjFnbslk6sxz2qQhKMUZk4pZNxuSchXGzOofI0jP29qmn/cpw=="],
+  }
+}
