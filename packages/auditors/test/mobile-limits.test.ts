@@ -134,7 +134,14 @@ describe("mobile decode limits", () => {
 			name: string,
 			size: number,
 			originalSize: number,
-		): UnzipFileInfo => ({ name, size, originalSize, compression: 8 });
+		): UnzipFileInfo => ({
+			name,
+			size,
+			originalSize,
+			compression: 8,
+			mtime: new Date(0),
+			attrs: 0,
+		});
 		expect(budgetedFilter(all)(info("x", 60_000, 10))).toBe(false);
 		expect(budgetedFilter(all)(info("x", 10, 60_000))).toBe(true);
 		expect(budgetedFilter(all)({ ...info("x", 10, 10), compression: 14 })).toBe(
