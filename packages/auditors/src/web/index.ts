@@ -7,6 +7,7 @@ import { dns } from "./dns";
 import { exposure } from "./exposure";
 import { headers } from "./headers";
 import { lighthouse } from "./lighthouse";
+import { nuclei } from "./nuclei";
 import { pa11y } from "./pa11y";
 import { performanceAuditor } from "./performance";
 import { privacy } from "./privacy";
@@ -34,6 +35,7 @@ export const webAuditors: ReadonlyArray<Auditor> = [
 	pa11y,
 	zapBaseline,
 	zapActive,
+	nuclei,
 	sslyze,
 	testssl,
 ];

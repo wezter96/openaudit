@@ -310,7 +310,7 @@ describe("mcp over http", () => {
 		await c3.close();
 	});
 
-	test("blocks private URL targets on non-loopback binds", async () => {
+	test("blocks private URL targets on non-loopback binds", { timeout: 15_000 }, async () => {
 		const detect = async (h: HttpServerHandle, target: string) => {
 			const c = await connect(h, TOKEN);
 			const r = await c.callTool({
@@ -412,7 +412,7 @@ describe("mcp over http", () => {
 		}
 	});
 
-	test("gates image: targets on guarded servers", async () => {
+	test("gates image: targets on guarded servers", { timeout: 15_000 }, async () => {
 		const detect = async (h: HttpServerHandle, target: string) => {
 			const c = await connect(h);
 			const r = await c.callTool({

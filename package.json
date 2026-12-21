@@ -28,6 +28,11 @@
 	"type": "module",
 	"scripts": {
 		"dev": "turbo run dev",
+		"doctor": "bun --version && bunx --bun biome --version",
+		"gate": "VITE_SERVER_URL=${VITE_SERVER_URL:-http://localhost:3000} bun run check-types && bun run test",
+		"gate:full": "bun run gate && bun run build && bun run release:check",
+		"score": "node \"${WEZ_LINT_DIR:-../wez-lint}/src/score/run.ts\" .",
+		"land": "bun run gate && git push origin HEAD:main",
 		"build": "turbo run build",
 		"check-types": "turbo run check-types",
 		"dev:web": "turbo run dev -F web --",

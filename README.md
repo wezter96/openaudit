@@ -19,7 +19,7 @@
 
 </div>
 
-openaudit runs 42 built-in auditors and wraps 61 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
+openaudit runs 42 built-in auditors and wraps 68 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
 
 - **One issue, one finding.** When gitleaks, TruffleHog and the built-in secret scan all find the same key, you get one finding that says who confirmed it, scored once.
 - **A report people actually read.** A self-contained interactive HTML page with an overview, a tab per area and an OWASP Top 10 / CWE Top 25 view. It also comes as JSON, SARIF, Markdown and CSV.
@@ -64,14 +64,18 @@ Every finding belongs to one of ten areas, and each area gets its own score and 
 | Language | Security | Dependencies | Types, lint and quality |
 |---|---|---|---|
 | JavaScript / TypeScript | built-in rules, Semgrep | npm, pnpm, Yarn and Bun lockfiles via OSV.dev; npm / pnpm / bun audit | tsc, oxlint (with its React, jsx-a11y and Next.js rules when the project uses them), Biome, ESLint\*, knip\*, strict `tsconfig` checks |
-| Python | built-in rules, Semgrep, Bandit | `requirements*.txt`, `poetry.lock`; pip-audit | ruff, mypy\*, type-checker configuration |
+| Python | built-in rules, Semgrep, Bandit | `requirements*.txt`, `poetry.lock`; pip-audit | ruff, Pyright, mypy\*, type-checker configuration |
 | Go | built-in rules, Semgrep, gosec | `go.mod`; govulncheck\* | staticcheck, golangci-lint\* |
-| Rust | Semgrep | `Cargo.lock`; cargo-audit | clippy\*, `[lints]` and `unsafe` policy checks |
-| Ruby | built-in rules, Semgrep, Brakeman (Rails) | `Gemfile.lock` | |
-| PHP | built-in rules, Semgrep | `composer.lock` | PHPStan |
-| Java / Kotlin | built-in rules, Semgrep, mobsfscan (Android) | Maven and Gradle via osv-scanner and Trivy | PMD (Java) |
-| C# / .NET | built-in rules, Semgrep | NuGet via osv-scanner and Trivy | |
-| Swift / Objective-C | mobsfscan (iOS) | | |
+| Rust | Semgrep | `Cargo.lock`; cargo-audit, cargo-deny | clippy\*, cargo-geiger\*, `[lints]` and `unsafe` policy checks |
+| Ruby | built-in rules, Semgrep, Brakeman (Rails), RuboCop | `Gemfile.lock`; bundle-audit | RuboCop |
+| PHP | built-in rules, Semgrep | `composer.lock`; composer audit | PHPStan |
+| Java / Kotlin | built-in rules, Semgrep, mobsfscan (Android) | Maven and Gradle via osv-scanner and Trivy | PMD (Java), detekt (Kotlin) |
+| C / C++ | Semgrep, Flawfinder | C/C++ packages via osv-scanner and Trivy | Cppcheck |
+| C# / .NET | built-in rules, Semgrep | NuGet via dotnet audit\*, osv-scanner and Trivy | |
+| Swift / Objective-C | mobsfscan (iOS) | | SwiftLint |
+| Dart / Flutter | | `pubspec.lock` via osv-scanner and Trivy | dart analyze |
+| Elixir / Phoenix | Sobelow\* | `mix.lock` via osv-scanner and Trivy | |
+| SQL | | | SQLFluff |
 | Shell | | | ShellCheck, `set -euo pipefail` checks |
 | HTML, CSS, JSX, Vue, Svelte | accessibility and performance rules | | |
 
@@ -116,6 +120,7 @@ Wrapped tools run when they're installed.
   - **SAST:**
     Bandit,
     Brakeman,
+    Flawfinder,
     gosec,
     mobsfscan,
     Semgrep,
@@ -132,8 +137,11 @@ Wrapped tools run when they're installed.
     oxlint,
     PHPStan,
     PMD,
+    Pyright,
+    RuboCop,
     ruff,
     ShellCheck,
+    SQLFluff,
     staticcheck,
     SwiftLint,
     tsc
@@ -141,8 +149,10 @@ Wrapped tools run when they're installed.
     oasdiff (breaking changes, in diff mode),
     Spectral
   - **Dependencies:**
+    bundle-audit,
     cargo-audit,
     cargo-deny,
+    composer audit,
     dotnet audit\*,
     govulncheck\*,
     Grype\*,
@@ -177,6 +187,7 @@ Wrapped tools run when they're installed.
   TLS
 - **Wrapped tools:**
   Lighthouse,
+  Nuclei\*,
   OWASP ZAP baseline\*,
   pa11y,
   sslyze,

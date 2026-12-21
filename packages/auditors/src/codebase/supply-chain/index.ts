@@ -5,7 +5,9 @@ import { govulncheck } from "./go";
 import { grype, syftLicenses } from "./grype-syft";
 import { guarddog } from "./guarddog";
 import { bunAudit, npmAudit, pnpmAudit } from "./js-audits";
+import { composerAudit } from "./php";
 import { pipAudit } from "./python";
+import { bundlerAudit } from "./ruby";
 import { cargoAudit, cargoDeny, cargoGeiger } from "./rust";
 import { scorecard } from "./scorecard";
 
@@ -27,7 +29,9 @@ export * from "./go";
 export * from "./grype-syft";
 export * from "./guarddog";
 export * from "./js-audits";
+export * from "./php";
 export * from "./python";
+export * from "./ruby";
 export * from "./rust";
 export * from "./scorecard";
 
@@ -38,6 +42,8 @@ export const supplyChainToolAuditors: ReadonlyArray<Auditor> = [
 	cargoDeny,
 	cargoGeiger,
 	dotnetAudit,
+	bundlerAudit,
+	composerAudit,
 	npmAudit,
 	pnpmAudit,
 	bunAudit,

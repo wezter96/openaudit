@@ -7,6 +7,7 @@ import { dependencies } from "./dependencies";
 import { dependencyHealth } from "./dependency-health";
 import { eol } from "./eol";
 import { gitleaks, osvScanner, semgrep, trivyFs } from "./external";
+import { flawfinder } from "./flawfinder";
 import { codeHealth } from "./health";
 import { codeHistory } from "./history";
 import { hygiene } from "./hygiene";
@@ -21,8 +22,11 @@ import {
 	mypy,
 	phpstan,
 	pmd,
+	pyright,
+	rubocop,
 	ruff,
 	shellcheck,
+	sqlfluff,
 	staticcheck,
 	swiftlint,
 } from "./lint-langs";
@@ -75,6 +79,7 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	gosec,
 	brakeman,
 	sobelow,
+	flawfinder,
 	jscpd,
 	knip,
 	scancode,
@@ -86,9 +91,12 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	mobsfscan,
 	clippy,
 	mypy,
+	pyright,
 	golangciLint,
 	phpstan,
 	pmd,
+	rubocop,
+	sqlfluff,
 	dartAnalyze,
 	swiftlint,
 	detekt,

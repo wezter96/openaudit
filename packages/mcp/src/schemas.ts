@@ -121,6 +121,13 @@ export const auditorResult = z.object({
 	findings: z.array(finding),
 });
 
+const suppressionEntry = z.object({
+	kind: z.enum(["rule", "path", "fingerprint"]),
+	value: z.string(),
+	reason: z.string().optional(),
+	until: z.string().optional(),
+});
+
 export const report = z.object({
 	schemaVersion: z.literal("1"),
 	tool: z.object({ name: z.string(), version: z.string() }),
@@ -130,6 +137,21 @@ export const report = z.object({
 	durationMs: z.number(),
 	summary,
 	results: z.array(auditorResult),
+	diff: z.object({ base: z.string(), changedFiles: z.number() }).optional(),
+	suppressed: z
+		.array(
+			z.object({
+				source: z.string(),
+				rules: z.number(),
+				paths: z.number(),
+				fingerprints: z.number(),
+				entries: z
+					.array(suppressionEntry.extend({ count: z.number() }))
+					.optional(),
+				expired: z.array(suppressionEntry).optional(),
+			}),
+		)
+		.optional(),
 	ai: z
 		.object({
 			model: z.string(),

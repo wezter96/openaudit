@@ -272,10 +272,12 @@ describe("mobile.performance", () => {
 			"Payload/Demo.app/Info.plist": encodeBplist({
 				CFBundleExecutable: "DemoBin",
 			}),
-			"Payload/Demo.app/DemoBin": new Uint8Array(101 * MiB),
-			"Payload/Demo.app/Frameworks/Big.framework/Big": new Uint8Array(31 * MiB),
+			"Payload/Demo.app/DemoBin": stored(new Uint8Array(101 * MiB)),
+			"Payload/Demo.app/Frameworks/Big.framework/Big": stored(
+				new Uint8Array(31 * MiB),
+			),
 			"Payload/Demo.app/Frameworks/Small.framework/Small": new Uint8Array(1024),
-			"Payload/Demo.app/hero.mp4": new Uint8Array(6 * MiB),
+			"Payload/Demo.app/hero.mp4": stored(new Uint8Array(6 * MiB)),
 		});
 		const report = await runAuditor(mobilePerformance, ipa);
 		expect(ruleIds(report)).toEqual([
