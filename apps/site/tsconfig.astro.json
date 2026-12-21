@@ -1,0 +1,7 @@
+{
+	// Separate from tsconfig.json: tools that run without --runExternalCode reject a config with content mappers.
+	"extends": "./tsconfig.json",
+	"contentMappers": [
+		{ "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }
+	]
+}

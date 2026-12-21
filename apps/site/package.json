@@ -7,7 +7,7 @@
 		"dev": "bun scripts/prepare.ts && astro dev",
 		"build": "bun scripts/prepare.ts && astro build && bun scripts/postbuild.ts",
 		"preview": "wrangler dev",
-		"check-types": "bun scripts/prepare.ts --data-only && astro check",
+		"check-types": "bun scripts/prepare.ts --data-only && astro sync && tsc -p tsconfig.astro.json --noEmit --runExternalCode",
 		"test": "bun test worker",
 		"check:ui": "bun scripts/check-ui.ts",
 		"stats": "bun scripts/stats.ts",
@@ -22,13 +22,13 @@
 		"yaml": "^2.9.1"
 	},
 	"devDependencies": {
-		"@astrojs/check": "^0.9.12",
+		"@astrojs/ts-content-mapper": "0.2.1",
 		"@expo-google-fonts/inter": "^0.4.3",
 		"@expo-google-fonts/jetbrains-mono": "^0.4.1",
 		"@resvg/resvg-js": "^2.6.2",
 		"@types/bun": "catalog:",
 		"playwright": "1.66.0",
-		"typescript": "^6.0.3",
+		"typescript": "7.1.2",
 		"wrangler": "^4.173.1"
 	}
 }

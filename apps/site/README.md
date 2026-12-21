@@ -31,7 +31,7 @@ bun run dev                      # http://localhost:4321/, hot reload: use it fo
 bun run build                    # dist/
 bunx astro preview               # serves dist/; note the port it prints
 bun run check:ui <url>           # WebKit + Chromium checks, about 30 s (see below)
-bun run check-types              # astro check, strict
+bun run check-types              # tsc on .ts and .astro files, strict
 bun run test                     # the Worker's tests (worker/*.test.ts)
 ```
 
