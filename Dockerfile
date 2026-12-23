@@ -432,8 +432,6 @@ COPY packages/ui/package.json packages/ui/
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --filter ./apps/cli \
  && rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-*-musl* \
- && mkdir /claude-agent \
- && mv node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-* /claude-agent/ \
  && mv node_modules /node_modules
 COPY . .
 RUN chmod +x apps/cli/src/bin.ts
@@ -519,8 +517,6 @@ ENV PATH=/opt/bun-browser/bin:/opt/go/bin:$PATH \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     PUPPETEER_SKIP_DOWNLOAD=1
 # Dependencies are their own layer: a release that only changes source reuses it.
-# The Claude agent's native binary (--agentic, --ai without an API key): full only.
-COPY --from=app /claude-agent /app/node_modules/.bun
 COPY --from=app /node_modules /app/node_modules
 COPY --from=app /app /app
 RUN ln -s /app/apps/cli/src/bin.ts /usr/local/bin/openaudit

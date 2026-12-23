@@ -237,21 +237,6 @@ describe("agentic auditor (codebase)", () => {
 		);
 	});
 
-	test("a missing Claude binary points to the full image, not to a login", async () => {
-		// biome-ignore lint/correctness/useYield: simulates the slim Docker image
-		const runner: ClaudeRunner = async function* () {
-			throw new Error("Native CLI binary for linux-x64 not found. Reinstall");
-		};
-		const out = await run(
-			makeAgenticAuditor(playbook("agent.authz"), { runner }),
-			codebaseContext(fixtureProject()),
-		);
-		expect(out).toMatchObject({ ok: false, tag: "SkipAudit" });
-		const { message } = out as { message: string };
-		expect(message).toContain("`-full` image");
-		expect(message).not.toContain("ANTHROPIC_API_KEY");
-	});
-
 	test("hitting maxTurns keeps partial findings and notes it", async () => {
 		const runner: ClaudeRunner = async function* (input) {
 			yield assistant();

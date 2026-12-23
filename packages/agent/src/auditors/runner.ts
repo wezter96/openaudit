@@ -86,11 +86,5 @@ export const pump = async (
 	}
 };
 
-/** The slim Docker image ships the SDK without its native binary. */
-export const MISSING_BINARY =
-	"The Claude Code binary is not installed. In Docker, use a `-full` image";
-
-export const errorText = (cause: unknown) => {
-	const text = cause instanceof Error ? cause.message : String(cause);
-	return text.startsWith("Native CLI binary for") ? MISSING_BINARY : text;
-};
+export const errorText = (cause: unknown) =>
+	cause instanceof Error ? cause.message : String(cause);

@@ -100,10 +100,6 @@ jobs:
           done
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/src:ro" -w /src openaudit:ci . \
             --only code.hygiene,code.gitleaks --json --quiet > /dev/null
-          # Only the full image carries the Claude agent's native binary.
-          agent=$(docker run --rm --entrypoint sh openaudit:ci -c \
-            'for f in /app/node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-*/node_modules/@anthropic-ai/*/claude; do [ -x "$f" ] && echo yes; done; true')
-          test "$agent" = "${{ matrix.target == 'full' && 'yes' || '' }}"
 
   # Builds each image for one platform on a native runner and pushes it by
   # digest, with provenance and an SBOM. Runs next to the tests: an untagged

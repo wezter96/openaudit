@@ -25,7 +25,6 @@ import {
 	type ClaudeRunner,
 	defaultRunner,
 	errorText,
-	MISSING_BINARY,
 	pump,
 	type RunState,
 } from "./runner";
@@ -171,7 +170,6 @@ const startFailure = (state: RunState, model: string) => {
 		return new AuditorError({
 			message: `Model ${model} is not available to this account. Set --model or OPENAUDIT_MODEL.`,
 		});
-	if (detail === MISSING_BINARY) return new SkipAudit({ reason: detail });
 	return new SkipAudit({
 		reason: `Claude Agent SDK could not start${detail ? `: ${truncate(detail, 300)}` : ""}. ${AUTH_HINT}`,
 	});

@@ -21,7 +21,7 @@ import {
 	resolveModel,
 	scrubSecrets,
 } from "./auditors";
-import { AUTH_HINT, errorText } from "./auditors/runner";
+import { AUTH_HINT } from "./auditors/runner";
 
 /** Findings described individually; the rest are summarised per rule. */
 const MAX_DETAILED = 250;
@@ -256,7 +256,7 @@ const viaClaudeCode = (
 		},
 		catch: (cause) =>
 			new AuditorError({
-				message: `AI insights via Claude Code failed: ${errorText(cause)}`,
+				message: `AI insights via Claude Code failed: ${cause instanceof Error ? cause.message : String(cause)}`,
 				cause,
 			}),
 	}).pipe(Effect.flatMap(parseInsights));

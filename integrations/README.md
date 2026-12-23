@@ -8,8 +8,8 @@ Ways to run openaudit without installing it by hand. The Docker image is the onl
 
 | Tag | Contents |
 | --- | --- |
-| `latest`, `1.2.3`, `1.2`, `edge` (weekly from main) | slim: openaudit and the scanners below, without the Claude agent |
-| `latest-full`, `1.2.3-full`, `edge-full` | slim plus the Claude agent (for `--agentic`, and `--ai` without an API key), Chromium, Lighthouse and pa11y (for `--browser` and the web auditors) and the Go, Ruby, Rust, Node, PHP and Java scanners |
+| `latest`, `1.2.3`, `1.2`, `edge` (weekly from main) | slim: openaudit and the scanners below |
+| `latest-full`, `1.2.3-full`, `edge-full` | slim plus Chromium, Lighthouse and pa11y (for `--browser` and the web auditors) and the Go, Ruby, Rust, Node, PHP and Java scanners |
 
 ```bash
 # Audit the current directory. Run as yourself: git refuses repositories owned by
