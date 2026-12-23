@@ -431,7 +431,8 @@ COPY packages/ui/package.json packages/ui/
 # app), and the musl copy of the agent SDK's native binary is dropped: this is glibc.
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --filter ./apps/cli \
- && rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-*-musl*
+ && rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-linux-*-musl* \
+ && mv node_modules /node_modules
 COPY . .
 RUN chmod +x apps/cli/src/bin.ts
 USER 1000
@@ -515,6 +516,8 @@ ENV PATH=/opt/bun-browser/bin:/opt/go/bin:$PATH \
     CHROME_PATH=/usr/bin/chromium \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     PUPPETEER_SKIP_DOWNLOAD=1
+# Dependencies are their own layer: a release that only changes source reuses it.
+COPY --from=app /node_modules /app/node_modules
 COPY --from=app /app /app
 RUN ln -s /app/apps/cli/src/bin.ts /usr/local/bin/openaudit
 # One-shot CLI, not a service: nothing for a health check to probe.
@@ -524,6 +527,8 @@ USER 1000
 # --------------------------------------------------------------------------
 FROM runtime AS slim
 USER 0
+# Dependencies are their own layer: a release that only changes source reuses it.
+COPY --from=app /node_modules /app/node_modules
 COPY --from=app /app /app
 RUN ln -s /app/apps/cli/src/bin.ts /usr/local/bin/openaudit
 # One-shot CLI, not a service: nothing for a health check to probe.
