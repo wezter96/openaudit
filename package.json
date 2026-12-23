@@ -9,7 +9,7 @@
 		"catalog": {
 			"zod": "^4.6.7",
 			"typescript": "7.0.2",
-			"@types/bun": "^1.4.5",
+			"@types/bun": "^1.5.0",
 			"varlock": "1.26.0",
 			"@orpc/server": "^1.17.3",
 			"@orpc/openapi": "^1.17.3",
@@ -60,5 +60,5 @@
 	"engines": {
 		"bun": ">=1.4"
 	},
-	"packageManager": "bun@1.4.2"
+	"packageManager": "bun@1.5.0"
 }
