@@ -178,7 +178,7 @@ const fakeEolApi = (
 	fail?: (url: string) => number | undefined,
 ) =>
 	Layer.succeed(Http, {
-		request: (url: string, _init?: HttpRequest) =>
+		request: (url: string, _init?: HttpRequest | undefined) =>
 			Effect.promise(async () => {
 				calls.push({ url });
 				const id = url.slice(EOL_API.length + 1);

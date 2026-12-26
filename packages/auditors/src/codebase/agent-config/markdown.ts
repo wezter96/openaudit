@@ -88,10 +88,10 @@ interface Fence {
 /** Code block state while walking the lines. */
 interface CodeScan {
 	readonly blocks: Region[];
-	fence?: Fence;
+	fence?: Fence | undefined;
 	prevBlank: boolean;
 	inList: boolean;
-	indented?: { start: number; end: number };
+	indented?: { start: number; end: number } | undefined;
 }
 
 const closeIndented = (scan: CodeScan) => {

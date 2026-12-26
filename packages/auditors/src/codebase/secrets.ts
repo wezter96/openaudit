@@ -46,7 +46,7 @@ interface Hit {
 	readonly index: number;
 	readonly evidence: string;
 	readonly message: string;
-	readonly confidence?: "high" | "medium" | "low";
+	readonly confidence?: "high" | "medium" | "low" | undefined;
 }
 
 /** High-entropy literals assigned to credential-like names. */

@@ -127,11 +127,11 @@ export interface SuppressionSummary {
 	readonly paths: number;
 	readonly fingerprints: number;
 	/** Entries with a reason or expiry that removed findings. */
-	readonly entries?: ReadonlyArray<
-		SuppressionEntry & { readonly count: number }
-	>;
+	readonly entries?:
+		| ReadonlyArray<SuppressionEntry & { readonly count: number }>
+		| undefined;
 	/** Entries past their `until` date, which no longer apply. */
-	readonly expired?: ReadonlyArray<SuppressionEntry>;
+	readonly expired?: ReadonlyArray<SuppressionEntry> | undefined;
 }
 
 export const suppressedTotal = (s: SuppressionSummary): number =>

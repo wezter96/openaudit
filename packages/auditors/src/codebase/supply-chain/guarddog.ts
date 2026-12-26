@@ -212,7 +212,10 @@ interface FlaggedPackage {
 	readonly label: (typeof LABELS)[string];
 	/** GuardDog's verdict, the first sentence of every message. */
 	readonly rated: string;
-	readonly location: { readonly file: string; readonly line?: number };
+	readonly location: {
+		readonly file: string;
+		readonly line?: number | undefined;
+	};
 	readonly references: string[];
 	/** Risks with a threat rule, most severe first. */
 	readonly risks: ReadonlyArray<Json>;

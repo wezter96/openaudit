@@ -244,10 +244,10 @@ const response = (url: string, status: number, body: unknown) => ({
 
 const runWithMockOsv = (
 	target: string,
-	calls: Array<{ url: string; init?: HttpRequest }>,
+	calls: Array<{ url: string; init?: HttpRequest | undefined }>,
 ): Promise<Report> => {
 	const http = Layer.succeed(Http, {
-		request: (url: string, init?: HttpRequest) =>
+		request: (url: string, init?: HttpRequest | undefined) =>
 			Effect.sync(() => {
 				calls.push({ url, init });
 				if (url.endsWith("/querybatch")) {
@@ -282,7 +282,7 @@ const runWithMockOsv = (
 
 describe("code.dependencies auditor", () => {
 	test("queries OSV in a batch and reports vulnerabilities with fixes", async () => {
-		const calls: Array<{ url: string; init?: HttpRequest }> = [];
+		const calls: Array<{ url: string; init?: HttpRequest | undefined }> = [];
 		const report = await runWithMockOsv(root, calls);
 		const findings = report.results.flatMap((r) => r.findings);
 		expect(firstResult(report).status).toBe("failed");

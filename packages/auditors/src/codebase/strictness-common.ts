@@ -29,7 +29,7 @@ export interface StrictnessFinding {
 	severity: Severity;
 	message: string;
 	remediation: string;
-	file?: FilePath;
+	file?: FilePath | undefined;
 	line?: number;
 	evidence?: string;
 	confidence?: "high" | "medium" | "low";

@@ -52,7 +52,9 @@ const recordProp = (
 const locationOf = (
 	result: Record<string, unknown>,
 	root: FilePath,
-): { file: FilePath; line?: number; column?: number } | undefined => {
+):
+	| { file: FilePath; line?: number | undefined; column?: number | undefined }
+	| undefined => {
 	const first = arr(result.locations).find(isRecord);
 	const phys = recordProp(first, "physicalLocation");
 	const uri = str(recordProp(phys, "artifactLocation")?.uri)?.replace(

@@ -131,7 +131,7 @@ export interface PlanInput {
 	readonly target: string;
 	readonly args: RunAuditArgs;
 	readonly auditors: ReadonlyArray<Auditor>;
-	readonly guard?: GuardOptions;
+	readonly guard?: GuardOptions | undefined;
 	readonly registryOnly: boolean;
 }
 
@@ -291,7 +291,7 @@ export interface AuditOutcome {
 	readonly report: Report;
 	readonly reportId: ReportId;
 	readonly saved: SaveResult | undefined;
-	readonly failOn?: Severity;
+	readonly failOn?: Severity | undefined;
 	readonly playbooks: ReadonlyArray<Agent.Playbook>;
 }
 

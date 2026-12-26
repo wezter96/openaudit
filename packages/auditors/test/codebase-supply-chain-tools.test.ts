@@ -56,8 +56,13 @@ const summary = (
 	findings: ReadonlyArray<{
 		ruleId: string;
 		severity: string;
-		confidence?: string;
-		location?: { file?: string; line?: number };
+		confidence?: string | undefined;
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(
@@ -418,7 +423,7 @@ test("parsers tolerate unexpected shapes", () => {
 
 interface Call {
 	cmd: ReadonlyArray<string>;
-	options?: ExecOptions;
+	options?: ExecOptions | undefined;
 }
 
 const runWithExec = (
@@ -427,7 +432,7 @@ const runWithExec = (
 	which: (bin: string) => string | undefined,
 	run: (
 		cmd: ReadonlyArray<string>,
-		options?: ExecOptions,
+		options?: ExecOptions | undefined,
 	) => Promise<ExecResult>,
 	options: Parameters<typeof runAudit>[0]["options"] = {},
 ): Promise<Report> =>
@@ -693,7 +698,10 @@ describe("auditor runs", () => {
 
 	test("syft passes a validated CycloneDX path and rejects bad ones", async () => {
 		const calls: Call[] = [];
-		const run = async (cmd: ReadonlyArray<string>, options?: ExecOptions) => {
+		const run = async (
+			cmd: ReadonlyArray<string>,
+			options?: ExecOptions | undefined,
+		) => {
 			calls.push({ cmd, options });
 			return { code: 0, stdout: text("syft.json"), stderr: "" };
 		};

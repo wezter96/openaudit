@@ -32,18 +32,18 @@ export type Manager = "npm" | "bun" | "pnpm" | "yarn" | "yarn-berry";
 
 export interface LockedPackage {
 	readonly name: string;
-	readonly version?: string;
+	readonly version?: string | undefined;
 	/** Where it is fetched from; `undefined` for the configured registry. */
-	readonly source?: string;
+	readonly source?: string | undefined;
 	/** Directory a relative path source is relative to (lockfile-relative). */
-	readonly base?: string;
-	readonly integrity?: string;
-	readonly installScript?: boolean;
+	readonly base?: string | undefined;
+	readonly integrity?: string | undefined;
+	readonly installScript?: boolean | undefined;
 	/** Shipped inside its parent's tarball (npm `inBundle`). */
-	readonly bundled?: boolean;
+	readonly bundled?: boolean | undefined;
 	/** A Node.js/Bun/Deno runtime download (pnpm `runtime:` dependencies). */
-	readonly runtime?: boolean;
-	readonly line?: number;
+	readonly runtime?: boolean | undefined;
+	readonly line?: number | undefined;
 }
 
 /** Dependency name → specs the lockfile accepts (`undefined`: any spec). */

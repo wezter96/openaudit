@@ -12,31 +12,31 @@ import type { Config, LoadedConfig } from "./config";
 export interface AuditFlags {
 	readonly target: string;
 	readonly format: ReadonlyArray<string>;
-	readonly out?: string;
+	readonly out?: string | undefined;
 	readonly only: ReadonlyArray<string>;
 	readonly exclude: ReadonlyArray<string>;
 	readonly category: ReadonlyArray<string>;
-	readonly failOn?: string;
+	readonly failOn?: string | undefined;
 	readonly offline: boolean;
 	readonly browser: boolean;
-	readonly maxPages?: number;
+	readonly maxPages?: number | undefined;
 	readonly header: ReadonlyArray<string>;
 	readonly agentic: boolean;
 	readonly ai: boolean;
-	readonly model?: string;
-	readonly baseline?: string;
+	readonly model?: string | undefined;
+	readonly baseline?: string | undefined;
 	/** Keep only findings in files changed since this git ref. */
-	readonly diff?: string;
-	readonly concurrency?: number;
+	readonly diff?: string | undefined;
+	readonly concurrency?: number | undefined;
 	readonly json: boolean;
 	readonly quiet: boolean;
 	readonly verbose: boolean;
-	readonly config?: string;
+	readonly config?: string | undefined;
 	/** Ignore `openaudit.config.json` in the target. */
-	readonly noConfig?: boolean;
-	readonly allowErrors?: boolean;
+	readonly noConfig?: boolean | undefined;
+	readonly allowErrors?: boolean | undefined;
 	/** Clock for `until` dates in suppressions; tests set it. */
-	readonly now?: Date;
+	readonly now?: Date | undefined;
 }
 
 export class UsageError extends Error {}
@@ -193,9 +193,9 @@ const checkCount = (
 export interface AuditSettings {
 	readonly formats: ReadonlyArray<ReportFormat>;
 	readonly selection: ReturnType<typeof selectionOf>;
-	readonly failOn?: Severity;
-	readonly maxPages?: number;
-	readonly concurrency?: number;
+	readonly failOn?: Severity | undefined;
+	readonly maxPages?: number | undefined;
+	readonly concurrency?: number | undefined;
 }
 
 export const auditSettings = (

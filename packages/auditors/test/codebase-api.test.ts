@@ -12,7 +12,10 @@ import { fixture, runAuditor } from "./helpers";
 import { must } from "./must";
 
 const rules = (
-	findings: ReadonlyArray<{ ruleId: string; location?: { file?: string } }>,
+	findings: ReadonlyArray<{
+		ruleId: string;
+		location?: { file?: string | undefined } | undefined;
+	}>,
 	file?: string,
 ) =>
 	findings

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { ExecOptions } from "@openaudit/core";
 import { Effect } from "effect";
 
 import {
@@ -69,8 +70,7 @@ const processOneFile = (dataRoot: string, n: number) =>
 
 /** A fake deepsec CLI that records each call and writes what it would. */
 const fakeDeepsecRun =
-	(calls: string[][]) =>
-	(cmd: ReadonlyArray<string>, o?: { env?: Record<string, string> }) => {
+	(calls: string[][]) => (cmd: ReadonlyArray<string>, o?: ExecOptions) => {
 		calls.push([...cmd]);
 		const dataRoot = o?.env?.DEEPSEC_DATA_ROOT as string;
 		if (cmd[1] === "scan") scanTwelveFiles(dataRoot);

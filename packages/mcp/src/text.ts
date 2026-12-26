@@ -25,7 +25,10 @@ export const countsText = (counts: Report["summary"]["counts"]): string => {
 export const reportSummaryText = (
 	report: Report,
 	reportId: string,
-	options: { readonly maxFindings?: number; readonly saveNote?: string } = {},
+	options: {
+		readonly maxFindings?: number | undefined;
+		readonly saveNote?: string | undefined;
+	} = {},
 ): string => {
 	const max = options.maxFindings ?? 50;
 	const { summary } = report;

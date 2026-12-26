@@ -107,9 +107,9 @@ const connect = async (h: HttpServerHandle, token: string = TOKEN) => {
 	const client = new Client({ name: "test", version: "1.0.0" });
 	await client.connect(
 		new StreamableHTTPClientTransport(new URL(h.url), {
-			requestInit: token
-				? { headers: { authorization: `Bearer ${token}` } }
-				: undefined,
+			...(token
+				? { requestInit: { headers: { authorization: `Bearer ${token}` } } }
+				: {}),
 		}),
 	);
 	return client;

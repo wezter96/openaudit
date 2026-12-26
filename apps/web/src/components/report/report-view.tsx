@@ -82,11 +82,11 @@ const listedFindings = (report: Report) =>
 
 interface ReportViewProps {
 	report: Report;
-	tagCaption?: string;
+	tagCaption?: string | undefined;
 	/** Hide the grade tag when the page already shows it. */
-	showTag?: boolean;
+	showTag?: boolean | undefined;
 	/** Lets the page move focus to the title once a report arrives. */
-	titleRef?: React.Ref<HTMLHeadingElement>;
+	titleRef?: React.Ref<HTMLHeadingElement> | undefined;
 }
 
 function ReportHeader({

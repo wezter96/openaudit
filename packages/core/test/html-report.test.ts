@@ -483,9 +483,9 @@ describe("scale", () => {
 		const many: Finding[] = Array.from({ length: 2000 }, (_, i) =>
 			finding({
 				ruleId: `code.lint/rule-${i % 40}`,
-				severity: (["critical", "high", "medium", "low", "info"] as const)[
-					i % 5
-				],
+				severity:
+					(["critical", "high", "medium", "low", "info"] as const)[i % 5] ??
+					"info",
 				category: i % 3 ? "maintainability" : "security",
 				fingerprint: `fp-${i}`,
 				location: { file: `src/f${i}.ts`, line: i },

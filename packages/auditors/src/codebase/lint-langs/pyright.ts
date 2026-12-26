@@ -26,7 +26,10 @@ const PYRIGHT_SEVERITY: Record<string, Severity> = {
 
 const startPos = (
 	diag: Record<string, unknown>,
-): { readonly line?: number; readonly column?: number } => {
+): {
+	readonly line?: number | undefined;
+	readonly column?: number | undefined;
+} => {
 	const range = isRecord(diag.range) ? diag.range : undefined;
 	const start = range && isRecord(range.start) ? range.start : undefined;
 	const line = num(start?.line);

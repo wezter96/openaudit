@@ -160,7 +160,7 @@ const toFinding = (
 
 export interface Session {
 	readonly findings: FindingInput[];
-	finished: { summary: string; coverage?: string } | undefined;
+	finished: { summary: string; coverage?: string | undefined } | undefined;
 	httpCalls: number;
 	handlers: Readonly<Record<string, ToolHandler>>;
 }

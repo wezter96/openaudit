@@ -95,7 +95,7 @@ const listText = (
 };
 
 export const listCommand = (
-	flags: { readonly json: boolean; readonly targetKind?: string },
+	flags: { readonly json: boolean; readonly targetKind?: string | undefined },
 	io: Io = processIo(),
 	auditors: ReadonlyArray<Auditor> = allAuditors(),
 ): number => {
@@ -286,9 +286,9 @@ export const doctorCommand = (
 export const initCommand = async (
 	flags: {
 		readonly force: boolean;
-		readonly dir?: string;
+		readonly dir?: string | undefined;
 		/** Print the config instead of writing it. */
-		readonly print?: boolean;
+		readonly print?: boolean | undefined;
 	},
 	io: Io = processIo(),
 	auditors: ReadonlyArray<Auditor> = allAuditors(),

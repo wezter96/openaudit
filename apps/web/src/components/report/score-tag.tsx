@@ -75,8 +75,8 @@ export function ScoreTag({
 }: {
 	report: Pick<Report, "summary" | "target" | "finishedAt">;
 	/** Line under the target, e.g. "Example report". Defaults to the audit date. */
-	caption?: string;
-	className?: string;
+	caption?: string | undefined;
+	className?: string | undefined;
 }) {
 	const { summary, target } = report;
 	// The engine scores an audit where nothing ran as 100; don't present that as an A.

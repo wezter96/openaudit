@@ -316,13 +316,13 @@ export const USER_AGENT =
 
 export interface HttpRequest {
 	readonly method?: string;
-	readonly headers?: Record<string, string>;
+	readonly headers?: Record<string, string> | undefined;
 	readonly body?: string;
 	/** `manual` returns 3xx responses instead of following them. */
 	readonly redirect?: "follow" | "manual";
-	readonly timeoutMs?: number;
+	readonly timeoutMs?: number | undefined;
 	/** Max body bytes to buffer; the rest is discarded (default 5 MB). */
-	readonly maxBytes?: number;
+	readonly maxBytes?: number | undefined;
 }
 
 export interface HttpResponse {
@@ -424,7 +424,7 @@ const fetchFollowing = async (
 		const res = await fetch(hop.url, {
 			method: hop.method,
 			headers: hop.headers,
-			body: hop.body,
+			...(hop.body === undefined ? {} : { body: hop.body }),
 			redirect: "manual",
 			signal,
 		});
@@ -502,9 +502,9 @@ export interface ExecResult {
 }
 
 export interface ExecOptions {
-	readonly cwd?: string;
-	readonly timeoutMs?: number;
-	readonly env?: Record<string, string>;
+	readonly cwd?: string | undefined;
+	readonly timeoutMs?: number | undefined;
+	readonly env?: Record<string, string> | undefined;
 }
 
 /** Runs external tools (gitleaks, semgrep, trivy, lighthouse, ...). */
@@ -525,7 +525,7 @@ export class Exec extends Context.Service<
 			Effect.tryPromise({
 				try: async () => {
 					const proc = Bun.spawn([...cmd], {
-						cwd: options.cwd,
+						...(options.cwd === undefined ? {} : { cwd: options.cwd }),
 						env: { ...process.env, ...options.env },
 						stdout: "pipe",
 						stderr: "pipe",

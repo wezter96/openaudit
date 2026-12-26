@@ -122,7 +122,7 @@ const agentOptions = (run: AgentRun): Options => {
 	return {
 		model: run.model,
 		systemPrompt: buildSystemPrompt(run),
-		cwd: scope.root,
+		...(scope.root === undefined ? {} : { cwd: scope.root }),
 		tools: scope.root ? ["Read", "Grep", "Glob"] : [],
 		disallowedTools: [
 			"Write",

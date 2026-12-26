@@ -21,7 +21,11 @@ const decodeBase64 = (text: string): Uint8Array => {
 };
 
 type Frame =
-	| { readonly kind: "dict"; readonly value: PlistDict; key?: string }
+	| {
+			readonly kind: "dict";
+			readonly value: PlistDict;
+			key?: string | undefined;
+	  }
 	| { readonly kind: "array"; readonly value: PlistValue[] };
 
 const newFrame = (name: string): Frame | undefined =>

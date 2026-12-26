@@ -320,7 +320,7 @@ describe("assessDependency", () => {
 /*                         Auditor against a fake deps.dev                    */
 /* -------------------------------------------------------------------------- */
 
-type Call = { url: string; init?: HttpRequest };
+type Call = { url: string; init?: HttpRequest | undefined };
 
 interface FakeOptions {
 	/** Responses per batch page (deps.dev pages at 100). */
@@ -426,7 +426,7 @@ const replay = (req: ReplayRequest, recordings: Recordings) => {
 const fakeDepsDev = async (calls: Call[], options: FakeOptions = {}) => {
 	const recordings = await loadRecordings();
 	return Layer.succeed(Http, {
-		request: (url: string, init?: HttpRequest) =>
+		request: (url: string, init?: HttpRequest | undefined) =>
 			Effect.sync(() => {
 				calls.push({ url, init });
 				const failure = options.fail?.(url);

@@ -75,28 +75,28 @@ export { MANUAL_PLAYBOOK, SERVER_INSTRUCTIONS };
 
 export interface ServerOptions {
 	/** Auditors available to `run_audit`. Defaults to built-in + agentic. */
-	readonly auditors?: ReadonlyArray<Auditor>;
+	readonly auditors?: ReadonlyArray<Auditor> | undefined;
 	/** Playbooks for agent-in-the-loop audits. Defaults to `@openaudit/agent`'s. */
-	readonly playbooks?: ReadonlyArray<Playbook>;
-	readonly store?: ReportStore;
+	readonly playbooks?: ReadonlyArray<Playbook> | undefined;
+	readonly store?: ReportStore | undefined;
 	/** Base directory for relative targets. Defaults to `process.cwd()`. */
-	readonly cwd?: string;
+	readonly cwd?: string | undefined;
 	/**
 	 * Maps a client-supplied target to what gets audited, or throws to refuse it.
 	 * Stdio leaves this unset (local trust); the HTTP transport confines paths to roots.
 	 */
-	readonly resolveInput?: (target: string) => Promise<string>;
+	readonly resolveInput?: ((target: string) => Promise<string>) | undefined;
 	/** Set false where the server owner pays for agentic auditors (HTTP). Default true. */
-	readonly allowAgentic?: boolean;
+	readonly allowAgentic?: boolean | undefined;
 	/**
 	 * When set, URL targets must resolve to public addresses and every request
 	 * the audit makes is pinned to the validated IP. Only pinnable auditors run.
 	 */
-	readonly urlGuard?: GuardOptions;
+	readonly urlGuard?: GuardOptions | undefined;
 	/** Make image scanners pull from the registry only (never the local daemon). */
-	readonly registryImagesOnly?: boolean;
+	readonly registryImagesOnly?: boolean | undefined;
 	/** Save reports under the target's `.openaudit/reports` (default true; false over HTTP). */
-	readonly persistReports?: boolean;
+	readonly persistReports?: boolean | undefined;
 }
 
 const RENDERERS: Record<

@@ -127,7 +127,7 @@ interface PolicyCtx {
 interface CapabilityEntry {
 	readonly name: string;
 	readonly requireMobileApproval: boolean;
-	readonly maxTtlSecs?: number;
+	readonly maxTtlSecs?: number | undefined;
 }
 
 const pathDepth = (path: string): number => {

@@ -22,7 +22,7 @@ import { baseName, cweUrl, isCommentLine, type SourceFile } from "./util";
 
 export interface Sighting {
 	readonly path: FilePath;
-	readonly line?: LineNumber;
+	readonly line?: LineNumber | undefined;
 	readonly via: string;
 }
 

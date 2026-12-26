@@ -43,13 +43,13 @@ const UNMAINTAINED_TAGS = ["cwe-1104", "owasp-a06"];
 
 export interface Assessment {
 	readonly version: VersionHealth | undefined;
-	readonly project?: ProjectHealth;
-	readonly pkg?: PackageHealth;
+	readonly project?: ProjectHealth | undefined;
+	readonly pkg?: PackageHealth | undefined;
 	/** Declared by the project rather than pulled in transitively. */
 	readonly direct: boolean;
 	readonly now: number;
 	readonly staleYears: number;
-	readonly line?: number;
+	readonly line?: number | undefined;
 }
 
 /** Deprecated as a whole: the default (latest) release is deprecated too. */
@@ -82,12 +82,15 @@ interface Subject {
 	readonly d: Dependency;
 	readonly v: VersionHealth;
 	readonly a: Assessment;
-	readonly location: { readonly file: string; readonly line?: number };
+	readonly location: {
+		readonly file: string;
+		readonly line?: number | undefined;
+	};
 	/** `name@version`. */
 	readonly id: string;
 	/** A newer default release that is not deprecated, to move to. */
-	readonly replacement?: string;
-	readonly reason?: string;
+	readonly replacement?: string | undefined;
+	readonly reason?: string | undefined;
 }
 
 const replacementOf = (d: Dependency, pkg: PackageHealth | undefined) => {

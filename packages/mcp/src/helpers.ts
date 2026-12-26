@@ -57,7 +57,7 @@ export const findingExample = (p: Playbook) => ({
 
 export const playbookText = (
 	p: Playbook,
-	extra: { target?: string; reportId?: string },
+	extra: { target?: string | undefined; reportId?: string | undefined },
 ) =>
 	[
 		`# Playbook ${p.id}: ${p.title}`,
@@ -131,7 +131,7 @@ const excerpt = (lines: ReadonlyArray<string>, at: number | undefined) => {
 /** ±5 lines around a file finding, confined to the target root. */
 export const sourceContext = async (
 	report: Report,
-	loc: { file?: string; line?: number } | undefined,
+	loc: { file?: string | undefined; line?: number | undefined } | undefined,
 ) => {
 	if (!report.target.root || !loc?.file) return undefined;
 	// Findings come from untrusted targets: never follow paths or symlinks out of the root.

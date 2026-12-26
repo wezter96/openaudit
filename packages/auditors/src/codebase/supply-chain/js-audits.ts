@@ -95,9 +95,9 @@ const npmFixHint = (fa: unknown, name: PackageName) => {
 /** One entry of npm's `vulnerabilities` map. */
 interface NpmVulnerable {
 	readonly key: PackageName;
-	readonly version?: string;
+	readonly version?: string | undefined;
 	readonly fixAvailable: unknown;
-	readonly file?: FilePath;
+	readonly file?: FilePath | undefined;
 }
 
 const npmViaFinding = (via: Json, pkg: NpmVulnerable): Keyed => {
@@ -228,7 +228,7 @@ interface BunPackage {
 	readonly name: PackageName;
 	/** Versions in bun.lock: bun does not print the installed version. */
 	readonly known: ReadonlyArray<string>;
-	readonly file?: FilePath;
+	readonly file?: FilePath | undefined;
 }
 
 const bunAdvisoryFinding = (adv: Json, pkg: BunPackage): Keyed => {
@@ -282,7 +282,7 @@ interface JsAuditOptions {
 	readonly lockfiles: ReadonlyArray<string>;
 	readonly install: string;
 	readonly args: ReadonlyArray<string>;
-	readonly env?: Record<string, string>;
+	readonly env?: Record<string, string> | undefined;
 	readonly parse: (
 		json: unknown,
 		root: RootPath,
@@ -295,7 +295,7 @@ interface JsAuditOptions {
 interface LockCopy {
 	readonly lock: FilePath;
 	readonly text: FileText;
-	readonly pkg?: FileText;
+	readonly pkg?: FileText | undefined;
 }
 
 const manifestOf = (lock: FilePath) =>

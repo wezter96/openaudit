@@ -168,7 +168,7 @@ interface Call {
 	readonly cmd: ReadonlyArray<string>;
 	readonly options: ExecOptions | undefined;
 	/** Files the oasdiff call would compare, read while the call ran. */
-	readonly files?: ReadonlyArray<string>;
+	readonly files?: ReadonlyArray<string> | undefined;
 }
 
 type Responder = (cmd: ReadonlyArray<string>) => Partial<ExecResult>;
@@ -252,7 +252,10 @@ const runOasdiff = async (
 					Layer.succeed(Exec, {
 						which: (bin: string) =>
 							Effect.succeed(opts.which ? opts.which(bin) : `/usr/bin/${bin}`),
-						run: (cmd: ReadonlyArray<string>, options?: ExecOptions) =>
+						run: (
+							cmd: ReadonlyArray<string>,
+							options?: ExecOptions | undefined,
+						) =>
 							Effect.sync((): ExecResult => {
 								calls.push(recordCall(cmd, options));
 								const res = fakeAnswer(cmd, opts);
@@ -589,7 +592,10 @@ const realGitFakeOasdiff = async (repo: string) => {
 							bin === "oasdiff"
 								? Effect.succeed("/fake/oasdiff")
 								: live.which(bin),
-						run: (cmd: ReadonlyArray<string>, options?: ExecOptions) => {
+						run: (
+							cmd: ReadonlyArray<string>,
+							options?: ExecOptions | undefined,
+						) => {
 							if (cmd[0] !== "/fake/oasdiff") return live.run(cmd, options);
 							return Effect.sync((): ExecResult => {
 								const cwd = options?.cwd as string;

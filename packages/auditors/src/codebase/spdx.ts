@@ -369,8 +369,8 @@ const compilePattern = (raw: LicenseText): Matcher => {
  * common spellings normalised. Throws on an entry that is not a single id.
  */
 export const compileLicensePolicy = (input: {
-	readonly deny?: ReadonlyArray<string>;
-	readonly allow?: ReadonlyArray<string>;
+	readonly deny?: ReadonlyArray<string> | undefined;
+	readonly allow?: ReadonlyArray<string> | undefined;
 }): LicensePolicy => ({
 	deny: (input.deny ?? []).map(compilePattern),
 	...(input.allow ? { allow: input.allow.map(compilePattern) } : {}),

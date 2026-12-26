@@ -15,7 +15,7 @@ export interface Commit {
 
 export interface Range {
 	/** The previous release tag, or undefined for the first release. */
-	readonly previous?: string;
+	readonly previous?: string | undefined;
 	/** What the compare link ends at: the tag, or `main` for a preview. */
 	readonly target: string;
 }
@@ -76,8 +76,8 @@ const scoped = (scope: string | undefined, text: string): string =>
 
 interface Parsed {
 	/** Undefined when the subject is not conventional. */
-	readonly type?: string;
-	readonly scope?: string;
+	readonly type?: string | undefined;
+	readonly scope?: string | undefined;
 	readonly text: string;
 	readonly breaking: boolean;
 }

@@ -26,7 +26,12 @@ export const summary = (
 		ruleId: string;
 		severity: string;
 		category: string;
-		location?: { file?: string; line?: number };
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(

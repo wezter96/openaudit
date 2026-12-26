@@ -22,7 +22,12 @@ const ID = "code.agent-config/";
 
 type Found = ReadonlyArray<{
 	ruleId: string;
-	location?: { file?: string; line?: number };
+	location?:
+		| {
+				file?: string | undefined;
+				line?: number | undefined;
+		  }
+		| undefined;
 }>;
 
 const rulesIn = (findings: Found, file: string) =>

@@ -320,7 +320,7 @@ export interface Hit {
 	readonly chars: ReadonlyArray<number>;
 	readonly message: (chars: string) => string;
 	/** Characters to reveal in evidence (homoglyph identifiers). */
-	readonly reveal?: readonly [number, number];
+	readonly reveal?: readonly [number, number] | undefined;
 }
 
 export interface Segment {

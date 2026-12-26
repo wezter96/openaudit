@@ -11,7 +11,12 @@ import { fixture, runAuditor } from "./helpers";
 const byFile = (
 	findings: ReadonlyArray<{
 		ruleId: string;
-		location?: { file?: string; line?: number };
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) => {
 	const out: Record<string, string[]> = {};

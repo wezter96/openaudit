@@ -46,14 +46,14 @@ const AZURE_AUTH = {
 } as const;
 
 export interface ProwlerSettings {
-	readonly profile?: string;
+	readonly profile?: string | undefined;
 	readonly regions: ReadonlyArray<string>;
 	readonly checks: ReadonlyArray<string>;
 	readonly services: ReadonlyArray<string>;
-	readonly compliance?: string;
+	readonly compliance?: string | undefined;
 	readonly azureAuth: keyof typeof AZURE_AUTH;
 	readonly projectIds: ReadonlyArray<string>;
-	readonly context?: string;
+	readonly context?: string | undefined;
 }
 
 type RawSettings = Record<string, unknown> | undefined;

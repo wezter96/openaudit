@@ -35,8 +35,13 @@ const summary = (
 	findings: ReadonlyArray<{
 		ruleId: string;
 		severity: string;
-		confidence?: string;
-		location?: { file?: string; line?: number };
+		confidence?: string | undefined;
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(
@@ -222,7 +227,7 @@ const runWithExec = (
 	which: (bin: string) => string | undefined,
 	run: (
 		cmd: ReadonlyArray<string>,
-		options?: ExecOptions,
+		options?: ExecOptions | undefined,
 	) => Promise<ExecResult>,
 	options: Parameters<typeof runAudit>[0]["options"] = {},
 ): Promise<Report> =>
@@ -250,7 +255,7 @@ const present = (bin: string) => `/usr/local/bin/${bin}`;
 
 type GuarddogCall = {
 	cmd: ReadonlyArray<string>;
-	cwd?: string;
+	cwd?: string | undefined;
 	input: string;
 };
 
@@ -259,7 +264,7 @@ const recordGuarddog =
 	(calls: GuarddogCall[]) =>
 	async (
 		cmd: ReadonlyArray<string>,
-		options?: ExecOptions,
+		options?: ExecOptions | undefined,
 	): Promise<ExecResult> => {
 		const input = await readFile(cmd[5] ?? "", "utf8");
 		calls.push({ cmd, cwd: options?.cwd, input });

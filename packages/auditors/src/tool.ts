@@ -181,7 +181,7 @@ export const runCommand = (
 	opts: {
 		cwd: string;
 		okCodes: ReadonlyArray<number>;
-		env?: Record<string, string>;
+		env?: Record<string, string> | undefined;
 	},
 ) =>
 	runChecked(

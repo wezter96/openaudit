@@ -11,7 +11,10 @@ import { UNICODE_FIXTURES, writeUnicodeFixtures } from "./unicode-fixtures";
 const rule = (id: string) => `code.unicode/${id}`;
 
 const byFile = (
-	findings: ReadonlyArray<{ ruleId: string; location?: { file?: string } }>,
+	findings: ReadonlyArray<{
+		ruleId: string;
+		location?: { file?: string | undefined } | undefined;
+	}>,
 ) => {
 	const out: Record<string, string[]> = {};
 	for (const f of findings) {

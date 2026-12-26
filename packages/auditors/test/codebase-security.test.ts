@@ -5,7 +5,10 @@ import { nonCodeMask } from "../src/codebase/util";
 import { fixture, runAuditor } from "./helpers";
 
 const rulesIn = (
-	findings: ReadonlyArray<{ ruleId: string; location?: { file?: string } }>,
+	findings: ReadonlyArray<{
+		ruleId: string;
+		location?: { file?: string | undefined } | undefined;
+	}>,
 	file: string,
 ) =>
 	findings
