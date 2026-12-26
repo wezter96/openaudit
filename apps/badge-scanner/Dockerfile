@@ -24,7 +24,7 @@ USER 1000
 # --------------------------------------------------------------------------
 # Stage 2: openaudit with its scanners, running the bundled loop.
 # checkov:skip=CKV_DOCKER_7:the scanner follows the openaudit release it ships with
-FROM ghcr.io/wezter96/openaudit:0.6.0@sha256:6017e0337fd43592366869d4968274c659535501968ec9363cb9b38b92206f11
+FROM ghcr.io/wezter96/openaudit:0.6.1@sha256:6bfa86a3bfff912c4f1e3198798fe2ba02918daef934bfa57deb2dddc56a9456
 COPY --from=build /out/scanner.js /opt/scanner/scanner.js
 WORKDIR /tmp
 USER 1000
