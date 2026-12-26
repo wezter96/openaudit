@@ -28,12 +28,7 @@ import {
 /* -------------------------------------------------------------------------- */
 
 type ClippyGroup =
-	| "correctness"
-	| "suspicious"
-	| "perf"
-	| "complexity"
-	| "style"
-	| "other";
+	"correctness" | "suspicious" | "perf" | "complexity" | "style" | "other";
 
 const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
 

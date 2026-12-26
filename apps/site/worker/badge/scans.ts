@@ -30,10 +30,7 @@ const INTERVAL: Seconds = 7 * DAY;
 const KEEP = 5;
 
 export type ReportFile =
-	| "codebase.json"
-	| "codebase.html"
-	| "site.json"
-	| "site.html";
+	"codebase.json" | "codebase.html" | "site.json" | "site.html";
 
 const FILES: ReadonlyArray<ReportFile> = [
 	"codebase.json",

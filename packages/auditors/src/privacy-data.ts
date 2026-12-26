@@ -19,14 +19,7 @@ export type TrackerKind =
 	| "privacy-friendly analytics";
 
 export type Ecosystem =
-	| "npm"
-	| "pypi"
-	| "go"
-	| "gem"
-	| "pod"
-	| "gradle"
-	| "pub"
-	| "composer";
+	"npm" | "pypi" | "go" | "gem" | "pod" | "gradle" | "pub" | "composer";
 
 export interface Tracker {
 	readonly name: string;
