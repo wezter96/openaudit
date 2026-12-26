@@ -1,7 +1,15 @@
 name: Browser journeys
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: browser-journeys-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  MIMALLOC_ALLOW_THP: "0"
 jobs:
   spana:
     runs-on: ubuntu-24.04
@@ -15,7 +23,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: e2e
-      - run: ./node_modules/.bin/playwright-core install --with-deps chromium-headless-shell
+      - name: Cache Playwright headless shell
+        id: pw-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-shell-${{ runner.os }}-${{ hashFiles('e2e/bun.lock') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: ./node_modules/.bin/playwright-core install chromium-headless-shell
         working-directory: e2e
       - run: bun run test:e2e
         working-directory: e2e

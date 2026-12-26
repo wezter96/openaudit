@@ -23,6 +23,7 @@ env:
   # Build-time settings the web app and API validate (see .env.schema).
   VITE_SERVER_URL: http://localhost:3000
   CORS_ORIGIN: http://localhost:3001
+  MIMALLOC_ALLOW_THP: "0"
 
 jobs:
   deploy:
