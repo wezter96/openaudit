@@ -135,7 +135,7 @@ const ruleOfViolation = (msg: string): Rule => {
 /** Finds the 1-based line of a resource (or a JSON-pointer path inside it). */
 export type ResourceLocator = (
 	file: string,
-	resource: { kind?: string; name?: string },
+	resource: { kind?: string | undefined; name?: string | undefined },
 	pointer?: string,
 	/** A line number relative to the resource's YAML document. */
 	docLine?: number,
@@ -146,8 +146,8 @@ const nodeStart = (node: unknown): number | undefined =>
 
 /** A parsed YAML document of a manifest, as the locator matches it. */
 interface LocatedDoc {
-	readonly kind?: string;
-	readonly name?: string;
+	readonly kind?: string | undefined;
+	readonly name?: string | undefined;
 	/** Line of the `---` marker, or 0 for an unmarked first document. */
 	readonly base: number;
 	readonly lineOf: (path: ReadonlyArray<string>) => number | undefined;
@@ -233,7 +233,7 @@ const locateDocs = (text: string): ReadonlyArray<LocatedDoc> => {
 
 const findDoc = (
 	docs: ReadonlyArray<LocatedDoc>,
-	resource: { kind?: string; name?: string },
+	resource: { kind?: string | undefined; name?: string | undefined },
 ): LocatedDoc | undefined => {
 	if (resource.kind)
 		return docs.find(

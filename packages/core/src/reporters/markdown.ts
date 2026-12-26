@@ -27,7 +27,7 @@ export interface MarkdownOptions {
 	/** Heading level of the title (1–4). Defaults to 2, which suits PR comments. */
 	readonly headingLevel?: number;
 	/** Suppression counts to disclose (config ignores, baselines). */
-	readonly suppressed?: ReadonlyArray<SuppressionSummary>;
+	readonly suppressed?: ReadonlyArray<SuppressionSummary> | undefined;
 }
 
 const escapeInline = (text: string): string =>

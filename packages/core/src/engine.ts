@@ -34,36 +34,36 @@ export type AuditEvent =
 
 export interface Selection {
 	/** Auditor ids or patterns: `web.headers`, `web.*`, `web`. */
-	readonly only?: ReadonlyArray<string>;
-	readonly exclude?: ReadonlyArray<string>;
-	readonly categories?: ReadonlyArray<Category>;
+	readonly only?: ReadonlyArray<string> | undefined;
+	readonly exclude?: ReadonlyArray<string> | undefined;
+	readonly categories?: ReadonlyArray<Category> | undefined;
 	/**
 	 * Like `only`, but can only narrow the default set: it never enables an
 	 * opt-in (`defaultEnabled: false`) or agentic auditor. Used for selections
 	 * from untrusted sources such as a config file inside the target.
 	 */
-	readonly narrow?: ReadonlyArray<string>;
+	readonly narrow?: ReadonlyArray<string> | undefined;
 }
 
 export interface Suppressions {
 	/** Rule ids or patterns (`code.secrets/*`) to drop. */
-	readonly rules?: ReadonlyArray<string>;
+	readonly rules?: ReadonlyArray<string> | undefined;
 	/** Finding fingerprints to drop (e.g. from a baseline). */
-	readonly fingerprints?: ReadonlyArray<string>;
+	readonly fingerprints?: ReadonlyArray<string> | undefined;
 	/** File globs whose findings are dropped. */
-	readonly paths?: ReadonlyArray<string>;
+	readonly paths?: ReadonlyArray<string> | undefined;
 }
 
 export interface RunAuditInput {
 	readonly target: string;
 	readonly auditors: ReadonlyArray<Auditor>;
-	readonly options?: AuditOptions;
-	readonly selection?: Selection;
-	readonly suppress?: Suppressions;
-	readonly concurrency?: number;
+	readonly options?: AuditOptions | undefined;
+	readonly selection?: Selection | undefined;
+	readonly suppress?: Suppressions | undefined;
+	readonly concurrency?: number | undefined;
 	/** Per-auditor timeout (default 5 minutes; agentic auditors get 20). */
-	readonly timeoutMs?: number;
-	readonly onEvent?: (event: AuditEvent) => void;
+	readonly timeoutMs?: number | undefined;
+	readonly onEvent?: ((event: AuditEvent) => void) | undefined;
 }
 
 /** `web.*`, `web` and `web.headers` all match `web.headers`. */

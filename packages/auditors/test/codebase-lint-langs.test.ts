@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import {
 	type Auditor,
 	Exec,
+	type ExecOptions,
 	type ExecResult,
 	Http,
 	type Report,
@@ -40,7 +41,12 @@ const summary = (
 		ruleId: string;
 		severity: string;
 		category: string;
-		location?: { file?: string; line?: number };
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(
@@ -314,10 +320,7 @@ const runWith = (
 	auditor: Auditor,
 	target: string,
 	which: (bin: string) => string | undefined,
-	run: (
-		cmd: ReadonlyArray<string>,
-		opts: { cwd?: string; env?: Record<string, string> },
-	) => Promise<ExecResult>,
+	run: (cmd: ReadonlyArray<string>, opts: ExecOptions) => Promise<ExecResult>,
 ): Promise<Report> =>
 	Effect.runPromise(
 		runAudit({
@@ -529,7 +532,7 @@ describe("lint-langs auditors", () => {
 		await withProject(
 			{ "go.mod": "module a\n", "svc/go.mod": "module b\n" },
 			async (dir) => {
-				const seen: Array<{ cwd?: string; env?: Record<string, string> }> = [];
+				const seen: ExecOptions[] = [];
 				const report = await runWith(
 					staticcheck,
 					dir,
@@ -591,7 +594,7 @@ describe("lint-langs auditors", () => {
 			},
 			async (dir) => {
 				let cmd: ReadonlyArray<string> = [];
-				let opts: { cwd?: string; env?: Record<string, string> } = {};
+				let opts: ExecOptions = {};
 				const report = await runWith(shellcheck, dir, present, async (c, o) => {
 					cmd = c;
 					opts = o;

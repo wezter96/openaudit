@@ -51,12 +51,12 @@ export const packageKeyOf = (d: Dependency) => `${systemOf(d)}|${d.name}`;
 /* -------------------------------------------------------------------------- */
 
 export interface VersionHealth {
-	readonly publishedAt?: string;
+	readonly publishedAt?: string | undefined;
 	readonly isDefault: boolean;
 	readonly isDeprecated: boolean;
-	readonly deprecatedReason?: string;
+	readonly deprecatedReason?: string | undefined;
 	/** deps.dev project id of the source repository, e.g. `github.com/o/r`. */
-	readonly sourceRepo?: string;
+	readonly sourceRepo?: string | undefined;
 }
 
 /** One page of a batch answer, keyed as the requests were. */
@@ -64,7 +64,7 @@ interface BatchPage<V> {
 	readonly entries: Map<string, V>;
 	/** Requests deps.dev answered, including ones it has no entry for. */
 	readonly answered: Set<string>;
-	readonly nextPageToken?: string;
+	readonly nextPageToken?: string | undefined;
 }
 
 type Response = Record<string, unknown>;
@@ -133,7 +133,7 @@ export const parseVersionBatch = (
 	readonly versions: Map<string, VersionHealth>;
 	/** Requests deps.dev answered, including packages it does not know. */
 	readonly answered: Set<string>;
-	readonly nextPageToken?: string;
+	readonly nextPageToken?: string | undefined;
 } => {
 	const { entries, ...page } = parseBatch(
 		json,
@@ -146,7 +146,7 @@ export const parseVersionBatch = (
 export interface ProjectHealth {
 	readonly archived: boolean;
 	/** When Scorecard last looked at the repository. */
-	readonly scorecardDate?: string;
+	readonly scorecardDate?: string | undefined;
 }
 
 const requestedProject = (r: Response): string | undefined =>
@@ -178,7 +178,7 @@ export const parseProjectBatch = (
 ): {
 	readonly projects: Map<string, ProjectHealth>;
 	readonly answered: Set<string>;
-	readonly nextPageToken?: string;
+	readonly nextPageToken?: string | undefined;
 } => {
 	const { entries, ...page } = parseBatch(
 		json,
@@ -190,12 +190,16 @@ export const parseProjectBatch = (
 
 export interface PackageHealth {
 	/** The version the registry installs by default (npm `latest`). */
-	readonly defaultVersion?: {
-		readonly version: string;
-		readonly isDeprecated: boolean;
-	};
+	readonly defaultVersion?:
+		| {
+				readonly version: string;
+				readonly isDeprecated: boolean;
+		  }
+		| undefined;
 	/** The most recently published version, prereleases included. */
-	readonly latest?: { readonly version: string; readonly publishedAt: string };
+	readonly latest?:
+		| { readonly version: string; readonly publishedAt: string }
+		| undefined;
 }
 
 /** A version a `GetPackage` response lists, or nothing without a version. */
@@ -315,7 +319,7 @@ const call = (
 
 type Paged = {
 	readonly answered: ReadonlySet<string>;
-	readonly nextPageToken?: string;
+	readonly nextPageToken?: string | undefined;
 };
 
 /** A batch endpoint, what its requests are counted as, and its page parser. */

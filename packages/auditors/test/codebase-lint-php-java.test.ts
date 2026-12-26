@@ -15,6 +15,7 @@ import {
 	type AuditOptions,
 	type Auditor,
 	Exec,
+	type ExecOptions,
 	type ExecResult,
 	Http,
 	type Report,
@@ -45,7 +46,12 @@ const summary = (
 		ruleId: string;
 		severity: string;
 		category: string;
-		location?: { file?: string; line?: number };
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(
@@ -215,7 +221,7 @@ describe("pmd parser", () => {
 
 /* --------------------------------- auditors -------------------------------- */
 
-type RunOpts = { cwd?: string; env?: Record<string, string> };
+type RunOpts = ExecOptions;
 
 const runWith = (
 	auditor: Auditor,

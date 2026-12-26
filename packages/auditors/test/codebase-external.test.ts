@@ -43,7 +43,12 @@ const summary = (
 	findings: ReadonlyArray<{
 		ruleId: string;
 		severity: string;
-		location?: { file?: string; line?: number };
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(
@@ -129,7 +134,7 @@ const runWithExec = (
 	which: (bin: string) => string | undefined,
 	run: (
 		cmd: ReadonlyArray<string>,
-		opts?: { cwd?: string },
+		opts?: { cwd?: string | undefined },
 	) => Promise<ExecResult>,
 	target = fixture("codebase", "external"),
 ): Promise<Report> =>
@@ -145,8 +150,10 @@ const runWithExec = (
 					Http.layer,
 					Layer.succeed(Exec, {
 						which: (bin: string) => Effect.succeed(which(bin)),
-						run: (cmd: ReadonlyArray<string>, opts?: { cwd?: string }) =>
-							Effect.promise(() => run(cmd, opts)),
+						run: (
+							cmd: ReadonlyArray<string>,
+							opts?: { cwd?: string | undefined },
+						) => Effect.promise(() => run(cmd, opts)),
 					}),
 				),
 			),

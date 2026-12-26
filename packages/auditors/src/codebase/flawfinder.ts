@@ -37,7 +37,9 @@ const propObj = (
 const sarifLocation = (
 	item: Record<string, unknown>,
 	root: string,
-): { file: string; line?: number; column?: number } | undefined => {
+):
+	| { file: string; line?: number | undefined; column?: number | undefined }
+	| undefined => {
 	const first = arr(item.locations).find(isRecord);
 	const phys = propObj(first, "physicalLocation");
 	const uri = str(propObj(phys, "artifactLocation")?.uri)?.replace(

@@ -133,8 +133,8 @@ const pipSummary = (raw: string | undefined, id: AdvisoryId) => {
 
 interface PipDependency {
 	readonly name: PackageName;
-	readonly version?: string;
-	readonly file?: FilePath;
+	readonly version?: string | undefined;
+	readonly file?: FilePath | undefined;
 }
 
 const pipVulnFinding = (

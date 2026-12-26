@@ -69,8 +69,8 @@ const findingsOf = (out: Awaited<ReturnType<typeof run>>) => {
 };
 
 interface Reply {
-	readonly isError?: boolean;
-	readonly text?: string;
+	readonly isError?: boolean | undefined;
+	readonly text?: string | undefined;
 }
 
 /** Reports `args` through the report_finding tool and returns its reply. */

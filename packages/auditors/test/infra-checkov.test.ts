@@ -36,7 +36,7 @@ const runWithFakeCheckov = (target: string, calls: Call[]) =>
 						which: (bin: string) => Effect.succeed(`/usr/local/bin/${bin}`),
 						run: (
 							cmd: ReadonlyArray<string>,
-							options?: ExecOptions,
+							options?: ExecOptions | undefined,
 						): Effect.Effect<ExecResult> => {
 							calls.push({ cmd, cwd: options?.cwd });
 							return Effect.succeed({

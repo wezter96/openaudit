@@ -56,11 +56,11 @@ const response = (url: string, status: number, body: unknown) => ({
 
 const runWithOsv = (
 	target: string,
-	calls: Array<{ url: string; init?: HttpRequest }> = [],
+	calls: Array<{ url: string; init?: HttpRequest | undefined }> = [],
 	options: { offline?: boolean } = {},
 ): Promise<Report> => {
 	const http = Layer.succeed(Http, {
-		request: (url: string, init?: HttpRequest) =>
+		request: (url: string, init?: HttpRequest | undefined) =>
 			Effect.sync(() => {
 				calls.push({ url, init });
 				if (url.endsWith("/querybatch")) {
@@ -217,7 +217,7 @@ describe("mobile.dependencies", () => {
 
 	test("reports OSV advisories for bundled Maven libraries and an inventory", async () => {
 		const apk = await writeArchive("app.apk", apkEntries);
-		const calls: Array<{ url: string; init?: HttpRequest }> = [];
+		const calls: Array<{ url: string; init?: HttpRequest | undefined }> = [];
 		const report = await runWithOsv(apk, calls);
 		expect(firstResult(report).status).toBe("failed");
 		expect(mobileDependencies.network).toBe(true);

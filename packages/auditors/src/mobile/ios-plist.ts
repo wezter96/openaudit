@@ -29,7 +29,7 @@ export interface PlistSource {
 	readonly file: FilePath;
 	readonly value: PlistDict;
 	/** Source text (XML or JSON) for line lookups; absent for binary plists. */
-	readonly text?: SourceText;
+	readonly text?: SourceText | undefined;
 	readonly format: "plist" | "json";
 }
 

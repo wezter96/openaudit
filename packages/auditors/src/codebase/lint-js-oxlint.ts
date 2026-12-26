@@ -194,8 +194,8 @@ const OXLINT_SEVERITIES = new Map<string, Severity>([
 
 /** The plugin and rule of an oxlint code such as `eslint(no-debugger)`. */
 interface OxlintRule {
-	readonly plugin?: PluginName;
-	readonly rule?: string;
+	readonly plugin?: PluginName | undefined;
+	readonly rule?: string | undefined;
 }
 
 const oxlintRule = (code: string | undefined): OxlintRule => {

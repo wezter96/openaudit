@@ -33,7 +33,7 @@ export interface HtmlOptions {
 	/** Overrides the document title. */
 	readonly title?: string;
 	/** Suppression counts to disclose (config ignores, baselines). */
-	readonly suppressed?: ReadonlyArray<SuppressionSummary>;
+	readonly suppressed?: ReadonlyArray<SuppressionSummary> | undefined;
 }
 
 /**

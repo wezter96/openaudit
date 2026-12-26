@@ -88,9 +88,9 @@ export interface ScanOptions {
 	 * files whose noisier rules would mostly report third-party text:
 	 * minified, generated, fixture and lock files, and files over 1 MB.
 	 */
-	readonly mode?: Mode;
+	readonly mode?: Mode | undefined;
 	/** Overrides the kind derived from the path and shebang. */
-	readonly kind?: Kind;
+	readonly kind?: Kind | undefined;
 }
 
 /** Paths whose content is usually generated or third-party text. */

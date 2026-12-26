@@ -477,7 +477,7 @@ export interface GuardedFetchOptions {
 	readonly guard: FetchGuard;
 	readonly limits: GuardedFetchLimits;
 	/** Aborts the request, e.g. when the caller's effect is interrupted. */
-	readonly signal?: AbortSignal;
+	readonly signal?: AbortSignal | undefined;
 }
 
 /** What every hop of one guarded request shares. */
@@ -504,7 +504,7 @@ const sendHop = async (hop: GuardedHop, req: GuardedRequest) => {
 		address === undefined ? current : pinnedUrl(url, address),
 		{
 			method: hop.method,
-			body: hop.body,
+			...(hop.body === undefined ? {} : { body: hop.body }),
 			redirect: "manual",
 			signal: req.signal,
 			...(address === undefined

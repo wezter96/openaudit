@@ -622,8 +622,10 @@ const copiesWholeContext = (ins: Instruction) =>
 	copySources(ins.args).some((s) => s === "." || s === "./");
 
 interface DockerfileContext {
-	readonly dockerignore?: { readonly path: string; readonly text: string };
-	readonly hasPackageJson?: boolean;
+	readonly dockerignore?:
+		| { readonly path: string; readonly text: string }
+		| undefined;
+	readonly hasPackageJson?: boolean | undefined;
 }
 
 type Dockerignore = NonNullable<DockerfileContext["dockerignore"]>;

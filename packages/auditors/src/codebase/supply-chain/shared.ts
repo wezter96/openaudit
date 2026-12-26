@@ -81,21 +81,21 @@ export const ghsaOf = (url: string | undefined) =>
 interface VulnInput {
 	readonly auditor: string;
 	readonly name: string;
-	readonly version?: string;
-	readonly ecosystem?: string;
+	readonly version?: string | undefined;
+	readonly ecosystem?: string | undefined;
 	readonly id: string;
-	readonly aliases?: ReadonlyArray<string>;
+	readonly aliases?: ReadonlyArray<string> | undefined;
 	readonly summary: string;
 	readonly severity: Severity;
 	readonly fixed: ReadonlyArray<string>;
 	/** Used instead of the "no fix" sentence when `fixed` is empty. */
-	readonly fixHint?: string;
-	readonly file?: string;
-	readonly line?: number;
+	readonly fixHint?: string | undefined;
+	readonly file?: string | undefined;
+	readonly line?: number | undefined;
 	readonly references: ReadonlyArray<string>;
-	readonly confidence?: FindingInput["confidence"];
-	readonly note?: string;
-	readonly tags?: ReadonlyArray<string>;
+	readonly confidence?: FindingInput["confidence"] | undefined;
+	readonly note?: string | undefined;
+	readonly tags?: ReadonlyArray<string> | undefined;
 }
 
 /** One finding in the shape of `code.osv-scanner`'s vulnerable-dependency. */

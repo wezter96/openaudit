@@ -266,7 +266,7 @@ interface SyftPackage {
 	readonly name: PackageName;
 	/** `name@version`, or the name alone. */
 	readonly at: string;
-	readonly file?: FilePath;
+	readonly file?: FilePath | undefined;
 	/** Packages with the same key are cataloged once. */
 	readonly key: string;
 }

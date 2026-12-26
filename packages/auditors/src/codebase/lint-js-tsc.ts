@@ -45,9 +45,9 @@ const IGNORED_GLOBAL_CODES = new Set(["TS18003"]);
 
 export interface TscDiagnostic {
 	/** Workspace-relative POSIX path, absent for global diagnostics. */
-	readonly file?: string;
-	readonly line?: number;
-	readonly column?: number;
+	readonly file?: string | undefined;
+	readonly line?: number | undefined;
+	readonly column?: number | undefined;
 	readonly code: string;
 	readonly message: string;
 }

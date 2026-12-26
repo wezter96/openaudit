@@ -35,40 +35,40 @@ type ByteCount = number;
 
 export interface HttpServerOptions {
 	/** Interface to bind. Defaults to loopback. */
-	readonly host?: string;
+	readonly host?: string | undefined;
 	/** Port to bind; 0 picks an ephemeral one. */
-	readonly port?: number;
+	readonly port?: number | undefined;
 	/** Bearer token. Required (not generated) when `host` is not loopback; generated on loopback. */
-	readonly token?: string;
+	readonly token?: string | undefined;
 	/** Browser origins allowed to call the server. Requests without Origin always pass. */
-	readonly allowOrigins?: ReadonlyArray<string>;
+	readonly allowOrigins?: ReadonlyArray<string> | undefined;
 	/** Extra Host header values (hostname or host:port) accepted besides the bind address. */
-	readonly allowHosts?: ReadonlyArray<string>;
+	readonly allowHosts?: ReadonlyArray<string> | undefined;
 	/** Directories that file and directory targets must resolve inside. */
-	readonly roots?: ReadonlyArray<string>;
+	readonly roots?: ReadonlyArray<string> | undefined;
 	/** Permit `cloud:<provider>` targets, which use the server's own credentials. */
-	readonly allowCloud?: boolean;
+	readonly allowCloud?: boolean | undefined;
 	/**
 	 * Accept `image:` targets while the URL guard is active (non-loopback bind
 	 * without --allow-private-targets). The registry host is still checked.
 	 */
-	readonly allowImages?: boolean;
+	readonly allowImages?: boolean | undefined;
 	/** Let clients run agentic auditors, which spend the server's ANTHROPIC_API_KEY. */
-	readonly allowAgentic?: boolean;
+	readonly allowAgentic?: boolean | undefined;
 	/**
 	 * Save reports under `<root>/.openaudit/reports` as stdio does. Off by
 	 * default over HTTP: remote clients should not write into served roots.
 	 */
-	readonly persistReports?: boolean;
+	readonly persistReports?: boolean | undefined;
 	/**
 	 * Skip the private-address guard for URL targets. The guard only applies to
 	 * non-loopback binds, where clients are remote; on loopback the user is
 	 * auditing their own machine.
 	 */
-	readonly allowPrivateTargets?: boolean;
-	readonly maxBodyBytes?: number;
-	readonly maxSessions?: number;
-	readonly sessionIdleMs?: number;
+	readonly allowPrivateTargets?: boolean | undefined;
+	readonly maxBodyBytes?: number | undefined;
+	readonly maxSessions?: number | undefined;
+	readonly sessionIdleMs?: number | undefined;
 	/** Options for each per-session MCP server (auditors, playbooks, ...). */
 	readonly server?: Omit<
 		ServerOptions,
@@ -163,18 +163,18 @@ const assertPublic = async (
 /** Optional settings of `makeTargetPolicy`. */
 export interface TargetPolicyOptions {
 	/** Base directory for relative paths. Defaults to the first root. */
-	readonly cwd?: string;
+	readonly cwd?: string | undefined;
 	/** When set, URL targets and image registries must resolve to public addresses. */
-	readonly urlGuard?: GuardOptions;
+	readonly urlGuard?: GuardOptions | undefined;
 	/** Accept `image:` targets while `urlGuard` is set. */
-	readonly allowImages?: boolean;
+	readonly allowImages?: boolean | undefined;
 }
 
 interface TargetPolicy {
 	readonly roots: ReadonlyArray<string>;
 	readonly allowCloud: boolean;
 	readonly base: string;
-	readonly urlGuard?: GuardOptions;
+	readonly urlGuard?: GuardOptions | undefined;
 	readonly allowImages: boolean;
 }
 
@@ -506,7 +506,7 @@ interface HostRule {
 	readonly host: Host;
 	readonly loopback: boolean;
 	readonly port: number;
-	readonly allowHosts?: ReadonlyArray<string>;
+	readonly allowHosts?: ReadonlyArray<string> | undefined;
 }
 
 const hostAllowed = (header: Host | null, rule: HostRule): boolean => {

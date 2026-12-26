@@ -27,7 +27,7 @@ const recorded: unknown = JSON.parse(
 interface Call {
 	readonly cmd: ReadonlyArray<string>;
 	readonly options: ExecOptions | undefined;
-	readonly ruleset?: string;
+	readonly ruleset?: string | undefined;
 }
 
 /** The ruleset file passed to spectral, read while the call runs. */
@@ -59,7 +59,10 @@ const runSpectral = async (
 					Layer.succeed(Exec, {
 						which: () =>
 							Effect.succeed("which" in opts ? opts.which : "/bin/spectral"),
-						run: (cmd: ReadonlyArray<string>, options?: ExecOptions) =>
+						run: (
+							cmd: ReadonlyArray<string>,
+							options?: ExecOptions | undefined,
+						) =>
 							Effect.sync((): ExecResult => {
 								calls.push({ cmd, options, ruleset: rulesetOf(cmd) });
 								return {

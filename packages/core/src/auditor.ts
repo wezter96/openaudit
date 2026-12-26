@@ -19,25 +19,25 @@ import type {
 /** Options that change how auditors behave. All optional. */
 export interface AuditOptions {
 	/** Do not make network requests other than to the target itself. */
-	readonly offline?: boolean;
+	readonly offline?: boolean | undefined;
 	/** Drive a real browser (Playwright) against URL targets. */
-	readonly browser?: boolean;
+	readonly browser?: boolean | undefined;
 	/** Max pages to crawl for URL/webapp targets. */
-	readonly maxPages?: number;
+	readonly maxPages?: number | undefined;
 	/** Enable agentic (LLM-driven) auditors. */
-	readonly agentic?: boolean;
+	readonly agentic?: boolean | undefined;
 	/** Model override for agentic auditors and AI insights. */
-	readonly model?: string;
+	readonly model?: string | undefined;
 	/** Extra headers sent to URL targets (e.g. auth cookies for staging). */
-	readonly headers?: Record<string, string>;
+	readonly headers?: Record<string, string> | undefined;
 	/** Per-auditor settings keyed by auditor id. */
-	readonly settings?: Record<string, Record<string, unknown>>;
+	readonly settings?: Record<string, Record<string, unknown>> | undefined;
 	/**
 	 * Diff mode: the git ref the change is compared against (`--diff <ref>`).
 	 * Callers validate it with `changedFilesSince` first; auditors that compare
 	 * against the base (such as breaking API changes) read it here.
 	 */
-	readonly diffBase?: string;
+	readonly diffBase?: string | undefined;
 }
 
 /**

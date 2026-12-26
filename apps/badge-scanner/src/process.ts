@@ -54,7 +54,7 @@ export const bunRunner: ProcessRunner = async (
 	options: RunOptions,
 ): Promise<RunResult> => {
 	const proc = Bun.spawn([...cmd], {
-		cwd: options.cwd,
+		...(options.cwd === undefined ? {} : { cwd: options.cwd }),
 		env: { ...options.env },
 		stdin: "ignore",
 		stdout: "pipe",

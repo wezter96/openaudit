@@ -17,14 +17,14 @@ import { parseYarnClassic } from "./yarn";
 /** A setting found in a config file, with where it was found. */
 export interface Setting {
 	readonly file: string;
-	readonly line?: number;
+	readonly line?: number | undefined;
 	readonly evidence: string;
 }
 
 export interface Registry extends Setting {
 	readonly url: string;
 	/** `@scope` for a scoped registry. */
-	readonly scope?: string;
+	readonly scope?: string | undefined;
 }
 
 /** What one package-manager config file declares. */

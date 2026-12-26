@@ -218,8 +218,8 @@ interface ExecResult {
 
 /** How the scan runs: a local ZAP script, or Docker with a scratch dir mounted. */
 interface ZapRun {
-	readonly local?: string;
-	readonly docker?: string;
+	readonly local?: string | undefined;
+	readonly docker?: string | undefined;
 	readonly loopback: boolean;
 	readonly dir: string;
 	/** A loopback target reached from the container through the Docker host alias. */

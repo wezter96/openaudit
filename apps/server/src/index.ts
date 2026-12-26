@@ -20,7 +20,6 @@ app.use(
 	"/*",
 	secureHeaders({
 		// The OpenAPI reference page loads Scalar from a CDN, so leave CSP to it.
-		contentSecurityPolicy: undefined,
 		crossOriginEmbedderPolicy: false,
 	}),
 );

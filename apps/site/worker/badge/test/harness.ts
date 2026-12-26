@@ -30,7 +30,11 @@ export const makeHarness = (routes: Routes = {}) => {
 	const call = (
 		method: string,
 		path: string,
-		options: { body?: unknown; token?: string; ip?: string } = {},
+		options: {
+			body?: unknown;
+			token?: string | undefined;
+			ip?: string | undefined;
+		} = {},
 	) => {
 		const headers = new Headers({
 			"cf-connecting-ip": options.ip ?? "203.0.113.7",
@@ -41,7 +45,11 @@ export const makeHarness = (routes: Routes = {}) => {
 		const body =
 			options.body === undefined ? undefined : JSON.stringify(options.body);
 		return worker.fetch(
-			new Request(`https://openaudit.se${path}`, { method, headers, body }),
+			new Request(`https://openaudit.se${path}`, {
+				method,
+				headers,
+				...(body === undefined ? {} : { body }),
+			}),
 			env,
 		);
 	};

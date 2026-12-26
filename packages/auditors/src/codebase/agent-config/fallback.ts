@@ -42,7 +42,7 @@ interface Obj {
 	readonly name: string;
 	readonly nameOffset: number;
 	readonly entries: JsonEntry[];
-	readonly parent?: Obj;
+	readonly parent?: Obj | undefined;
 }
 
 interface Token {

@@ -403,8 +403,8 @@ const optionFindings = (
 
 /** A parsed option: its name and value, and the index of the last token used. */
 interface ParsedOption {
-	readonly option?: PipOptionName;
-	readonly value?: string;
+	readonly option?: PipOptionName | undefined;
+	readonly value?: string | undefined;
 	readonly next: TokenIndex;
 }
 

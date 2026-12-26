@@ -65,8 +65,8 @@ interface BiomeKind {
 	readonly category: FindingInput["category"];
 	readonly message: string;
 	readonly remediation: string;
-	readonly references?: string[];
-	readonly tags?: string[];
+	readonly references?: string[] | undefined;
+	readonly tags?: string[] | undefined;
 }
 
 const lintKind = (

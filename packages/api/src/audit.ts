@@ -99,9 +99,9 @@ export const runUrlAudit = (input: {
 	 * resolving the hostname again.
 	 */
 	readonly address: string | undefined;
-	readonly maxPages?: number;
+	readonly maxPages?: number | undefined;
 	readonly guard: GuardOptions;
-	readonly auditors?: ReadonlyArray<Auditor>;
+	readonly auditors?: ReadonlyArray<Auditor> | undefined;
 }): Promise<Report> =>
 	Effect.runPromise(
 		runAudit({

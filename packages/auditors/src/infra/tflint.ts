@@ -138,9 +138,9 @@ interface ReportContext {
 }
 
 interface Location {
-	readonly file?: string;
-	readonly line?: number;
-	readonly column?: number;
+	readonly file?: string | undefined;
+	readonly line?: number | undefined;
+	readonly column?: number | undefined;
 }
 
 const record = (v: unknown): Json => (isRecord(v) ? v : {});

@@ -35,7 +35,12 @@ const summary = (
 	findings: ReadonlyArray<{
 		ruleId: string;
 		severity: string;
-		location?: { file?: string; line?: number };
+		location?:
+			| {
+					file?: string | undefined;
+					line?: number | undefined;
+			  }
+			| undefined;
 	}>,
 ) =>
 	findings.map(
@@ -179,7 +184,10 @@ const runWith = (
 	auditor: Auditor,
 	target: string,
 	which: (bin: string) => string | undefined,
-	run: (cmd: ReadonlyArray<string>, cwd?: string) => Promise<ExecResult>,
+	run: (
+		cmd: ReadonlyArray<string>,
+		cwd?: string | undefined,
+	) => Promise<ExecResult>,
 	settings?: Record<string, Record<string, unknown>>,
 ): Promise<Report> =>
 	Effect.runPromise(

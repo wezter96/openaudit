@@ -54,7 +54,7 @@ function EngineBadge({
 	tool,
 }: {
 	engine: AuditorEngine;
-	tool?: string;
+	tool?: string | undefined;
 }) {
 	return (
 		<span

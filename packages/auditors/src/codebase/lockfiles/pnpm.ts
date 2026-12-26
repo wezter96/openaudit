@@ -36,9 +36,9 @@ const withoutPeerSuffix = (depPath: PackageKey) => {
 };
 
 interface Fetch {
-	readonly source?: string;
-	readonly integrity?: string;
-	readonly runtime?: boolean;
+	readonly source?: string | undefined;
+	readonly integrity?: string | undefined;
+	readonly runtime?: boolean | undefined;
 }
 
 type Resolution = Record<string, unknown>;

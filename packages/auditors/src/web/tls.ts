@@ -104,7 +104,7 @@ export const inspectTls = (
 		minVersion?: tls.SecureVersion;
 		maxVersion?: tls.SecureVersion;
 		/** Address to dial instead of resolving `host`; SNI and name checks still use `host`. */
-		connectHost?: string;
+		connectHost?: string | undefined;
 	} = {},
 ): Effect.Effect<TlsInfo, Error> =>
 	Effect.callback<TlsInfo, Error>((resume) => {

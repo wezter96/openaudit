@@ -447,8 +447,8 @@ const loadExplicit = async (path: string): Promise<LoadedConfig> => {
  * `openaudit.config.json(c)` next to the target (optional, restricted).
  */
 export const loadConfig = async (options: {
-	readonly explicit?: string;
-	readonly noConfig?: boolean;
+	readonly explicit?: string | undefined;
+	readonly noConfig?: boolean | undefined;
 	readonly target: string;
 	readonly cwd: string;
 }): Promise<LoadedConfig> => {

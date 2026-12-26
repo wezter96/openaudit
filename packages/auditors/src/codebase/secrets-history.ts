@@ -291,14 +291,14 @@ export const confineGitDir = async (root: Path): Promise<ConfinedGitDir> => {
 
 interface Hit {
 	readonly rule: string;
-	readonly description?: string;
+	readonly description?: string | undefined;
 	readonly file: string;
 	readonly secret: string;
 	readonly match: string;
 	readonly commit: string;
-	readonly author?: string;
-	readonly date?: string;
-	readonly entropy?: number;
+	readonly author?: string | undefined;
+	readonly date?: string | undefined;
+	readonly entropy?: number | undefined;
 	readonly tags: string[];
 }
 

@@ -42,12 +42,12 @@ export interface Release {
 	readonly name: string;
 	readonly isEol: boolean;
 	/** ISO date the cycle stops getting security fixes. */
-	readonly eolFrom?: string;
+	readonly eolFrom?: string | undefined;
 }
 
 export interface Product {
 	readonly label: string;
-	readonly link?: string;
+	readonly link?: string | undefined;
 	readonly releases: ReadonlyArray<Release>;
 }
 

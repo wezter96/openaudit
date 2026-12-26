@@ -376,7 +376,7 @@ const consoleCount = (
 /** Per-file source checks; console.log counts are aggregated by the caller. */
 export const scanPerformanceSource = (
 	file: SourceFile,
-): { findings: FindingInput[]; console?: ConsoleCount } => {
+): { findings: FindingInput[]; console?: ConsoleCount | undefined } => {
 	const lineOf = lineLocator(file.text);
 	return {
 		findings: [

@@ -299,7 +299,7 @@ describe("oxlint and eslint together", () => {
 			),
 		]);
 		const all = out.flatMap((r) => r.findings);
-		const tag = (f: { tags?: ReadonlyArray<string> }) =>
+		const tag = (f: { tags?: ReadonlyArray<string> | undefined }) =>
 			f.tags?.find((t) => t.startsWith("eslint:"))?.slice(7);
 		const merged = all
 			.filter((f) => f.alsoReportedBy)

@@ -92,21 +92,21 @@ type GoLevel = "module" | "package" | "symbol";
 const GO_LEVELS: ReadonlyArray<GoLevel> = ["module", "package", "symbol"];
 
 interface GoCaller {
-	readonly file?: string;
-	readonly line?: number;
-	readonly fn?: string;
+	readonly file?: string | undefined;
+	readonly line?: number | undefined;
+	readonly fn?: string | undefined;
 }
 
 interface GoFinding {
 	readonly level: GoLevel;
 	readonly osv: string;
-	readonly fixed?: string;
+	readonly fixed?: string | undefined;
 	readonly module: string;
-	readonly version?: string;
-	readonly pkg?: string;
-	readonly fn?: string;
+	readonly version?: string | undefined;
+	readonly pkg?: string | undefined;
+	readonly fn?: string | undefined;
 	/** Where the main module reaches the vulnerable symbol. */
-	readonly caller?: GoCaller;
+	readonly caller?: GoCaller | undefined;
 }
 
 type GoFrame = Record<string, unknown>;
