@@ -8,20 +8,20 @@
 		],
 		"catalog": {
 			"zod": "^4.6.7",
-			"typescript": "7.0.2",
+			"typescript": "7.1.2",
 			"@types/bun": "^1.5.0",
 			"varlock": "1.26.0",
 			"@orpc/server": "^1.17.3",
-			"@orpc/openapi": "^1.17.3",
-			"@orpc/zod": "^1.17.3",
-			"lucide-react": "^1.90.0",
+			"@orpc/openapi": "^1.17.4",
+			"@orpc/zod": "^1.17.4",
+			"lucide-react": "^1.94.0",
 			"next-themes": "^0.4.6",
 			"react": "^19.3.1",
 			"react-dom": "^19.3.1",
 			"sonner": "^2.0.8",
 			"tailwindcss": "^4.3.5",
-			"@orpc/client": "^1.17.3",
-			"@types/react": "^19.3.3",
+			"@orpc/client": "^1.17.4",
+			"@types/react": "^19.3.4",
 			"@types/react-dom": "^19.3.0"
 		}
 	},
@@ -50,10 +50,10 @@
 		"ws": "^8.23.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.10",
+		"@biomejs/biome": "^2.6.11",
 		"@openaudit/config": "workspace:*",
 		"@types/bun": "catalog:",
-		"turbo": "^2.11.14",
+		"turbo": "^2.11.17",
 		"typescript": "catalog:",
 		"varlock": "catalog:"
 	},
