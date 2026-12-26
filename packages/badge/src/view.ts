@@ -11,12 +11,7 @@ export type UnixSeconds = number;
 export const STALE_AFTER: UnixSeconds = 14 * 24 * 60 * 60;
 
 export type BadgeState =
-	| "pending"
-	| "ok"
-	| "stale"
-	| "failed"
-	| "removed"
-	| "notfound";
+	"pending" | "ok" | "stale" | "failed" | "removed" | "notfound";
 
 export interface BadgeView {
 	readonly state: BadgeState;

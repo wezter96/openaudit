@@ -27,14 +27,7 @@ import {
 
 /** `config` covers env files, YAML, Dockerfiles and shell scripts. */
 type Lang =
-	| "js"
-	| "python"
-	| "go"
-	| "php"
-	| "ruby"
-	| "java"
-	| "csharp"
-	| "config";
+	"js" | "python" | "go" | "php" | "ruby" | "java" | "csharp" | "config";
 
 interface MatchContext {
 	readonly match: string;

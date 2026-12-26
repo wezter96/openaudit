@@ -3,13 +3,7 @@ import { Check } from "lucide-react";
 import { TARGET_LABEL } from "./report/meta";
 
 type Target =
-	| "codebase"
-	| "url"
-	| "webapp"
-	| "container"
-	| "iac"
-	| "mobile"
-	| "cloud";
+	"codebase" | "url" | "webapp" | "container" | "iac" | "mobile" | "cloud";
 
 const TARGETS: ReadonlyArray<{ id: Target; short: string }> = [
 	{ id: "codebase", short: "Code" },

@@ -380,8 +380,7 @@ const trivyCommand = (ctx: AuditContext, trivy: string, ref: ImageName) => [
 
 /** Trivy's findings, or the tail of its stderr when the scan failed. */
 type TrivyScan =
-	| { readonly findings: FindingInput[] }
-	| { readonly error: string };
+	{ readonly findings: FindingInput[] } | { readonly error: string };
 
 const scanWithTrivy = (
 	ctx: AuditContext,

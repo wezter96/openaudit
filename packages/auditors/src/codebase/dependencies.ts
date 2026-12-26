@@ -33,12 +33,7 @@ import {
 
 /** OSV ecosystem names. */
 export type Ecosystem =
-	| "npm"
-	| "PyPI"
-	| "Go"
-	| "crates.io"
-	| "RubyGems"
-	| "Packagist";
+	"npm" | "PyPI" | "Go" | "crates.io" | "RubyGems" | "Packagist";
 
 type FilePath = string;
 type FileText = string;

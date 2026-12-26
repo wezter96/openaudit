@@ -178,8 +178,7 @@ const realpathWithin = async (top: Path, path: Path) => {
 };
 
 export type ConfinedGitDir =
-	| { readonly gitDir: string }
-	| { readonly refused: string };
+	{ readonly gitDir: string } | { readonly refused: string };
 
 type Refusal = { readonly refused: string };
 
