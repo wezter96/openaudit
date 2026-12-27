@@ -3,7 +3,7 @@
  * hand-picked examples, must be refused, however the address is written.
  */
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { isPrivateAddress, isPrivateIPv4, parseIPv4 } from "../src/ssrf";
 
