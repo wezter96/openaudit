@@ -11,11 +11,12 @@
 		"env:generate": "varlock codegen"
 	},
 	"dependencies": {
+		"@hono/bun": "^1.0.3",
 		"@openaudit/api": "workspace:*",
 		"@orpc/openapi": "catalog:",
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",
-		"hono": "^4.13.23",
+		"hono": "^5.0.3",
 		"varlock": "catalog:",
 		"zod": "catalog:"
 	},
