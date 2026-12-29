@@ -1,6 +1,6 @@
+import { getConnInfo } from "@hono/bun";
 import type { Context as ApiContext } from "@openaudit/api/context";
 import type { Context as HonoContext } from "hono";
-import { getConnInfo } from "hono/bun";
 
 import { ENV } from "./env.server";
 
