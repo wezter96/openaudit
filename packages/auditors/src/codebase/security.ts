@@ -27,7 +27,15 @@ import {
 
 /** `config` covers env files, YAML, Dockerfiles and shell scripts. */
 type Lang =
-	"js" | "python" | "go" | "php" | "ruby" | "java" | "csharp" | "config";
+	| "js"
+	| "python"
+	| "go"
+	| "php"
+	| "ruby"
+	| "java"
+	| "csharp"
+	| "blood"
+	| "config";
 
 interface MatchContext {
 	readonly match: string;
@@ -132,6 +140,10 @@ export const SAST_RULES: ReadonlyArray<SastRule> = [
 			java: [
 				/Runtime\.getRuntime\(\)\.exec\(\s*(?:"[^"\n]*"\s*\+|\w+\s*\+)/g,
 				/new\s+ProcessBuilder\([^)\n]*"(?:sh|bash|cmd)"\s*,\s*"(?:-c|\/c)"/g,
+			],
+			blood: [
+				/\b(?:std\.process\.Command|Command::new|process\.exec|process\.spawn)\s*\([^\n]*"(?:[^"\\]|\\.)*\$\{/g,
+				/"(?:sh|bash|\/bin\/sh|\/bin\/bash)"\s*,\s*"-c"\s*,\s*"(?:[^"\\]|\\.)*\$\{/g,
 			],
 		},
 		when: ({ match, text, path, index }) => {
@@ -454,6 +466,7 @@ export const SAST_RULES: ReadonlyArray<SastRule> = [
 			ruby: [/["']http:\/\/[^"'\s]+["']/g],
 			java: [/"http:\/\/[^"\s]+"/g],
 			csharp: [/"http:\/\/[^"\s]+"/g],
+			blood: [/"http:\/\/[^"\s]+"/g],
 		},
 		when: ({ match }) => {
 			const url = match.slice(1, -1);
@@ -529,6 +542,28 @@ export const SAST_RULES: ReadonlyArray<SastRule> = [
 			!/path\.(?:join|resolve)/.test(line) ||
 			/\bfs\b|node:fs|sendFile|download|createReadStream|Bun\.file/.test(text),
 	},
+	{
+		id: "blood-native-boundary",
+		title: "Undocumented native FFI / unsafe boundary in Blood",
+		severity: "low",
+		confidence: "medium",
+		cwe: 250,
+		owasp: "a04",
+		message:
+			"Native boundary (`@c_fn`, `@export`, or `unsafe`) crosses out of Blood's capability and memory-safety checks without an adjacent comment explaining its safety contract.",
+		remediation:
+			"Add a `///` or `//` safety comment directly above the `@c_fn`, `@export`, or `unsafe` boundary documenting invariants, null checks, and ownership.",
+		patterns: {
+			blood: [/(?:@c_fn\b|@export\b|\bunsafe\s*\{)/g],
+		},
+		when: ({ text, index }) => {
+			const before = text.slice(Math.max(0, index - 320), index);
+			const lines = before.split("\n");
+			const prevLine = (lines[lines.length - 2] ?? "").trim();
+			const prevPrev = (lines[lines.length - 3] ?? "").trim();
+			return !prevLine.startsWith("//") && !prevPrev.startsWith("//");
+		},
+	},
 ];
 
 /* Weak-hash patterns are shared by two rules (password vs general context). */
@@ -559,6 +594,7 @@ const CODE_LANGS: ReadonlySet<string> = new Set([
 	"ruby",
 	"java",
 	"csharp",
+	"blood",
 ]);
 
 const isCodeLang = (lang: string | undefined): lang is Lang =>
@@ -701,7 +737,7 @@ export const security = defineAuditor({
 	id: "code.security",
 	title: "Static security analysis",
 	description:
-		"Heuristic SAST for JS/TS, Python, Go, PHP, Ruby, Java and C#: injection, XSS, weak crypto, disabled TLS/JWT verification, permissive CORS, insecure deserialization, open redirects and path traversal.",
+		"Heuristic SAST for JS/TS, Python, Go, PHP, Ruby, Java, C# and Blood: injection, XSS, weak crypto, disabled TLS/JWT verification, permissive CORS, insecure deserialization, open redirects, path traversal and undocumented Blood FFI/unsafe boundaries.",
 	categories: ["security"],
 	targets: ["codebase"],
 	engine: "builtin",

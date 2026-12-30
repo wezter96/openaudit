@@ -8,6 +8,13 @@ import {
 import { Effect } from "effect";
 
 import { baseName, isFixturePath, type SourceFile } from "../util";
+import {
+	bloodLockfileFindings,
+	bloodManifestFindings,
+	hasCoveringBloodLock,
+	isBloodLockfilePath,
+	isBloodManifestPath,
+} from "./blood";
 import { composerJsonFindings, composerLockFindings } from "./composer";
 import { CONFIG_READERS, configsFor, type FileConfig } from "./config";
 import { uncheckedFinding, unparsedConfigFinding } from "./findings";
@@ -18,6 +25,14 @@ import { scrubFinding } from "./scrub";
 import { dirOf, LOCKFILES_ID, MAX_LOCKFILE_BYTES } from "./shared";
 import { resolveInRepo } from "./sources";
 
+export {
+	bloodLockfileFindings,
+	bloodManifestFindings,
+	isBloodLockfilePath,
+	isBloodManifestPath,
+	parseBloodLock,
+	parseBloodManifest,
+} from "./blood";
 export { parseBunLock } from "./bun";
 export { composerJsonFindings, composerLockFindings } from "./composer";
 export type { FileConfig } from "./config";
@@ -134,6 +149,8 @@ const isRelevant = (path: string) => {
 		BINARY_LOCKFILES.has(name) ||
 		name in CONFIG_READERS ||
 		name in OTHER_READERS ||
+		isBloodManifestPath(path) ||
+		isBloodLockfilePath(path) ||
 		isRequirements(path)
 	);
 };
@@ -203,7 +220,16 @@ const nothingToCheck = (
 	files: ReadonlyArray<SourceFile>,
 	findings: ReadonlyArray<FindingInput>,
 ) => {
-	if (files.some(isLockfile) || findings.length) return false;
+	if (
+		files.some(
+			(f) =>
+				isLockfile(f) ||
+				isBloodManifestPath(f.path) ||
+				isBloodLockfilePath(f.path),
+		) ||
+		findings.length
+	)
+		return false;
 	return files.every((f) => baseName(f.path) === "package.json");
 };
 
@@ -377,10 +403,24 @@ export const lockfiles = defineAuditor({
 				);
 			const configs = readConfigs(files);
 			const requirements = yield* requirementsWalkFindings(ws, files);
+			const bloodLocks = new Set(
+				files.filter((f) => isBloodLockfilePath(f.path)).map((f) => f.path),
+			);
+			const blood = [
+				...files
+					.filter((f) => isBloodManifestPath(f.path))
+					.flatMap((f) =>
+						bloodManifestFindings(f, hasCoveringBloodLock(f.path, bloodLocks)),
+					),
+				...files
+					.filter((f) => isBloodLockfilePath(f.path))
+					.flatMap(bloodLockfileFindings),
+			];
 			const findings = [
 				...unread,
 				...configs.findings,
 				...requirements,
+				...blood,
 				...files
 					.filter(isLockfile)
 					.flatMap((f) => parsedLockfileFindings(f, configs)),

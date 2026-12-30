@@ -116,7 +116,7 @@ export const isBinaryPath = (path: FilePath): boolean =>
 	BINARY_EXTENSIONS.has(extOf(path));
 
 const LOCKFILE =
-	/(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|Pipfile\.lock|uv\.lock|Gemfile\.lock|composer\.lock|go\.sum|packages\.lock\.json|pubspec\.lock|Podfile\.lock|mix\.lock|flake\.lock)$/;
+	/(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|package\.lock|Cargo\.lock|poetry\.lock|Pipfile\.lock|uv\.lock|Gemfile\.lock|composer\.lock|go\.sum|packages\.lock\.json|pubspec\.lock|Podfile\.lock|mix\.lock|flake\.lock)$/;
 
 export const isLockfile = (path: FilePath): boolean => LOCKFILE.test(path);
 
@@ -133,7 +133,7 @@ export const looksMinified = (text: SourceText): boolean => {
 };
 
 const TEST_PATH =
-	/(^|\/)(__tests__|__mocks__|tests?|spec|specs|e2e|cypress|playwright)\/|(^|\/)[^/]*[._-](test|spec|stories|story)\.[^/]+$|(^|\/)test_[^/]+\.py$|_test\.(go|py|rb)$|(^|\/)[^/]*Tests?\.(java|kt|cs|swift)$/;
+	/(^|\/)(__tests__|__mocks__|tests?|spec|specs|e2e|cypress|playwright)\/|(^|\/)[^/]*[._-](test|spec|stories|story)\.[^/]+$|(^|\/)test_[^/]+\.py$|_test\.(go|py|rb)$|_tests?\.blood$|(^|\/)[^/]*Tests?\.(java|kt|cs|swift)$/;
 
 /** Test and story sources. */
 export const isTestPath = (path: FilePath): boolean => TEST_PATH.test(path);
@@ -177,8 +177,13 @@ export const LANGUAGE_BY_EXT: Readonly<Record<string, string>> = {
 	h: "c",
 	cc: "c",
 	cpp: "c",
+	cxx: "c",
+	hh: "c",
+	hxx: "c",
 	hpp: "c",
 	dart: "dart",
+	blood: "blood",
+	"🩸": "blood",
 };
 
 export const languageOf = (path: FilePath): Language | undefined =>

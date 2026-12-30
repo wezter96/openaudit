@@ -19,7 +19,7 @@
 
 </div>
 
-openaudit runs 42 built-in auditors and wraps 68 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
+openaudit runs 42 built-in auditors and wraps 70 established open-source scanners, linters and type checkers when they're installed. Ten agent **playbooks** cover the judgment-heavy work no rule can do, such as authorisation review, keyboard and screen-reader journeys, and privacy data flows. Everything lands in one report with a 0–100 score and an A–F grade per area.
 
 - **One issue, one finding.** When gitleaks, TruffleHog and the built-in secret scan all find the same key, you get one finding that says who confirmed it, scored once.
 - **A report people actually read.** A self-contained interactive HTML page with an overview, a tab per area and an OWASP Top 10 / CWE Top 25 view. It also comes as JSON, SARIF, Markdown and CSV.
@@ -71,6 +71,7 @@ Every finding belongs to one of ten areas, and each area gets its own score and 
 | PHP | built-in rules, Semgrep | `composer.lock`; composer audit | PHPStan |
 | Java / Kotlin | built-in rules, Semgrep, mobsfscan (Android) | Maven and Gradle via osv-scanner and Trivy | PMD (Java), detekt (Kotlin) |
 | C / C++ | Semgrep, Flawfinder | C/C++ packages via osv-scanner and Trivy | Cppcheck |
+| Blood | built-in rules, blood-scanner | `package.blood`, `package.lock`; blood-scanner | Bandage, `bandage.toml` / `blood-lint.json` checks |
 | C# / .NET | built-in rules, Semgrep | NuGet via dotnet audit\*, osv-scanner and Trivy | |
 | Swift / Objective-C | mobsfscan (iOS) | | SwiftLint |
 | Dart / Flutter | | `pubspec.lock` via osv-scanner and Trivy | dart analyze |
@@ -126,6 +127,7 @@ Wrapped tools run when they're installed.
     Semgrep,
     Sobelow (mix)\*
   - **Types and lint:**
+    Bandage,
     Biome,
     clippy\*,
     Cppcheck,
@@ -161,6 +163,7 @@ Wrapped tools run when they're installed.
     pip-audit,
     Trivy
   - **Supply chain:**
+    blood-scanner,
     cargo-geiger\*,
     GuardDog (malicious packages)\*,
     OpenSSF Scorecard,

@@ -8,6 +8,7 @@ import {
 import { Effect } from "effect";
 
 import { findShellScripts } from "./lint-langs";
+import { bloodStrictness } from "./strictness-blood";
 import {
 	type FilePath,
 	finding,
@@ -134,7 +135,7 @@ export const strictness = defineAuditor({
 	id: "code.strictness",
 	title: "Language strictness config",
 	description:
-		"Checks that Rust, Python, Go and shell projects configure their compilers, linters and type checkers strictly: Cargo [lints], unsafe_code and overflow-checks; a Python type checker (mypy strict, pyright mode) and linter; golangci-lint config and //nolint density; and `set -euo pipefail` in shell scripts. Reads configuration files only; nothing is executed. These are hygiene checks, so severities are info/low and the shell check is low-confidence. TypeScript strictness is covered elsewhere.",
+		"Checks that Rust, Python, Go, Blood and shell projects configure their compilers, linters and type checkers strictly: Cargo [lints], unsafe_code and overflow-checks; a Python type checker (mypy strict, pyright mode) and linter; golangci-lint config and //nolint density; Blood bandage.toml/blood-lint.json; and `set -euo pipefail` in shell scripts. Reads configuration files only; nothing is executed. These are hygiene checks, so severities are info/low and the shell check is low-confidence. TypeScript strictness is covered elsewhere.",
 	categories: ["maintainability"],
 	targets: ["codebase"],
 	engine: "builtin",
@@ -148,6 +149,7 @@ export const strictness = defineAuditor({
 					rustStrictness(ws, files),
 					pythonStrictness(ws, files),
 					goStrictness(ws, files),
+					bloodStrictness(ws, files),
 					shellStrictness(ws),
 				];
 			const findings: FindingInput[] = [];

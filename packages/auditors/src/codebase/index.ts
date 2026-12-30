@@ -14,6 +14,8 @@ import { hygiene } from "./hygiene";
 import { licenses } from "./licenses";
 import { lintJsAuditors } from "./lint-js";
 import {
+	bandage,
+	bloodScanner,
 	clippy,
 	cppcheck,
 	dartAnalyze,
@@ -89,6 +91,8 @@ export const codebaseAuditors: ReadonlyArray<Auditor> = [
 	staticcheck,
 	shellcheck,
 	mobsfscan,
+	bandage,
+	bloodScanner,
 	clippy,
 	mypy,
 	pyright,
