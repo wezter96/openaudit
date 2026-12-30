@@ -5,6 +5,7 @@ import {
 	type Severity,
 	skip,
 } from "@openaudit/core";
+import type * as TypeScript6 from "@typescript/typescript6";
 import { Effect } from "effect";
 
 import { hotspotsOf, readHistory, revisionsOf } from "../history/git-log";
@@ -263,7 +264,7 @@ const readRuleSets = (ws: {
  * that overflows the stack, say) is left out rather than failing the audit.
  */
 const scoreFile = (
-	ts: typeof import("@typescript/typescript6"),
+	ts: typeof TypeScript6,
 	{ path, text }: { readonly path: string; readonly text: string },
 	sets: ReadonlyArray<MatchedRuleSet>,
 ): Scored | undefined => {

@@ -8,11 +8,14 @@ import {
 	defineAuditor,
 	type ExecResult,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	requireTool,
 	type Severity,
 	skip,
 } from "@openaudit/core";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 
 import { isRecord, kebab, scrubLine, truncate } from "../codebase/util";
 import { arr, num, str } from "../tool";
@@ -56,16 +59,16 @@ export interface ProwlerSettings {
 	readonly context?: string | undefined;
 }
 
-type RawSettings = Record<string, unknown> | undefined;
+type RawSettings = JsonObject | undefined;
 type SettingKey = keyof ProwlerSettings;
 type AzureAuth = keyof typeof AZURE_AUTH;
 type DirPath = string;
 type CliFlag = `--${string}`;
 
-const list = (v: unknown): unknown[] =>
+const list = (v: JsonValue | undefined): ReadonlyArray<JsonValue> =>
 	typeof v === "string" ? [v] : Array.isArray(v) ? v : [];
 
-const matches = (v: unknown, re: RegExp): v is string =>
+const matches = (v: JsonValue | undefined, re: RegExp): v is string =>
 	typeof v === "string" && re.test(v);
 
 /** One optional setting; throws when it is set but does not match `re`. */
@@ -99,6 +102,7 @@ const azureAuthOf = (raw: RawSettings): AzureAuth => {
 		throw new Error(
 			`settings["${ID}"].azureAuth must be one of ${Object.keys(AZURE_AUTH).join(", ")}`,
 		);
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	return auth as AzureAuth;
 };
 
@@ -167,15 +171,15 @@ export const prowlerArgs = (
 /*                                   Parsing                                  */
 /* -------------------------------------------------------------------------- */
 
-const SEVERITY: Record<string, Severity> = {
-	critical: "critical",
-	fatal: "critical",
-	high: "high",
-	medium: "medium",
-	low: "low",
-	informational: "info",
-	unknown: "info",
-};
+const SEVERITY = new Map<string, Severity>([
+	["critical", "critical"],
+	["fatal", "critical"],
+	["high", "high"],
+	["medium", "medium"],
+	["low", "low"],
+	["informational", "info"],
+	["unknown", "info"],
+]);
 // OCSF severity_id: 0 unknown, 1 informational, 2 low, 3 medium, 4 high, 5 critical, 6 fatal.
 const SEVERITY_ID: ReadonlyArray<Severity> = [
 	"info",
@@ -187,9 +191,10 @@ const SEVERITY_ID: ReadonlyArray<Severity> = [
 	"critical",
 ];
 
-const severityOf = (f: Record<string, unknown>): Severity => {
+const severityOf = (f: JsonObject): Severity => {
 	const label = str(f.severity)?.toLowerCase();
-	if (label && SEVERITY[label]) return SEVERITY[label];
+	const mapped = label ? SEVERITY.get(label) : undefined;
+	if (mapped) return mapped;
 	const id = num(f.severity_id);
 	return (id !== undefined && SEVERITY_ID[id]) || "medium";
 };
@@ -200,11 +205,11 @@ const complianceTag = (framework: string) =>
 		.replace(/[^a-z0-9.]+/g, "-")
 		.replace(/^-+|-+$/g, "");
 
-type Json = Record<string, unknown>;
+type Json = JsonObject;
 
-const record = (v: unknown): Json => (isRecord(v) ? v : {});
+const record = (v: JsonValue | undefined): Json => (isRecord(v) ? v : {});
 
-const isHttpUrl = (r: unknown): r is string =>
+const isHttpUrl = (r: JsonValue): r is string =>
 	typeof r === "string" && /^https?:\/\//.test(r);
 
 /** A FAIL result that is not muted ("Suppressed"). */
@@ -288,7 +293,7 @@ const prowlerFinding = (
  * `location.selector` so reporters show `arn:aws:s3:::bucket AwsS3Bucket`.
  */
 export const parseProwlerReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	options: { readonly compliance?: boolean } = {},
 ): FindingInput[] => {
 	const category = options.compliance ? "compliance" : "security";
@@ -321,13 +326,13 @@ const settingsOf = (ctx: AuditContext) =>
 		try: () => readProwlerSettings(ctx.options.settings?.[ID]),
 		catch: (cause) =>
 			new AuditorError({
-				message: cause instanceof Error ? cause.message : String(cause),
+				message: Predicate.isError(cause) ? cause.message : String(cause),
 			}),
 	});
 
 /** The report Prowler wrote into `dir`, if any. */
 const reportFileIn = (dir: DirPath) =>
-	Effect.promise(() => readdir(dir).catch(() => [] as string[])).pipe(
+	Effect.promise(() => readdir(dir).catch((): string[] => [])).pipe(
 		Effect.map(
 			(files) =>
 				files.find((f) => f.endsWith(".ocsf.json")) ??
@@ -405,12 +410,12 @@ export const prowler = defineAuditor({
 });
 
 /** A JSON array, or (older releases) one JSON object per line. */
-const parseOcsf = (body: string): unknown => {
+const parseOcsf = (body: string): JsonValue => {
 	const text = body.trim();
 	if (!text) return [];
-	if (text.startsWith("[")) return JSON.parse(text);
+	if (text.startsWith("[")) return parseJsonValue(text);
 	return text
 		.split("\n")
 		.filter(Boolean)
-		.map((l) => JSON.parse(l));
+		.map((l) => parseJsonValue(l));
 };

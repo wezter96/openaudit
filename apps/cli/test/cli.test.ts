@@ -9,7 +9,7 @@ import {
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Report, VERSION } from "@openaudit/core";
+import { type JsonObject, Report, VERSION } from "@openaudit/core";
 import { Schema } from "effect";
 
 import { parseConfig } from "../src/config";
@@ -292,7 +292,7 @@ describe("openaudit init + config", () => {
 });
 
 describe("untrusted target config", () => {
-	const project = async (config: object) => {
+	const project = async (config: JsonObject) => {
 		const root = await mkdtemp(join(tmpdir(), "openaudit-trust-"));
 		await writeFile(join(root, "package.json"), "{}");
 		await writeFile(
@@ -576,13 +576,13 @@ describe("openaudit mcp", () => {
 			stdout: "pipe",
 			stderr: "pipe",
 		});
-		const send = (msg: object) => {
+		const send = (msg: JsonObject) => {
 			proc.stdin.write(`${JSON.stringify(msg)}\n`);
 			proc.stdin.flush();
 		};
 		const reader = proc.stdout.getReader();
 		let buffer = "";
-		const nextMessage = async (): Promise<Record<string, unknown>> => {
+		const nextMessage = async (): Promise<JsonObject> => {
 			while (!buffer.includes("\n")) {
 				const { value, done } = await reader.read();
 				if (done) throw new Error("MCP server closed stdout");
@@ -604,6 +604,7 @@ describe("openaudit mcp", () => {
 					clientInfo: { name: "cli-test", version: "1.0.0" },
 				},
 			});
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			const init = (await nextMessage()) as {
 				result: { serverInfo: { name: string }; instructions: string };
 			};
@@ -611,6 +612,7 @@ describe("openaudit mcp", () => {
 			expect(init.result.instructions).toContain("run_audit");
 			send({ jsonrpc: "2.0", method: "notifications/initialized" });
 			send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			const list = (await nextMessage()) as {
 				result: { tools: Array<{ name: string }> };
 			};

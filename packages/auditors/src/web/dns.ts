@@ -59,6 +59,7 @@ export interface Resolver {
 const EMPTY_CODES = new Set(["ENODATA", "ENOTFOUND", "NODATA", "NOTFOUND"]);
 
 const isEmptyAnswer = (err: unknown): boolean => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const code = (err as { code?: unknown } | null)?.code;
 	return typeof code === "string" && EMPTY_CODES.has(code.replace(/^DNS_/, ""));
 };
@@ -81,6 +82,7 @@ const existsAs = async (
 		const rows = await (family === 4 ? dns.resolve4(name) : dns.resolve6(name));
 		return rows.length > 0;
 	} catch (err) {
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const code = (err as { code?: string }).code ?? "";
 		// ENODATA: the name exists, it just has no record of this type.
 		if (code.endsWith("NODATA")) return true;

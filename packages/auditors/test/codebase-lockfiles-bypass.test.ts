@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Finding } from "@openaudit/core";
+import type { Finding, JsonObject } from "@openaudit/core";
 
 import { lockfiles, MAX_FINDINGS_PER_RULE } from "../src/codebase/lockfiles";
 import { runAuditor } from "./helpers";
@@ -42,8 +42,8 @@ const SHA512 = `sha512-${"A".repeat(86)}==`;
 const SHA = "98e8ff1da1a89f93d1397a24d7413ed15421c139";
 
 const npmLock = (
-	packages: Record<string, Record<string, unknown>>,
-	extra: Record<string, unknown> = {},
+	packages: Record<string, JsonObject>,
+	extra: JsonObject = {},
 ) =>
 	JSON.stringify(
 		{
@@ -319,7 +319,7 @@ describe("parser evasion", () => {
 
 describe("large lockfiles", () => {
 	test("entries after the first few thousand are still checked", async () => {
-		const packages: Record<string, Record<string, unknown>> = {};
+		const packages: Record<string, JsonObject> = {};
 		for (let i = 0; i < 6000; i++)
 			packages[`node_modules/p${i}`] = tarball(
 				`https://registry.npmjs.org/p${i}/-/p${i}-1.0.0.tgz`,
@@ -332,7 +332,7 @@ describe("large lockfiles", () => {
 	});
 
 	test("findings per rule are capped, with the rest summarised", async () => {
-		const packages: Record<string, Record<string, unknown>> = {};
+		const packages: Record<string, JsonObject> = {};
 		for (let i = 0; i < MAX_FINDINGS_PER_RULE + 20; i++)
 			packages[`node_modules/p${i}`] = tarball(
 				`http://registry.npmjs.org/p${i}/-/p${i}-1.0.0.tgz`,

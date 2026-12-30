@@ -18,11 +18,12 @@ import {
 	defineAuditor,
 	type FindingInput,
 	GIT_HARDENING_ENV,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	skip,
 } from "@openaudit/core";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 
 import { arr, num, parseJson, str } from "../tool";
 import {
@@ -301,7 +302,7 @@ interface Hit {
 	readonly tags: string[];
 }
 
-const toHit = (item: unknown): Hit[] => {
+const toHit = (item: JsonValue | undefined): Hit[] => {
 	if (!isRecord(item)) return [];
 	const secret = str(item.Secret);
 	if (!secret) return [];
@@ -325,10 +326,10 @@ const toHit = (item: unknown): Hit[] => {
 	];
 };
 
-const toHits = (json: unknown): Hit[] => arr(json).flatMap(toHit);
+const toHits = (json: JsonValue | undefined): Hit[] => arr(json).flatMap(toHit);
 
 /** Hits grouped by rule, file and secret, in report order. */
-const groupHits = (json: unknown): Map<string, Hit[]> => {
+const groupHits = (json: JsonValue | undefined): Map<string, Hit[]> => {
 	const groups = new Map<string, Hit[]>();
 	for (const hit of toHits(json)) {
 		const key = `${hit.rule}\0${hit.file}\0${hit.secret}`;
@@ -369,6 +370,7 @@ const historyFinding = (
 	hits: Hit[],
 	stillAtHead: ReadonlyMap<string, boolean>,
 ): FindingInput => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const first = hits[hits.length - 1] as Hit;
 	const more = hits.length > 1 ? ` It appears in ${hits.length} commits.` : "";
 	const present = stillAtHead.get(first.secret);
@@ -406,7 +408,7 @@ const historyFinding = (
  * missing means unknown.
  */
 export const parseSecretsHistory = (
-	json: unknown,
+	json: JsonValue | undefined,
 	stillAtHead: ReadonlyMap<string, boolean> = new Map(),
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];
@@ -477,7 +479,7 @@ const fail = (what: Step, res: { code: number; stderr: string }) =>
 
 const inspectError = (cause: unknown) =>
 	new AuditorError({
-		message: `Could not inspect the git directory: ${cause instanceof Error ? cause.message : String(cause)}`,
+		message: `Could not inspect the git directory: ${Predicate.isError(cause) ? cause.message : String(cause)}`,
 	});
 
 /** The bare mirror in the temp dir, and how to run git on it. */
@@ -543,7 +545,7 @@ const runGitleaks = (mirror: Mirror, run: GitleaksRun) =>
 		return yield* parseJson(text || "[]", "gitleaks");
 	});
 
-const singleLineSecrets = (json: unknown) => [
+const singleLineSecrets = (json: JsonValue | undefined) => [
 	...new Set(
 		toHits(json)
 			.map((h) => h.secret)
@@ -556,7 +558,7 @@ const singleLineSecrets = (json: unknown) => [
  * single-line secrets; the patterns go through a file so they never appear in
  * a process listing.
  */
-const headPresence = (mirror: Mirror, json: unknown) =>
+const headPresence = (mirror: Mirror, json: JsonValue | undefined) =>
 	Effect.gen(function* () {
 		const stillAtHead = new Map<string, boolean>();
 		const secrets = singleLineSecrets(json);

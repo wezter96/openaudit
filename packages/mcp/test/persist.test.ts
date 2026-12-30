@@ -124,31 +124,50 @@ describe("report persistence against hostile targets", () => {
 		const client = new Client({ name: "t", version: "1" });
 		await Promise.all([server.connect(serverT), client.connect(clientT)]);
 		try {
-			const res = (await client.callTool({
+			const rawRes = await client.callTool({
 				name: "run_audit",
 				arguments: { target },
-			})) as unknown as {
-				content: Array<{ text: string }>;
-				structuredContent: {
-					reportId: string;
-					reportPath?: string;
-					notSaved?: string;
-				};
-			};
-			expect(res.structuredContent.reportPath).toBeUndefined();
-			expect(res.structuredContent.notSaved).toContain("symlink");
-			expect(res.content[0]?.text).toContain("kept in memory only");
+			});
+			// SAFETY: run_audit returns structuredContent with reportId/reportPath/notSaved.
+			const resSc = rawRes.structuredContent as
+				| {
+						reportId: string;
+						reportPath?: string;
+						notSaved?: string;
+				  }
+				| undefined;
+			expect(resSc).toBeDefined();
+			if (!resSc) return;
+			const firstText =
+				Array.isArray(rawRes.content) &&
+				rawRes.content[0] &&
+				typeof rawRes.content[0] === "object" &&
+				"text" in rawRes.content[0] &&
+				typeof rawRes.content[0].text === "string"
+					? rawRes.content[0].text
+					: "";
+			expect(resSc.reportPath).toBeUndefined();
+			expect(resSc.notSaved).toContain("symlink");
+			expect(firstText).toContain("kept in memory only");
 			expect(await readdir(outside)).toEqual(["authorized_keys"]);
 			// The report is still usable from memory.
-			const md = (await client.callTool({
+			const rawMd = await client.callTool({
 				name: "get_report",
-				arguments: { reportId: res.structuredContent.reportId, format: "html" },
-			})) as unknown as { structuredContent: { path: string } };
-			expect(md.structuredContent.path.startsWith(target)).toBe(false);
-			const bad = (await client.callTool({
+				arguments: { reportId: resSc.reportId, format: "html" },
+			});
+			const mdSc = rawMd.structuredContent;
+			const mdPath =
+				mdSc &&
+				typeof mdSc === "object" &&
+				"path" in mdSc &&
+				typeof mdSc.path === "string"
+					? mdSc.path
+					: "";
+			expect(mdPath.startsWith(target)).toBe(false);
+			const bad = await client.callTool({
 				name: "get_report",
 				arguments: { reportId: "../../etc/passwd", format: "html" },
-			})) as { isError?: boolean };
+			});
 			expect(bad.isError).toBe(true);
 		} finally {
 			await client.close();

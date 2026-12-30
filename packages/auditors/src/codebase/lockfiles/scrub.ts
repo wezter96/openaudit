@@ -36,7 +36,7 @@ const stripUrlUserinfo = (s: string): string => {
 		if (!SPECIAL.has(scheme) && slashes !== "//") continue;
 		const start = m.index + m[0].length;
 		let end = start;
-		while (end < s.length && !AUTHORITY_END.has(s[end] as string)) end++;
+		while (end < s.length && !AUTHORITY_END.has(s[end] ?? "")) end++;
 		const authority = s.slice(start, end);
 		const at = authority.lastIndexOf("@");
 		const encoded = authority.toLowerCase().lastIndexOf("%40");
@@ -116,7 +116,7 @@ export const scrubText = (input: string): string => {
 	let s = input;
 	if (input.length > MAX_SCRUBBED) {
 		let end = MAX_SCRUBBED;
-		while (end > 0 && WORD_CHAR.test(input[end - 1] as string)) end--;
+		while (end > 0 && WORD_CHAR.test(input[end - 1] ?? "")) end--;
 		s = `${input.slice(0, end)}…`;
 	}
 	return stripScpUserinfo(stripUrlUserinfo(s))
@@ -149,4 +149,5 @@ const scrubValue = (v: unknown): unknown =>
 
 /** A finding with every string in it scrubbed. */
 export const scrubFinding = (f: FindingInput): FindingInput =>
+	// SAFETY: scrubValue preserves the structure of FindingInput while redacting string leaves.
 	scrubValue(f) as FindingInput;

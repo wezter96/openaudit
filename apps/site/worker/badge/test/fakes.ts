@@ -16,12 +16,15 @@ class Statement implements D1Statement {
 		private readonly values: ReadonlyArray<SQLQueryBindings> = [],
 	) {}
 	bind(...values: ReadonlyArray<unknown>) {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		return new Statement(this.db, this.sql, values as SQLQueryBindings[]);
 	}
 	async first<T>() {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		return (this.db.query(this.sql).get(...this.values) as T | null) ?? null;
 	}
 	async all<T>() {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const results = this.db.query(this.sql).all(...this.values) as T[];
 		return { results, meta: { changes: 0 } };
 	}
@@ -98,5 +101,6 @@ export const fakeFetch = (routes: Routes) => {
 		calls.push(url);
 		return routes[url]?.() ?? new Response("not found", { status: 404 });
 	};
+	// SAFETY: test double or fixture satisfies the fields exercised by this test.
 	return { fetch: fetch as typeof globalThis.fetch, calls };
 };

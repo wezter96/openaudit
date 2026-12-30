@@ -8,6 +8,7 @@ import {
 	resolve,
 } from "node:path";
 import type { CanUseTool, HookCallback } from "@anthropic-ai/claude-agent-sdk";
+import type { JsonObject } from "@openaudit/core";
 import type { Scope } from "./scope";
 
 /* -------------------------------------------------------------------------- */
@@ -35,7 +36,7 @@ type GlobPattern = string;
 /** Why a tool call was denied, shown to the agent. */
 type DenyReason = string;
 
-export const within = (root: FsPath, path: FsPath) => {
+export const within = (root: FsPath, path: FsPath): boolean => {
 	const rel = relative(root, resolve(root, path));
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 };
@@ -164,7 +165,7 @@ interface GuardScope {
 	readonly origin: Origin | undefined;
 }
 
-type ToolInput = Record<string, unknown>;
+type ToolInput = JsonObject;
 
 const ALLOW: ToolDecision = { allow: true };
 const deny = (message: DenyReason): ToolDecision => ({ allow: false, message });

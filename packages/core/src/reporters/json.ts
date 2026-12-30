@@ -1,3 +1,4 @@
+import { isJsonObject, type JsonValue, parseJsonValue } from "../json";
 import type { Report } from "../model";
 
 export interface JsonOptions {
@@ -70,12 +71,12 @@ const compareKeys = (a: string, b: string): number => {
 };
 
 /** Deep copy with object keys in canonical order and `undefined` dropped. */
-export const canonicalize = (value: unknown): unknown => {
+export const canonicalize = (value: JsonValue): JsonValue => {
 	if (Array.isArray(value)) return value.map(canonicalize);
-	if (value && typeof value === "object") {
-		const out: Record<string, unknown> = {};
+	if (isJsonObject(value)) {
+		const out: Record<string, JsonValue> = {};
 		for (const key of Object.keys(value).sort(compareKeys)) {
-			const v = (value as Record<string, unknown>)[key];
+			const v = value[key];
 			if (v !== undefined) out[key] = canonicalize(v);
 		}
 		return out;
@@ -83,5 +84,7 @@ export const canonicalize = (value: unknown): unknown => {
 	return value;
 };
 
-export const toJson = (report: Report, options: JsonOptions = {}): string =>
-	`${JSON.stringify(canonicalize(report), null, options.indent ?? 2)}\n`;
+export const toJson = (report: Report, options: JsonOptions = {}): string => {
+	const value = parseJsonValue(JSON.stringify(report));
+	return `${JSON.stringify(canonicalize(value), null, options.indent ?? 2)}\n`;
+};

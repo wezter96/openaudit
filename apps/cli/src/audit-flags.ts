@@ -80,22 +80,21 @@ export const parseHeaders = (
 
 const parseSeverity = (value: string | undefined): Severity | undefined => {
 	if (value === undefined || value === "none") return undefined;
-	if ((SEVERITIES as ReadonlyArray<string>).includes(value))
-		return value as Severity;
+	const match = SEVERITIES.find((s) => s === value);
+	if (match !== undefined) return match;
 	throw new UsageError(
 		`Invalid --fail-on "${value}". Use one of: ${SEVERITIES.join(", ")}, none.`,
 	);
 };
 
-const parseCategories = (values: ReadonlyArray<string>): Category[] => {
-	for (const c of values) {
-		if (!(CATEGORIES as ReadonlyArray<string>).includes(c))
-			throw new UsageError(
-				`Unknown category "${c}". Use: ${CATEGORIES.join(", ")}.`,
-			);
-	}
-	return values as Category[];
-};
+const parseCategories = (values: ReadonlyArray<string>): Category[] =>
+	values.map((c) => {
+		const match = CATEGORIES.find((known) => known === c);
+		if (match !== undefined) return match;
+		throw new UsageError(
+			`Unknown category "${c}". Use: ${CATEGORIES.join(", ")}.`,
+		);
+	});
 
 type BaselineResults = Array<{
 	findings?: Array<{ fingerprint?: unknown }>;
@@ -142,12 +141,14 @@ const requestedFormats = (flags: AuditFlags): string[] => {
 /** The report formats asked for; stdout takes one, so several need `--out`. */
 const parseFormats = (flags: AuditFlags): ReportFormat[] => {
 	const formats = requestedFormats(flags);
-	const unknown = formats.find((f) => !isReportFormat(f));
-	if (unknown !== undefined)
-		throw new UsageError(
-			`Unknown format "${unknown}". Use: terminal, json, sarif, markdown, html, csv.`,
-		);
-	const unique = [...new Set(formats)] as ReportFormat[];
+	const unique: ReportFormat[] = [];
+	for (const f of formats) {
+		if (!isReportFormat(f))
+			throw new UsageError(
+				`Unknown format "${f}". Use: terminal, json, sarif, markdown, html, csv.`,
+			);
+		if (!unique.includes(f)) unique.push(f);
+	}
 	if (unique.length > 1 && !flags.out)
 		throw new UsageError(
 			"Several formats need --out <dir>; stdout takes a single format.",

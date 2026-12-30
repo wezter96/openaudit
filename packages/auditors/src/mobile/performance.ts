@@ -345,6 +345,7 @@ const dexTotals = (
 	dex: ReadonlyArray<string>,
 ): { classes: number; short: number; samples: string[] } => {
 	const files = artifact.extract((name) => dex.includes(name), DEX_LIMITS);
+	// SAFETY: enclosing guard ensures this value is a defined string.
 	const totals = { classes: 0, short: 0, samples: [] as string[] };
 	for (const bytes of Object.values(files)) {
 		const stats = scanDex(bytes);

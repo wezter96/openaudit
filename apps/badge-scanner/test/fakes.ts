@@ -32,6 +32,7 @@ const ok = (stdout = ""): RunResult => ({
 const fakeClone = (cmd: ReadonlyArray<string>, repo: FakeRepo): RunResult => {
 	if (repo.cloneFails)
 		return { ...ok(), code: 128, stderr: "fatal: repository not found\n" };
+	// SAFETY: enclosing guard ensures this value is a defined string.
 	const dir = cmd.at(-1) as string;
 	mkdirSync(dir);
 	if (repo.badgeFile !== undefined)
@@ -40,7 +41,9 @@ const fakeClone = (cmd: ReadonlyArray<string>, repo: FakeRepo): RunResult => {
 };
 
 const fakeAudit = (cmd: ReadonlyArray<string>, repo: FakeRepo): RunResult => {
+	// SAFETY: enclosing guard ensures this value is a defined string.
 	const out = cmd[cmd.indexOf("--out") + 1] as string;
+	// SAFETY: enclosing guard ensures this value is a defined string.
 	const target = cmd[cmd.indexOf("--format") - 1] as string;
 	if (!repo.brokenTarget?.test(target)) {
 		writeReport(out, target, repo.badReport);

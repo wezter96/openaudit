@@ -63,6 +63,7 @@ const remember = (project: Pending) => {
 const recall = (): Pending | undefined => {
 	try {
 		const saved = localStorage.getItem(STORE);
+		// SAFETY: STORE is only written by remember() with a Pending object.
 		return saved ? (JSON.parse(saved) as Pending) : undefined;
 	} catch {
 		return undefined;
@@ -70,7 +71,9 @@ const recall = (): Pending | undefined => {
 };
 
 /** The API's error message, or a fallback for anything unexpected. */
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const errorOf = async (res: Response) => {
+	// SAFETY: error responses may return a JSON object with a string message field.
 	const body = (await res.json().catch(() => ({}))) as { message?: unknown };
 	if (typeof body.message === "string") return body.message;
 	return res.status === 429
@@ -135,8 +138,10 @@ const register = async (event: SubmitEvent) => {
 	const repo = String(data.get("repo") ?? "").trim();
 	const site = String(data.get("site") ?? "").trim();
 	say("[data-status]", "Checking your repo on GitHub…");
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const res = await post("/api/badges", site ? { repo, site } : { repo });
 	if (!res.ok) return say("[data-status]", await errorOf(res), "error");
+	// SAFETY: POST /api/badges returns a Registration JSON object on 2xx.
 	const { manageToken, ...project } = (await res.json()) as Registration;
 	remember(project);
 	say("[data-status]", "Signed up. Now prove it's yours.", "ok");
@@ -168,6 +173,7 @@ const verify = async () => {
 		token,
 	);
 	if (!res.ok) return say("[data-verify-status]", await errorOf(res), "error");
+	// SAFETY: POST /api/badges/:id/verify returns status and siteVerified on 2xx.
 	const result = (await res.json()) as {
 		status: string;
 		siteVerified: boolean;

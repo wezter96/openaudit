@@ -4,6 +4,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -21,14 +23,14 @@ import { dedupe, type FilePath, inRoot, run, withTempDir } from "./shared";
 
 const ID = "code.rubocop";
 
-const RUBOCOP_SEVERITY: Record<string, Severity> = {
-	fatal: "high",
-	error: "medium",
-	warning: "low",
-	convention: "info",
-	refactor: "info",
-	info: "info",
-};
+const RUBOCOP_SEVERITY = new Map<string, Severity>([
+	["fatal", "high"],
+	["error", "medium"],
+	["warning", "low"],
+	["convention", "info"],
+	["refactor", "info"],
+	["info", "info"],
+]);
 
 const RELIABILITY_SEVS = new Set(["fatal", "error"]);
 
@@ -40,7 +42,7 @@ const rubocopCategory = (cop: string, severity: string): Category => {
 };
 
 const toRubocopFinding = (
-	offense: Record<string, unknown>,
+	offense: JsonObject,
 	file: FilePath,
 ): FindingInput => {
 	const cop = str(offense.cop_name) ?? "offense";
@@ -49,7 +51,7 @@ const toRubocopFinding = (
 	const severity =
 		cop.startsWith("Security/") && sevKey !== "fatal"
 			? "medium"
-			: (RUBOCOP_SEVERITY[sevKey] ?? "low");
+			: (RUBOCOP_SEVERITY.get(sevKey) ?? "low");
 	const loc = isRecord(offense.location) ? offense.location : undefined;
 	return {
 		ruleId: `${ID}/${kebab(cop.replace(/\//g, "-"))}`,
@@ -72,7 +74,7 @@ const toRubocopFinding = (
 
 /** Parses `rubocop --format json` output. */
 export const parseRubocopReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

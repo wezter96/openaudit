@@ -15,7 +15,13 @@ export interface Schema {
 /** Where in the arguments a value sits, e.g. `arguments.limit`. */
 type Path = string;
 
-export const isObject = (v: unknown): v is Record<string, unknown> =>
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | ReadonlyArray<JsonValue> | JsonObject;
+export interface JsonObject {
+	readonly [key: string]: JsonValue | undefined;
+}
+
+export const isObject = (v: unknown): v is JsonObject =>
 	typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** The first way `value` breaks `schema`, or undefined when it conforms. */

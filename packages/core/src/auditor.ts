@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 
 import { type AuditorError, SkipAudit } from "./errors";
+import type { JsonObject } from "./json";
 import type {
 	AuditorEngine,
 	Category,
@@ -31,7 +32,7 @@ export interface AuditOptions {
 	/** Extra headers sent to URL targets (e.g. auth cookies for staging). */
 	readonly headers?: Record<string, string> | undefined;
 	/** Per-auditor settings keyed by auditor id. */
-	readonly settings?: Record<string, Record<string, unknown>> | undefined;
+	readonly settings?: Readonly<Record<string, JsonObject>> | undefined;
 	/**
 	 * Diff mode: the git ref the change is compared against (`--diff <ref>`).
 	 * Callers validate it with `changedFilesSince` first; auditors that compare

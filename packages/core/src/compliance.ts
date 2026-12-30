@@ -132,6 +132,7 @@ const OWASP_MEMBERS: Record<OwaspId, ReadonlyArray<number>> = {
 
 /** CWE id → OWASP Top 10:2021 category, for findings without an OWASP tag. */
 export const CWE_TO_OWASP_2021: ReadonlyMap<number, OwaspId> = new Map(
+	// SAFETY: Object.entries returns string keys, but OWASP_MEMBERS is typed with OwaspId keys.
 	(
 		Object.entries(OWASP_MEMBERS) as Array<[OwaspId, ReadonlyArray<number>]>
 	).flatMap(([id, cwes]) => cwes.map((cwe) => [cwe, id] as const)),

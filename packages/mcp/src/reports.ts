@@ -13,6 +13,7 @@ import {
 	summarize,
 	toJson,
 } from "@openaudit/core";
+import { Predicate } from "effect";
 
 /** A server-generated report id such as `20261013t005800-0123456789ab`. */
 export type ReportId = string;
@@ -179,7 +180,7 @@ export const persist = async (
 	} catch (error) {
 		return {
 			saved: false,
-			reason: error instanceof Error ? error.message : String(error),
+			reason: Predicate.isError(error) ? error.message : String(error),
 		};
 	}
 };

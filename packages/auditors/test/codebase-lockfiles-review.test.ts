@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Finding } from "@openaudit/core";
+import type { Finding, JsonObject } from "@openaudit/core";
 
 import {
 	escapesRoot,
@@ -54,10 +54,7 @@ const TARBALL_ARRAY_RESOLUTION = [
 	"}",
 ].join("");
 
-const npmLock = (
-	packages: Record<string, unknown>,
-	extra: Record<string, unknown> = {},
-) =>
+const npmLock = (packages: JsonObject, extra: JsonObject = {}) =>
 	JSON.stringify(
 		{
 			name: "app",
@@ -244,7 +241,7 @@ a@^1.0.0:
 	});
 
 	test("npm 6 dependencies nested deeper than any budget are still checked", async () => {
-		let deps: Record<string, unknown> = {
+		let deps: JsonObject = {
 			evil: {
 				version: "1.0.0",
 				resolved: "http://evil.example/evil-1.0.0.tgz",
@@ -670,6 +667,7 @@ describe("output boundary: no credential in any finding", () => {
 		);
 		expect(cut).not.toContain("A1b2C3");
 		// Object keys are strings that leave the auditor too.
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const finding = scrubFinding({
 			ruleId: "code.lockfiles/x",
 			severity: "low",

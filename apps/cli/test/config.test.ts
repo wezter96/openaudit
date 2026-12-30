@@ -32,6 +32,7 @@ const parseError = (text: string): string => {
 		parse(text);
 	} catch (error) {
 		expect(error).toBeInstanceOf(ConfigError);
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		return (error as ConfigError).message;
 	}
 	throw new Error("expected a ConfigError");
@@ -350,6 +351,7 @@ describe("config files", () => {
 });
 
 describe("configJsonSchema", () => {
+	// SAFETY: test double or fixture satisfies the fields exercised by this test.
 	const schema = configJsonSchema() as {
 		$id: string;
 		properties: Record<string, { description?: string; properties?: object }>;
@@ -361,15 +363,19 @@ describe("configJsonSchema", () => {
 
 	test("describes every key, for editor hovers", () => {
 		const missing: string[] = [];
-		const walk = (props: Record<string, unknown>, path: string) => {
-			for (const [k, v] of Object.entries(props)) {
-				const p = v as { description?: string; properties?: object };
-				if (!p.description) missing.push(`${path}${k}`);
-				if (p.properties)
-					walk(p.properties as Record<string, unknown>, `${path}${k}.`);
+		interface SchemaProps {
+			readonly [key: string]:
+				| { readonly description?: string; readonly properties?: SchemaProps }
+				| undefined;
+		}
+		const walk = (props: SchemaProps, path: string): void => {
+			for (const [k, p] of Object.entries(props)) {
+				if (!p?.description) missing.push(`${path}${k}`);
+				if (p?.properties) walk(p.properties, `${path}${k}.`);
 			}
 		};
-		walk(schema.properties, "");
+		// SAFETY: configJsonSchema() always emits object-valued properties.
+		walk(schema.properties as SchemaProps, "");
 		expect(missing).toEqual([]);
 	});
 
@@ -377,6 +383,7 @@ describe("configJsonSchema", () => {
 		type List = {
 			items: { anyOf: { type: string; additionalProperties?: boolean }[] };
 		};
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const lists = schema.properties.ignore?.properties as Record<string, List>;
 		const object = lists.paths?.items.anyOf.find((m) => m.type === "object");
 		expect(object?.additionalProperties).toBe(false);

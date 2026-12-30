@@ -2,6 +2,8 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -13,30 +15,30 @@ import { escapeRegex, gitignoredPaths, withTempDir } from "../tool";
 import { DOCKERFILE_RE } from "./dockerfile";
 import { asArray, asRecord } from "./shared";
 
-const SEVERITY: Record<string, Severity> = {
-	CRITICAL: "critical",
-	HIGH: "high",
-	MEDIUM: "medium",
-	LOW: "low",
-	INFO: "info",
-};
+const SEVERITY = new Map<string, Severity>([
+	["CRITICAL", "critical"],
+	["HIGH", "high"],
+	["MEDIUM", "medium"],
+	["LOW", "low"],
+	["INFO", "info"],
+]);
 
 type FilePath = string;
 type Framework = string;
-type CheckovCheck = Record<string, unknown> & { check_id: string };
+type CheckovCheck = JsonObject & { check_id: string };
 
-const optionalString = (value: unknown): string | undefined =>
+const optionalString = (value: JsonValue | undefined): string | undefined =>
 	typeof value === "string" ? value : undefined;
 
 /** First line of the reported range, or 1 when it is missing or invalid. */
-const startLine = (range: unknown): number => {
+const startLine = (range: JsonValue | undefined): number => {
 	const first = asArray(range)[0];
 	return typeof first === "number" && first > 0 ? first : 1;
 };
 
-const severityOf = (severity: unknown): Severity =>
+const severityOf = (severity: JsonValue | undefined): Severity =>
 	(typeof severity === "string"
-		? SEVERITY[severity.toUpperCase()]
+		? SEVERITY.get(severity.toUpperCase())
 		: undefined) ?? "medium";
 
 /**
@@ -77,7 +79,7 @@ const checkovFinding = (
 };
 
 /** Findings for the failed checks of one framework report. */
-const reportFindings = (report: unknown): FindingInput[] => {
+const reportFindings = (report: JsonValue | undefined): FindingInput[] => {
 	const rec = asRecord(report);
 	const failed = asArray(asRecord(rec?.results)?.failed_checks);
 	const framework = optionalString(rec?.check_type) ?? "iac";
@@ -86,6 +88,7 @@ const reportFindings = (report: unknown): FindingInput[] => {
 		if (typeof c?.check_id !== "string") return [];
 		const file = optionalString(c.file_path)?.replace(/^\.?\//, "");
 		if (isMisdetectedDockerfile(framework, file)) return [];
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		return [checkovFinding(c as CheckovCheck, framework, file)];
 	});
 };

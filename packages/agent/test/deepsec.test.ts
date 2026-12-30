@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ExecOptions } from "@openaudit/core";
+import type { ExecOptions, JsonObject } from "@openaudit/core";
 import { Effect } from "effect";
 
 import {
@@ -40,11 +40,10 @@ const outcome = (
 		),
 	);
 
-const settings = (over: Record<string, unknown> = {}) =>
-	DeepsecSettings.parse(over);
+const settings = (over: JsonObject = {}) => DeepsecSettings.parse(over);
 
 /** Writes deepsec's per-file record for `path` under its data root. */
-const writeRecord = (dataRoot: string, path: string, rec: object) => {
+const writeRecord = (dataRoot: string, path: string, rec: JsonObject) => {
 	const p = join(dataRoot, "openaudit/files", `${path}.json`);
 	mkdirSync(dirname(p), { recursive: true });
 	writeFileSync(p, JSON.stringify(rec));
@@ -72,6 +71,7 @@ const processOneFile = (dataRoot: string, n: number) =>
 const fakeDeepsecRun =
 	(calls: string[][]) => (cmd: ReadonlyArray<string>, o?: ExecOptions) => {
 		calls.push([...cmd]);
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		const dataRoot = o?.env?.DEEPSEC_DATA_ROOT as string;
 		if (cmd[1] === "scan") scanTwelveFiles(dataRoot);
 		if (cmd[1] === "process") processOneFile(dataRoot, calls.length);
@@ -300,6 +300,7 @@ describe("agent.deepsec auditor", () => {
 			"process",
 			"export",
 		]);
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		expect(calls[0]).toContain(base.target.root as string);
 	});
 });
@@ -307,7 +308,7 @@ describe("agent.deepsec auditor", () => {
 describe("data dir helpers", () => {
 	test("candidateFiles and recordedCostUsd", () => {
 		const dir = fixtureProject();
-		const put = (p: string, rec: object) => writeRecord(dir, p, rec);
+		const put = (p: string, rec: JsonObject) => writeRecord(dir, p, rec);
 		put("a.ts", { filePath: "a.ts", candidates: [{}] });
 		put("b.ts", { filePath: "b.ts", candidates: [{}, {}] });
 		put("c,d.ts", { filePath: "c,d.ts", candidates: [{}, {}, {}] });

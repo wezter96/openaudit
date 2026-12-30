@@ -121,7 +121,7 @@ export const scrubSecrets = (value: string): string => {
 	return out;
 };
 
-export const truncate = (value: string, max: number) =>
+export const truncate = (value: string, max: number): string =>
 	value.length > max ? `${value.slice(0, max)}…` : value;
 
 const normalizeRuleId = (playbookId: string, raw: string): string => {

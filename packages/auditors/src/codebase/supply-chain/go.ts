@@ -1,6 +1,8 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	skip,
@@ -9,6 +11,7 @@ import { Effect } from "effect";
 
 import { arr, num, str } from "../../tool";
 import { type OsvVuln, osvSeverity } from "../dependencies";
+import { toOsvVuln } from "../dependencies-severity";
 import { isRecord } from "../util";
 import type { AdvisoryId, FilePath, FileText, RootPath } from "./report";
 import {
@@ -60,7 +63,7 @@ const closesObject = (
 	return s.level === 0 && s.start >= 0;
 };
 
-const pushParsed = (out: unknown[], chunk: string): void => {
+const pushParsed = (out: JsonValue[], chunk: string): void => {
 	try {
 		out.push(JSON.parse(chunk));
 	} catch {
@@ -69,8 +72,8 @@ const pushParsed = (out: unknown[], chunk: string): void => {
 };
 
 /** Splits a stream of concatenated JSON objects (govulncheck's output). */
-export const splitJsonStream = (text: FileText): unknown[] => {
-	const out: unknown[] = [];
+export const splitJsonStream = (text: FileText): JsonValue[] => {
+	const out: JsonValue[] = [];
 	const s: StreamState = {
 		level: 0,
 		start: -1,
@@ -109,7 +112,7 @@ interface GoFinding {
 	readonly caller?: GoCaller | undefined;
 }
 
-type GoFrame = Record<string, unknown>;
+type GoFrame = JsonObject;
 
 const goLevelOf = (top: GoFrame): GoLevel => {
 	if (str(top.function)) return "symbol";
@@ -133,7 +136,7 @@ const goCaller = (trace: ReadonlyArray<GoFrame>): GoCaller | undefined => {
 	};
 };
 
-const goFinding = (raw: Record<string, unknown>): GoFinding | undefined => {
+const goFinding = (raw: JsonObject): GoFinding | undefined => {
 	const osv = str(raw.osv);
 	const trace = arr(raw.trace).filter(isRecord);
 	const top = trace[0];
@@ -158,24 +161,22 @@ const keepBest = (best: Map<string, GoFinding>, f: GoFinding): void => {
 		best.set(key, f);
 };
 
-const keepFinding = (
-	best: Map<string, GoFinding>,
-	raw: Record<string, unknown>,
-): void => {
+const keepFinding = (best: Map<string, GoFinding>, raw: JsonObject): void => {
 	const f = goFinding(raw);
 	if (f) keepBest(best, f);
 };
 
 /** Records one govulncheck message: an OSV entry or a finding. */
 const readGoMessage = (
-	msg: unknown,
+	msg: JsonValue | undefined,
 	osvs: Map<string, OsvVuln>,
 	best: Map<string, GoFinding>,
 ): void => {
 	if (!isRecord(msg)) return;
-	if (isRecord(msg.osv) && typeof msg.osv.id === "string")
-		osvs.set(msg.osv.id, msg.osv as unknown as OsvVuln);
-	else if (isRecord(msg.finding)) keepFinding(best, msg.finding);
+	if (isRecord(msg.osv)) {
+		const vuln = toOsvVuln(msg.osv);
+		if (vuln) osvs.set(vuln.id, vuln);
+	} else if (isRecord(msg.finding)) keepFinding(best, msg.finding);
 };
 
 const readGoStream = (stdout: FileText) => {

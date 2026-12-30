@@ -35,8 +35,10 @@ const pad = (s: string, n: number) =>
 
 /* ---------------------------------- list ---------------------------------- */
 
+const TARGET_KIND_SET: ReadonlySet<string> = new Set(TARGET_KINDS);
+
 const isTargetKind = (kind: string): kind is TargetKind =>
-	(TARGET_KINDS as ReadonlyArray<string>).includes(kind);
+	TARGET_KIND_SET.has(kind);
 
 const auditorEntry = (a: Auditor) => ({
 	id: a.id,
@@ -106,8 +108,8 @@ export const listCommand = (
 		);
 		return EXIT.usage;
 	}
-	const matches = (targets: ReadonlyArray<TargetKind>) =>
-		!kind || targets.includes(kind as TargetKind);
+	const matches = (targets: ReadonlyArray<TargetKind>): boolean =>
+		!kind || targets.some((t): boolean => t === kind);
 	const list = auditors.filter((a) => matches(a.targets)).map(auditorEntry);
 	const playbooks = Agent.playbooks
 		.filter((p) => matches(p.targets))

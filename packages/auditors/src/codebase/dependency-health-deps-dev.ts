@@ -1,4 +1,10 @@
-import { type AuditContext, AuditorError } from "@openaudit/core";
+import {
+	type AuditContext,
+	AuditorError,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
+} from "@openaudit/core";
 import { Effect } from "effect";
 
 import { arr, str } from "../tool";
@@ -32,7 +38,8 @@ const BATCH_SIZE = 100;
 /** Guards against a server that keeps returning page tokens. */
 const MAX_PAGES_PER_CHUNK = 20;
 
-export const systemOf = (d: Dependency) => SYSTEMS[d.ecosystem];
+export const systemOf = (d: Dependency): string | undefined =>
+	SYSTEMS[d.ecosystem];
 
 /** deps.dev Go versions keep the `v` prefix that the go.mod parser drops. */
 export const versionKeyOf = (d: Dependency) => ({
@@ -41,10 +48,14 @@ export const versionKeyOf = (d: Dependency) => ({
 	version: d.ecosystem === "Go" ? `v${d.version}` : d.version,
 });
 
-export const keyOf = (k: { system: string; name: string; version: string }) =>
-	`${k.system}|${k.name}|${k.version}`;
+export const keyOf = (k: {
+	system: string;
+	name: string;
+	version: string;
+}): string => `${k.system}|${k.name}|${k.version}`;
 
-export const packageKeyOf = (d: Dependency) => `${systemOf(d)}|${d.name}`;
+export const packageKeyOf = (d: Dependency): string =>
+	`${systemOf(d)}|${d.name}`;
 
 /* -------------------------------------------------------------------------- */
 /*                                  Parsing                                   */
@@ -67,11 +78,11 @@ interface BatchPage<V> {
 	readonly nextPageToken?: string | undefined;
 }
 
-type Response = Record<string, unknown>;
+type Response = JsonObject;
 
 /** Reads the responses of a batch page with a key and a value reader per response. */
 const parseBatch = <V>(
-	json: unknown,
+	json: JsonValue | undefined,
 	keyOfResponse: (r: Response) => string | undefined,
 	entryOf: (r: Response) => V | undefined,
 ): BatchPage<V> => {
@@ -82,6 +93,7 @@ const parseBatch = <V>(
 		const key = isRecord(r) ? keyOfResponse(r) : undefined;
 		if (!key) continue;
 		answered.add(key);
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const value = entryOf(r as Response);
 		if (value !== undefined) entries.set(key, value);
 	}
@@ -101,7 +113,7 @@ const requestedVersion = (r: Response): string | undefined => {
 	return parts.every(Boolean) ? parts.join("|") : undefined;
 };
 
-const isSourceRepo = (p: unknown) =>
+const isSourceRepo = (p: JsonValue | undefined) =>
 	isRecord(p) &&
 	p.relationType === "SOURCE_REPO" &&
 	isRecord(p.projectKey) &&
@@ -128,7 +140,7 @@ const versionHealthOf = (r: Response): VersionHealth | undefined => {
 
 /** A `versionbatch` page: versions by `SYSTEM|name|version` as requested. */
 export const parseVersionBatch = (
-	json: unknown,
+	json: JsonValue | undefined,
 ): {
 	readonly versions: Map<string, VersionHealth>;
 	/** Requests deps.dev answered, including packages it does not know. */
@@ -174,7 +186,7 @@ const projectHealthOf = (r: Response): ProjectHealth | undefined => {
  * Maintained check scores an archived repository 0 with this reason.
  */
 export const parseProjectBatch = (
-	json: unknown,
+	json: JsonValue | undefined,
 ): {
 	readonly projects: Map<string, ProjectHealth>;
 	readonly answered: Set<string>;
@@ -203,7 +215,7 @@ export interface PackageHealth {
 }
 
 /** A version a `GetPackage` response lists, or nothing without a version. */
-const listedVersion = (v: unknown) => {
+const listedVersion = (v: JsonValue | undefined) => {
 	if (!isRecord(v) || !isRecord(v.versionKey)) return [];
 	const version = str(v.versionKey.version);
 	if (!version) return [];
@@ -227,7 +239,9 @@ const isNewer = (
 };
 
 /** A `GetPackage` response, or undefined when it lists no versions. */
-export const parsePackage = (json: unknown): PackageHealth | undefined => {
+export const parsePackage = (
+	json: JsonValue | undefined,
+): PackageHealth | undefined => {
 	if (!isRecord(json)) return undefined;
 	const listed = arr(json.versions).flatMap(listedVersion);
 	if (listed.length === 0) return undefined;
@@ -273,7 +287,7 @@ const spend = (lookup: Lookup): boolean => {
 
 const GET = { timeoutMs: 30_000, maxBytes: 20 * 1024 * 1024 };
 
-const post = (body: unknown) => ({
+const post = (body: JsonValue) => ({
 	method: "POST",
 	headers: { "content-type": "application/json" },
 	body: JSON.stringify(body),
@@ -288,14 +302,14 @@ const post = (body: unknown) => ({
 const call = (
 	lookup: Lookup,
 	url: string,
-	body?: unknown,
-): Effect.Effect<unknown> => {
+	body?: JsonValue,
+): Effect.Effect<JsonValue | undefined> => {
 	const path = url.replace(DEPS_DEV_API, "");
 	return lookup.http(url, body === undefined ? GET : post(body)).pipe(
 		Effect.flatMap((res) =>
 			res.status === 200
 				? Effect.try({
-						try: () => JSON.parse(res.body) as unknown,
+						try: () => parseJsonValue(res.body),
 						catch: () =>
 							new AuditorError({
 								message: `deps.dev ${path} returned invalid JSON`,
@@ -326,14 +340,14 @@ type Paged = {
 export interface BatchEndpoint<Page extends Paged> {
 	readonly stage: Stage;
 	readonly path: string;
-	readonly parse: (json: unknown) => Page;
+	readonly parse: (json: JsonValue | undefined) => Page;
 }
 
 /** All pages of one chunk of requests, until the budget or the pages run out. */
 const fetchChunk = <Page extends Paged>(
 	lookup: Lookup,
 	endpoint: BatchEndpoint<Page>,
-	chunk: ReadonlyArray<unknown>,
+	chunk: ReadonlyArray<JsonValue>,
 ): Effect.Effect<Page[]> =>
 	Effect.gen(function* () {
 		const pages: Page[] = [];
@@ -363,7 +377,7 @@ const fetchChunk = <Page extends Paged>(
 export const batch = <Page extends Paged>(
 	lookup: Lookup,
 	endpoint: BatchEndpoint<Page>,
-	requests: ReadonlyArray<unknown>,
+	requests: ReadonlyArray<JsonValue>,
 ): Effect.Effect<Page[]> =>
 	Effect.map(
 		Effect.forEach(

@@ -9,6 +9,8 @@ import {
 	type ExecOptions,
 	type ExecResult,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -26,7 +28,8 @@ import { findingsOf, firstResult, must } from "./must";
 
 const text = (name: string) =>
 	readFileSync(fixture("codebase", "external", name), "utf8");
-const sample = (name: string): unknown => JSON.parse(text(`${name}.json`));
+const sample = (name: string): JsonValue =>
+	parseJsonValue(text(`${name}.json`));
 const manifestDir = fixture("codebase", "supply", "guarddog");
 const manifest = (name: string) =>
 	readFileSync(join(manifestDir, name), "utf8");
@@ -205,6 +208,7 @@ describe("guarddog report", () => {
 
 	test("packages GuardDog rates low risk are not reported", () => {
 		// The recorded entries relabelled: GuardDog labels scores below 5 low.
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const json = structuredClone(sample("guarddog-npm")) as Array<{
 			result: { risk_score?: { label: string } };
 		}>;

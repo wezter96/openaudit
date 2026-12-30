@@ -5,6 +5,7 @@ import {
 	type AuditorResult,
 	baseName,
 	type Finding,
+	isJsonObject,
 	type Report,
 	Report as ReportSchema,
 	reportJsonSchema,
@@ -124,25 +125,22 @@ describe("json", () => {
 		]);
 		expect(Object.keys(parsed.results[0].findings[0])[0]).toBe("ruleId");
 		// Key order does not depend on input order.
-		const shuffled = Object.fromEntries(
-			Object.entries(report).reverse(),
-		) as unknown as Report;
-		expect(toJson(shuffled)).toBe(text);
+		const shuffled = Object.fromEntries(Object.entries(report).reverse());
+		// SAFETY: shuffled preserves every field of report in reversed insertion order.
+		expect(toJson(shuffled as Report)).toBe(text);
 		expect(Schema.decodeUnknownExit(ReportSchema)(parsed)._tag).toBe("Success");
 	});
 
 	test("report JSON schema is a usable draft 2020-12 document", () => {
-		const schema = reportJsonSchema() as {
-			$schema: string;
-			type: string;
-			required: string[];
-			properties: Record<string, unknown>;
-		};
+		const schema = reportJsonSchema();
 		expect(schema.$schema).toContain("2020-12");
 		expect(schema.type).toBe("object");
 		expect(schema.required).toContain("summary");
 		expect(JSON.stringify(schema)).not.toContain('"null"');
-		expect(schema.properties.durationMs).toEqual({ type: "number" });
+		const props = schema.properties;
+		expect(isJsonObject(props) ? props.durationMs : undefined).toEqual({
+			type: "number",
+		});
 	});
 });
 
@@ -241,15 +239,18 @@ describe("markdown", () => {
 		expect(text).not.toContain("| `code.semgrep` |");
 	});
 	test("links keep their anchors", () => {
+		const first = results[0];
+		expect(first).toBeDefined();
+		if (!first) return;
 		const hinted = toMarkdown({
 			...report,
 			results: [
 				{
-					...results[0],
+					...first,
 					status: "error",
 					message:
 						"Install it (https://github.com/kucherenko/jscpd#installation). See https://docs.kubelinter.io/#/?id=installing_kubelinter, or https://en.wikipedia.org/wiki/Foo_(bar).",
-				} as AuditorResult,
+				},
 			],
 		});
 		expect(hinted).toContain(
@@ -340,15 +341,17 @@ describe("hostile report content", () => {
 		],
 		fingerprint: "eeeeeeeeeeeeeeee",
 	});
+	const baseResult = results[0];
+	if (!baseResult) throw new Error("missing fixture result");
 	const evil: Report = {
 		...report,
 		results: [
 			{
-				...results[0],
+				...baseResult,
 				findings: [hostile],
 				message: `${ESC}[1Askipped`,
 				status: "error",
-			} as AuditorResult,
+			},
 		],
 	};
 

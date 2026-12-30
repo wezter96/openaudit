@@ -1,58 +1,58 @@
 import { truncate } from "../util";
 
 /** Cyrillic and Greek letters that render like a Latin letter. */
-const LATIN_LOOKALIKE: Readonly<Record<string, string>> = {
-	"\u0430": "a",
-	"\u0435": "e",
-	"\u043E": "o",
-	"\u0440": "p",
-	"\u0441": "c",
-	"\u0443": "y",
-	"\u0445": "x",
-	"\u0455": "s",
-	"\u0456": "i",
-	"\u0458": "j",
-	"\u0501": "d",
-	"\u04BB": "h",
-	"\u051B": "q",
-	"\u051D": "w",
-	"\u04CF": "l",
-	"\u04AF": "y",
-	"\u0410": "A",
-	"\u0412": "B",
-	"\u0415": "E",
-	"\u041A": "K",
-	"\u041C": "M",
-	"\u041D": "H",
-	"\u041E": "O",
-	"\u0420": "P",
-	"\u0421": "C",
-	"\u0422": "T",
-	"\u0425": "X",
-	"\u0406": "I",
-	"\u0408": "J",
-	"\u0405": "S",
-	"\u04AE": "Y",
-	"\u051A": "Q",
-	"\u051C": "W",
-	"\u0391": "A",
-	"\u0392": "B",
-	"\u0395": "E",
-	"\u0396": "Z",
-	"\u0397": "H",
-	"\u0399": "I",
-	"\u039A": "K",
-	"\u039C": "M",
-	"\u039D": "N",
-	"\u039F": "O",
-	"\u03A1": "P",
-	"\u03A4": "T",
-	"\u03A5": "Y",
-	"\u03A7": "X",
-	"\u03BF": "o",
-	"\u03BD": "v",
-	"\u03C1": "p",
-};
+const LATIN_LOOKALIKE = new Map<string, string>([
+	["\u0430", "a"],
+	["\u0435", "e"],
+	["\u043E", "o"],
+	["\u0440", "p"],
+	["\u0441", "c"],
+	["\u0443", "y"],
+	["\u0445", "x"],
+	["\u0455", "s"],
+	["\u0456", "i"],
+	["\u0458", "j"],
+	["\u0501", "d"],
+	["\u04BB", "h"],
+	["\u051B", "q"],
+	["\u051D", "w"],
+	["\u04CF", "l"],
+	["\u04AF", "y"],
+	["\u0410", "A"],
+	["\u0412", "B"],
+	["\u0415", "E"],
+	["\u041A", "K"],
+	["\u041C", "M"],
+	["\u041D", "H"],
+	["\u041E", "O"],
+	["\u0420", "P"],
+	["\u0421", "C"],
+	["\u0422", "T"],
+	["\u0425", "X"],
+	["\u0406", "I"],
+	["\u0408", "J"],
+	["\u0405", "S"],
+	["\u04AE", "Y"],
+	["\u051A", "Q"],
+	["\u051C", "W"],
+	["\u0391", "A"],
+	["\u0392", "B"],
+	["\u0395", "E"],
+	["\u0396", "Z"],
+	["\u0397", "H"],
+	["\u0399", "I"],
+	["\u039A", "K"],
+	["\u039C", "M"],
+	["\u039D", "N"],
+	["\u039F", "O"],
+	["\u03A1", "P"],
+	["\u03A4", "T"],
+	["\u03A5", "Y"],
+	["\u03A7", "X"],
+	["\u03BF", "o"],
+	["\u03BD", "v"],
+	["\u03C1", "p"],
+]);
 
 const GREEK_OR_CYRILLIC = /[\u0370-\u03FF\u0400-\u052F]/g;
 const isGreekOrCyrillic = (ch: string | undefined) =>
@@ -85,7 +85,7 @@ const runEnd = (chars: ReadonlyArray<string>, i: number) => {
 };
 
 const isLookalikeRun = (run: ReadonlyArray<string>) =>
-	run.every((c) => LATIN_LOOKALIKE[c] !== undefined);
+	run.every((c) => LATIN_LOOKALIKE.get(c) !== undefined);
 
 const touchesLatin = (chars: ReadonlyArray<string>, i: number, j: number) =>
 	isLatinLetter(chars[i - 1]) || isLatinLetter(chars[j]);
@@ -123,7 +123,7 @@ const homoglyphOf = (
 	const chars = Array.from(identifier);
 	const hasLatin = chars.some(isLatinLetter);
 	const mixed = hasLatin && hasGluedLookalikes(chars);
-	const lookalike = chars.map((c) => LATIN_LOOKALIKE[c] ?? c).join("");
+	const lookalike = chars.map((c) => LATIN_LOOKALIKE.get(c) ?? c).join("");
 	if (mixed) return { lookalike: truncate(lookalike, 80), mixed };
 	// An identifier made only of look-alikes whose Latin twin is in the file.
 	if (hasLatin || !passesForLatin(chars, lookalike)) return undefined;

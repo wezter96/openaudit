@@ -1,12 +1,16 @@
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
 	Category,
+	isJsonObject,
+	type JsonObject,
+	type JsonValue,
 	jsonSchemaOf,
+	parseJsonValue,
 	Severity,
 	type SuppressionEntry,
 	stripJsonc,
 } from "@openaudit/core";
-import { Data, Schema } from "effect";
+import { Data, Predicate, Schema } from "effect";
 
 export const CONFIG_FILE = "openaudit.config.json";
 /** Names a config may have, in lookup order. Both may hold comments. */
@@ -19,7 +23,8 @@ export const CONFIG_FILES = [CONFIG_FILE, "openaudit.config.jsonc"] as const;
  */
 export const CONFIG_SCHEMA_URL = "https://openaudit.se/schema/config.json";
 
-const describe = <S extends Schema.Top>(schema: S, description: string) =>
+const describe = <S extends Schema.Top>(schema: S, description: string): S =>
+	// SAFETY: Schema.annotate preserves the schema type S.
 	schema.annotate({ description }) as S;
 
 const Strings = (description: string) =>
@@ -208,15 +213,15 @@ const isUnrealDay = (until: unknown): until is string =>
 
 const entryProblem = (
 	[list, key]: IgnoreList,
-	entry: unknown,
+	entry: JsonValue | undefined,
 	i: number,
 ): string | undefined => {
-	if (!isObject(entry)) return undefined;
+	if (!isJsonObject(entry)) return undefined;
 	const allowed = [key, "reason", "until"];
 	const extra = Object.keys(entry).find((k) => !allowed.includes(k));
 	if (extra)
 		return `ignore.${list}[${i}] has an unknown key "${extra}" (use ${allowed.map((k) => `"${k}"`).join(", ")})`;
-	const until = (entry as { until?: unknown }).until;
+	const until = entry.until;
 	if (isUnrealDay(until))
 		return `ignore.${list}[${i}].until is not a real date: ${until}`;
 	return undefined;
@@ -235,7 +240,7 @@ const firstProblem = <T>(
 };
 
 const listProblem = (
-	ignore: Record<string, unknown>,
+	ignore: JsonObject,
 	keys: IgnoreList,
 ): string | undefined => {
 	const entries = ignore[keys[0]];
@@ -246,20 +251,20 @@ const listProblem = (
 };
 
 /** Rejects a misspelt `until` or `reason`, which would silently never expire. */
-const checkEntries = (json: unknown): string | undefined => {
-	const ignore = (json as { ignore?: Record<string, unknown> } | null)?.ignore;
-	if (!isObject(ignore)) return undefined;
+const checkEntries = (json: JsonValue | undefined): string | undefined => {
+	if (!isJsonObject(json) || !isJsonObject(json.ignore)) return undefined;
+	const ignore = json.ignore;
 	return firstProblem(IGNORE_KEYS, (keys) => listProblem(ignore, keys));
 };
 
 const messageOf = (cause: unknown): string =>
-	cause instanceof Error ? cause.message : String(cause);
+	Predicate.isError(cause) ? cause.message : String(cause);
 
 /** Parses and validates config text. Comments and trailing commas are allowed. */
 export const parseConfig = (text: string, path: string): Config => {
-	let json: unknown;
+	let json: JsonValue;
 	try {
-		json = JSON.parse(stripJsonc(text));
+		json = parseJsonValue(stripJsonc(text));
 	} catch (cause) {
 		throw new ConfigError({
 			message: `${path} is not valid JSON: ${messageOf(cause)}`,
@@ -296,6 +301,7 @@ const toIgnoreEntry = (
 		? { kind, value: raw }
 		: {
 				kind,
+				// SAFETY: raw is validated by the Entries schema to have a string field named `kind`.
 				value: (raw as Record<string, string>)[kind] ?? "",
 				...(raw.reason !== undefined ? { reason: raw.reason } : {}),
 				...(raw.until !== undefined ? { until: raw.until } : {}),
@@ -354,7 +360,9 @@ const TARGET_SETTINGS: ReadonlyArray<string> = ["code.licenses"];
 const TARGET_OPTIONS: ReadonlyArray<string> = ["maxPages", "settings"];
 
 /** Splits `options.settings` into what the target may set and ignored keys. */
-const targetSettings = (raw: unknown) => {
+const targetSettings = (
+	raw: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined,
+) => {
 	const entries = isObject(raw) ? Object.entries(raw) : [];
 	const ignored = [
 		...(raw !== undefined && !entries.length ? ["options.settings"] : []),
@@ -390,9 +398,12 @@ const keptOptions = (
  * sends data, costs money, adds credentials or turns off `failOn`. CI on
  * untrusted changes should pass `--fail-on` and `--no-config` explicitly.
  */
-export const restrictUntrusted = (
-	config: Config,
-): { config: Config; ignored: string[] } => {
+export interface RestrictedConfig {
+	readonly config: Config;
+	readonly ignored: string[];
+}
+
+export const restrictUntrusted = (config: Config): RestrictedConfig => {
 	const { options, $schema: _, failOn, ...rest } = config;
 	const settings = targetSettings(options?.settings);
 	const ignored = [
@@ -465,22 +476,31 @@ export const loadConfig = async (options: {
 	return { ...restricted, path, trusted: false };
 };
 
+const jsonObjectAt = (
+	value: JsonValue | undefined,
+	key: string,
+): JsonObject | undefined => {
+	const child = isJsonObject(value) ? value[key] : undefined;
+	return isJsonObject(child) ? child : undefined;
+};
+
+const closeIgnoreMembers = (list: JsonValue | undefined): void => {
+	const anyOf = jsonObjectAt(list, "items")?.anyOf;
+	if (!Array.isArray(anyOf)) return;
+	for (const member of anyOf)
+		if (isJsonObject(member) && "properties" in member)
+			Object.assign(member, { additionalProperties: false });
+};
+
 /** JSON Schema of the config file, for editors and agents. */
-export const configJsonSchema = (): Record<string, unknown> => {
+export const configJsonSchema = (): JsonObject => {
 	const schema = jsonSchemaOf(Config, {
 		$id: CONFIG_SCHEMA_URL,
 		title: "openaudit config",
 	});
 	// Flag a misspelt "until" in editors too (parseConfig rejects it).
-	const ignore = (
-		schema.properties as Record<
-			string,
-			{ properties?: Record<string, { items?: { anyOf?: object[] } }> }
-		>
-	).ignore;
-	for (const list of Object.values(ignore?.properties ?? {}))
-		for (const member of list.items?.anyOf ?? [])
-			if ("properties" in member)
-				Object.assign(member, { additionalProperties: false });
+	const ignore = jsonObjectAt(schema.properties, "ignore");
+	const ignoreProps = jsonObjectAt(ignore, "properties");
+	for (const list of Object.values(ignoreProps ?? {})) closeIgnoreMembers(list);
 	return schema;
 };

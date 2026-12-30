@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import type { JsonObject, JsonValue } from "@openaudit/core";
 
 import {
 	apiExposure,
@@ -61,8 +62,8 @@ describe("web.api-exposure parsing", () => {
 
 	test("a spec is local only when every server is a loopback host", () => {
 		const withServers = (
-			servers: unknown,
-			extra: Record<string, unknown> = {},
+			servers: JsonValue | undefined,
+			extra: JsonObject = {},
 		) =>
 			summarizeSpec({
 				openapi: "3.1.0",

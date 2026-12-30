@@ -1,3 +1,4 @@
+import type { JsonObject, JsonValue } from "@openaudit/core";
 import { isRecord, type SourceFile } from "../util";
 import {
 	DEP_FIELDS,
@@ -41,7 +42,7 @@ interface Fetch {
 	readonly runtime?: boolean | undefined;
 }
 
-type Resolution = Record<string, unknown>;
+type Resolution = JsonObject;
 
 /** The fetches of one `resolution` shape, by its `type`. */
 type FetchesOf = (
@@ -96,7 +97,7 @@ const FETCHES = new Map<unknown, FetchesOf>([
  * a directory, or one archive per platform of a `runtime:` dependency.
  * Unknown shapes become an unknown source, which is reported.
  */
-const pnpmFetches = (res: unknown, depth = 0): Fetch[] => {
+const pnpmFetches = (res: JsonValue | undefined, depth = 0): Fetch[] => {
 	if (!isRecord(res))
 		return [{ source: res === undefined ? undefined : sourceField(res) }];
 	const integrity = str(res.integrity);
@@ -111,7 +112,7 @@ interface PnpmDoc {
 	readonly lineOf: (needle: string) => number | undefined;
 }
 
-const parseDocument = (text: FileText): unknown => {
+const parseDocument = (text: FileText): JsonValue | undefined => {
 	try {
 		return parseYaml(text);
 	} catch {
@@ -120,7 +121,7 @@ const parseDocument = (text: FileText): unknown => {
 };
 
 /** pnpm records an overridden dependency with the override as its specifier. */
-const overriddenNames = (doc: Record<string, unknown>) =>
+const overriddenNames = (doc: JsonObject) =>
 	new Set(
 		Object.keys(isRecord(doc.overrides) ? doc.overrides : {})
 			.filter((k) => !k.includes(">"))
@@ -133,7 +134,7 @@ const isLocalVersion = (version: SourceSpec) =>
 /** One importer being read. */
 interface ImporterRead {
 	readonly dir: FilePath;
-	readonly specifiers: Record<string, unknown>;
+	readonly specifiers: JsonObject;
 	readonly overridden: ReadonlySet<string>;
 	readonly recorded: Importer;
 }
@@ -142,7 +143,7 @@ interface ImporterRead {
 const dependencyFields = (
 	at: ImporterRead,
 	name: PackageName,
-	value: unknown,
+	value: JsonValue | undefined,
 ): { spec: string | undefined; version: string | undefined } =>
 	isRecord(value)
 		? { spec: str(value.specifier), version: str(value.version) }
@@ -152,7 +153,7 @@ const dependencyFields = (
 const recordDependency = (
 	ctx: PnpmDoc,
 	at: ImporterRead,
-	[name, value]: [string, unknown],
+	[name, value]: [string, JsonValue | undefined],
 ) => {
 	const { spec, version } = dependencyFields(at, name, value);
 	at.recorded.set(
@@ -170,7 +171,7 @@ const recordDependency = (
 
 const readImporter = (
 	ctx: PnpmDoc,
-	importer: Record<string, unknown>,
+	importer: JsonObject,
 	at: Omit<ImporterRead, "specifiers" | "recorded">,
 ): Importer => {
 	const specifiers = isRecord(importer.specifiers) ? importer.specifiers : {};
@@ -185,14 +186,14 @@ const readImporter = (
 };
 
 /** Importers by directory; v5 lockfiles without `importers` describe the root. */
-const rawImportersOf = (doc: Record<string, unknown>) =>
+const rawImportersOf = (doc: JsonObject) =>
 	isRecord(doc.importers) ? doc.importers : { ".": doc };
 
 const importerDir = (rawDir: FilePath) => (rawDir === "." ? "" : rawDir);
 
 const readImporters = (
 	ctx: PnpmDoc,
-	doc: Record<string, unknown>,
+	doc: JsonObject,
 ): Map<string, Importer> => {
 	const importers = new Map<string, Importer>();
 	const overridden = overriddenNames(doc);
@@ -216,7 +217,7 @@ const keyVersion = (key: PackageKey) => {
 const addPackage = (
 	ctx: PnpmDoc,
 	key: PackageKey,
-	value: Record<string, unknown>,
+	value: JsonObject,
 	line?: number,
 ) => {
 	const name = str(value.name) ?? pnpmName(key);
@@ -233,11 +234,7 @@ const addPackage = (
 		});
 };
 
-const readPackages = (
-	ctx: PnpmDoc,
-	text: FileText,
-	declared: Record<string, unknown>,
-) => {
+const readPackages = (ctx: PnpmDoc, text: FileText, declared: JsonObject) => {
 	const packageLines = yamlKeyLines(text, "packages");
 	for (const [key, value] of Object.entries(declared))
 		if (isRecord(value)) addPackage(ctx, key, value, packageLines.get(key));
@@ -252,9 +249,9 @@ const readPackages = (
  * resolution of its own and so is already installed from `packages`.
  */
 const snapshotEntry = (
-	snapshot: Record<string, unknown>,
-	pkg: unknown,
-): Record<string, unknown> | undefined => {
+	snapshot: JsonObject,
+	pkg: JsonValue | undefined,
+): JsonObject | undefined => {
 	if (!isRecord(pkg)) return { ...snapshot };
 	return pkg.resolution === undefined ? { ...snapshot, ...pkg } : undefined;
 };
@@ -267,8 +264,8 @@ const snapshotEntry = (
 const readSnapshots = (
 	ctx: PnpmDoc,
 	text: FileText,
-	snapshots: Record<string, unknown>,
-	declared: Record<string, unknown>,
+	snapshots: JsonObject,
+	declared: JsonObject,
 ) => {
 	const snapshotLines = yamlKeyLines(text, "snapshots");
 	for (const [key, snapshot] of Object.entries(snapshots)) {

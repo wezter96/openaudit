@@ -1,4 +1,4 @@
-import type { FindingInput } from "@openaudit/core";
+import type { FindingInput, JsonObject } from "@openaudit/core";
 
 import { isRecord, lineLocator, owaspLlmUrl, type SourceFile } from "../util";
 import { fallbackServers } from "./fallback";
@@ -197,7 +197,7 @@ const sandboxFinding = (
 		tags: ["owasp-llm06"],
 	});
 
-const parseToml = (text: string): Record<string, unknown> | undefined => {
+const parseToml = (text: string): JsonObject | undefined => {
 	try {
 		const doc: unknown = Bun.TOML.parse(text);
 		return isRecord(doc) ? doc : undefined;

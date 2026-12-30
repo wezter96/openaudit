@@ -7,6 +7,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -79,11 +81,11 @@ export const tflintConfig = (
 		"",
 	].join("\n");
 
-const SUPPLY_CHAIN: Record<string, Severity> = {
-	terraform_module_pinned_source: "medium",
-	terraform_module_version: "medium",
-	terraform_required_providers: "low",
-};
+const SUPPLY_CHAIN = new Map<string, Severity>([
+	["terraform_module_pinned_source", "medium"],
+	["terraform_module_version", "medium"],
+	["terraform_required_providers", "low"],
+]);
 
 const RELIABILITY = new Set([
 	"terraform_map_duplicate_keys",
@@ -130,7 +132,7 @@ const rulesetOf = (rule: RuleName) => {
 /** Source line lookup for evidence; `undefined` when the file was not read. */
 export type SourceLookup = (file: string) => string | undefined;
 
-type Json = Record<string, unknown>;
+type Json = JsonObject;
 
 interface ReportContext {
 	readonly root: RootDir;
@@ -143,7 +145,7 @@ interface Location {
 	readonly column?: number | undefined;
 }
 
-const record = (v: unknown): Json => (isRecord(v) ? v : {});
+const record = (v: JsonValue | undefined): Json => (isRecord(v) ? v : {});
 
 const locationOf = (root: RootDir, range: Json): Location => {
 	const file = relPath(root, str(range.filename));
@@ -163,7 +165,7 @@ const evidenceAt = (source: SourceLookup, { file, line }: Location) => {
 };
 
 const categoryOf = (name: RuleName, level: RuleLevel): Category => {
-	if (name in SUPPLY_CHAIN) return "supply-chain";
+	if (SUPPLY_CHAIN.has(name)) return "supply-chain";
 	if (level === "error" || RELIABILITY.has(name)) return "reliability";
 	return "best-practices";
 };
@@ -198,7 +200,7 @@ const issueFinding = (raw: unknown, ctx: ReportContext): FindingInput[] => {
 		{
 			ruleId: `${ID}/${kebab(name)}`,
 			title: `${name}: ${truncate(message, 120)}`,
-			severity: SUPPLY_CHAIN[name] ?? levelSeverity(name, level),
+			severity: SUPPLY_CHAIN.get(name) ?? levelSeverity(name, level),
 			category: categoryOf(name, level),
 			message: truncate(message, 300),
 			remediation: remediationOf(name, link),
@@ -287,6 +289,7 @@ const usesProvider = (texts: Texts, used: RegExp) =>
 const usedRulesets = (texts: Texts, pluginDir: DirPath) =>
 	Effect.gen(function* () {
 		const rulesets: TflintRuleset[] = [];
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		for (const [name, used] of Object.entries(TFLINT_RULESETS) as Array<
 			[TflintRuleset, RegExp]
 		>) {

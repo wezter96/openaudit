@@ -2,6 +2,7 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -60,7 +61,8 @@ const CARGO_WARNINGS: Record<
 
 type CargoWarning = (typeof CARGO_WARNINGS)[string];
 
-const recordOf = (value: unknown): Json => (isRecord(value) ? value : {});
+const recordOf = (value: JsonValue | undefined): Json =>
+	isRecord(value) ? value : {};
 
 const rustsecUrl = (id: AdvisoryId) =>
 	`https://rustsec.org/advisories/${id}.html`;
@@ -122,7 +124,7 @@ const cargoWarningFinding = (
 
 /** Warnings (unmaintained, unsound, yanked, ...) of one kind. */
 const cargoWarningFindings = (
-	[kind, list]: [string, unknown],
+	[kind, list]: [string, JsonValue | undefined],
 	file: FilePath,
 ): FindingInput[] => {
 	const meta = CARGO_WARNINGS[kind] ?? CARGO_WARNINGS.notice;
@@ -134,7 +136,7 @@ const cargoWarningFindings = (
 
 /** Parses `cargo-audit audit --json`. */
 export const parseCargoAuditReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	_root: RootPath,
 	file: FilePath = "Cargo.lock",
 ): FindingInput[] => {
@@ -369,7 +371,7 @@ const unsafeCount = (used: Json): number => {
 
 /** Parses `cargo geiger --output-format Json` output. */
 export const parseCargoGeigerReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	file: FilePath = "Cargo.toml",
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

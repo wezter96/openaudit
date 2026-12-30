@@ -28,7 +28,7 @@ import {
 	toJson,
 	Workspaces,
 } from "@openaudit/core";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Predicate } from "effect";
 import { z } from "zod";
 import { textResult } from "./helpers";
 import {
@@ -230,7 +230,9 @@ const changedFiles = async (
 		const files = await changedFilesSince(target, diffBase);
 		return { changes: { base: diffBase, files } };
 	} catch (error) {
-		return { refused: error instanceof Error ? error.message : String(error) };
+		return {
+			refused: Predicate.isError(error) ? error.message : String(error),
+		};
 	}
 };
 

@@ -9,6 +9,8 @@ import {
 	Exec,
 	type ExecResult,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -29,7 +31,7 @@ import { must } from "./must";
 
 const sampleText = (name: string) =>
 	readFileSync(fixture("infra", "external", name), "utf8");
-const sample = (name: string): unknown => JSON.parse(sampleText(name));
+const sample = (name: string): JsonValue => parseJsonValue(sampleText(name));
 
 const summary = (
 	findings: ReadonlyArray<{

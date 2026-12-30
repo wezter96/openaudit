@@ -4,6 +4,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -280,11 +282,13 @@ export const kubeconformLocator = (
 const DOWNLOAD_FAILED_RE = /^failed downloading schema/;
 const MISSING_SCHEMA_RE = /^could not find schema for/;
 
-const isSchemaDownloadError = (r: Record<string, unknown>): boolean =>
+const isSchemaDownloadError = (r: JsonObject): boolean =>
 	r.status === "statusError" && DOWNLOAD_FAILED_RE.test(str(r.msg) ?? "");
 
 /** Messages of resources whose schema could not be downloaded (offline, proxy, outage). */
-export const kubeconformDownloadFailures = (json: unknown): string[] =>
+export const kubeconformDownloadFailures = (
+	json: JsonValue | undefined,
+): string[] =>
 	isRecord(json)
 		? arr(json.resources)
 				.filter(isRecord)
@@ -300,7 +304,7 @@ interface KubeResource {
 	readonly version: string | undefined;
 	readonly status: string | undefined;
 	readonly msg: string;
-	readonly errors: Record<string, unknown>[];
+	readonly errors: JsonObject[];
 }
 
 /** Kinds without a schema are reported once per kind, not once per resource. */
@@ -312,10 +316,7 @@ interface MissingKind {
 
 type MissingKinds = Map<string, MissingKind>;
 
-const toResource = (
-	root: string,
-	r: Record<string, unknown>,
-): KubeResource => ({
+const toResource = (root: string, r: JsonObject): KubeResource => ({
 	file: relPath(root, str(r.filename)) ?? "",
 	kind: str(r.kind) || undefined,
 	name: str(r.name) || undefined,
@@ -361,7 +362,7 @@ const resourceFinding = (r: KubeResource, hit: Hit): FindingInput => {
 
 const violationFinding = (
 	r: KubeResource,
-	error: Record<string, unknown>,
+	error: JsonObject,
 	locate: ResourceLocator,
 ): FindingInput => {
 	const label = labelOf(r);
@@ -472,7 +473,7 @@ const missingSchemaFinding = ([key, entry]: [
 
 /** Parses `kubeconform -output json -summary` output. */
 export const parseKubeconformReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: string,
 	locate: ResourceLocator = () => undefined,
 ): FindingInput[] => {
@@ -526,13 +527,13 @@ const kubeconformArgs = (
 ];
 
 /** Resources kubeconform validated (valid or invalid), from its summary. */
-const validatedCount = (json: unknown): number => {
+const validatedCount = (json: JsonValue | undefined): number => {
 	const summary = isRecord(json) && isRecord(json.summary) ? json.summary : {};
 	return (num(summary.valid) ?? 0) + (num(summary.invalid) ?? 0);
 };
 
 /** Fails when no schema could be downloaded at all; logs partial failures. */
-const checkSchemaDownloads = (ctx: AuditContext, json: unknown) =>
+const checkSchemaDownloads = (ctx: AuditContext, json: JsonValue | undefined) =>
 	Effect.gen(function* () {
 		const failures = kubeconformDownloadFailures(json);
 		if (failures.length === 0) return;

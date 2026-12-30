@@ -85,6 +85,7 @@ const apply = (f: Filters) => {
 };
 
 const setUp = (form: HTMLFormElement) => {
+	// SAFETY: catalogue form controls are rendered with these exact element types in catalogue.astro.
 	const f: Filters = {
 		q: form.elements.namedItem("q") as HTMLInputElement,
 		target: form.elements.namedItem("target") as HTMLSelectElement,

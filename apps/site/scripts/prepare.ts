@@ -130,8 +130,9 @@ const everything = {
 		]),
 	),
 } as const;
+// SAFETY: prepare.ts passes a synthetic config marking every schema option key truthy to list trusted-only keys.
 const { ignored } = restrictUntrusted(
-	everything as unknown as Parameters<typeof restrictUntrusted>[0],
+	everything as Parameters<typeof restrictUntrusted>[0],
 );
 await writeJson("config.json", {
 	schema,
@@ -142,6 +143,7 @@ await writeJson("config.json", {
 
 /* ---------------------------- GitHub Action ------------------------------- */
 
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const action = parseYaml(await Bun.file(join(repo, "action.yml")).text()) as {
 	description: string;
 	inputs: Record<string, { description: string; default?: string }>;
@@ -163,8 +165,16 @@ await writeJson("action.json", {
 /* -------------------------------- scoring --------------------------------- */
 
 const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
-const fake = (severity: (typeof SEVERITIES)[number], n = 1) =>
-	Array.from({ length: n }, () => ({ severity }) as unknown as Finding);
+const fake = (severity: (typeof SEVERITIES)[number], n = 1): Finding[] =>
+	Array.from({ length: n }, (_, i) => ({
+		ruleId: "doc/sample",
+		title: "sample",
+		severity,
+		category: "security",
+		message: "sample",
+		auditor: "doc",
+		fingerprint: `sample-${severity}-${i}`,
+	}));
 const bands: { grade: string; min: number }[] = [];
 for (let s = 100; s >= 0; s--) {
 	const g = gradeFor(s);
@@ -219,30 +229,26 @@ const reportJson = join(reportDir, "openaudit-report.json");
 const summaryOf = async () => {
 	const file = Bun.file(reportJson);
 	if (!(await file.exists())) return { available: false as const };
-	const r = await file.json();
+	// SAFETY: openaudit-report.json is produced by openaudit's own JSON reporter (Report contract).
+	const r = (await file.json()) as Report;
 	return {
 		available: true as const,
-		version: r.tool.version as string,
-		finishedAt: r.finishedAt as string,
-		durationMs: r.durationMs as number,
-		kinds: r.target.kinds as string[],
-		score: r.summary.score as number,
-		grade: r.summary.grade as string,
-		counts: r.summary.counts as Record<string, number>,
-		auditors: r.summary.auditors as Record<string, number>,
-		categories: (
-			r.summary.categories as {
-				category: string;
-				score: number;
-				grade: string;
-				counts: Record<string, number>;
-			}[]
-		).map(({ category, score, grade, counts }) => ({
-			category,
-			score,
-			grade,
-			counts,
-		})),
+		version: r.tool.version,
+		finishedAt: r.finishedAt,
+		durationMs: r.durationMs,
+		kinds: [...r.target.kinds],
+		score: r.summary.score,
+		grade: r.summary.grade,
+		counts: r.summary.counts,
+		auditors: r.summary.auditors,
+		categories: r.summary.categories.map(
+			({ category, score, grade, counts }) => ({
+				category,
+				score,
+				grade,
+				counts,
+			}),
+		),
 	};
 };
 
@@ -269,6 +275,7 @@ if (!args.has("--data-only")) {
 		if ((await proc.exited) !== 0) throw new Error("self-audit failed");
 	}
 	// Served at /report/ as well as under its own name, byte for byte.
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	const report = (await Bun.file(reportJson).json()) as Report;
 	for (const file of toHostedHtml(report))
 		await Bun.write(join(reportDir, file.name), file.content);

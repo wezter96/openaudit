@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { cp, mkdtemp, readdir, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Finding, Report } from "@openaudit/core";
+import type { Finding, JsonObject, JsonValue, Report } from "@openaudit/core";
 
 import {
 	anyOf,
@@ -44,7 +44,7 @@ beforeAll(async () => {
 
 afterAll(() => rm(root, { recursive: true, force: true }));
 
-const audit = (policy?: Record<string, unknown>) =>
+const audit = (policy?: JsonObject) =>
 	runAuditor(
 		licenses,
 		root,
@@ -224,7 +224,7 @@ describe("code.licenses", () => {
 		const dir = await mkdtemp(join(tmpdir(), "openaudit-licenses-many-"));
 		try {
 			const count = MAX_LICENSE_DEPENDENCIES + 50;
-			const packages: Record<string, unknown> = { "": { name: "many" } };
+			const packages: Record<string, JsonValue> = { "": { name: "many" } };
 			for (let i = 0; i < count; i++)
 				packages[`node_modules/p${i}`] = {
 					version: "1.0.0",

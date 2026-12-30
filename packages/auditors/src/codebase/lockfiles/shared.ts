@@ -1,4 +1,9 @@
-import type { Severity } from "@openaudit/core";
+import {
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
+	type Severity,
+} from "@openaudit/core";
 
 import { isRecord, lineLocator, parseJsonc } from "../util";
 import type { FilePath, FileText, PackageName, TextLine } from "./types";
@@ -20,12 +25,12 @@ export const MAX_LOCKFILE_BYTES = 20 * 1024 * 1024;
 /** Text searches for a location per file; later findings get no line. */
 const MAX_LINE_SEARCHES = 50;
 
-export const dirOf = (path: FilePath) => {
+export const dirOf = (path: FilePath): string => {
 	const i = path.lastIndexOf("/");
 	return i === -1 ? "" : path.slice(0, i);
 };
 
-export const joinDir = (a: FilePath, b: FilePath) =>
+export const joinDir = (a: FilePath, b: FilePath): string =>
 	[a, b].filter((s) => s && s !== ".").join("/");
 
 export type Manager = "npm" | "bun" | "pnpm" | "yarn" | "yarn-berry";
@@ -71,10 +76,10 @@ export interface Problem {
 	readonly reason: string;
 }
 
-export const str = (v: unknown): string | undefined =>
+export const str = (v: JsonValue | undefined): string | undefined =>
 	typeof v === "string" ? v : undefined;
 
-const typeName = (v: unknown) =>
+const typeName = (v: JsonValue | undefined) =>
 	v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
 
 /**
@@ -82,7 +87,7 @@ const typeName = (v: unknown) =>
  * string becomes a marker that classifies as an unknown source, so it is
  * reported instead of being read as "no URL, so the registry".
  */
-export const sourceField = (v: unknown): string | undefined =>
+export const sourceField = (v: JsonValue | undefined): string | undefined =>
 	v === undefined || v === null
 		? undefined
 		: typeof v === "string"
@@ -92,13 +97,13 @@ export const sourceField = (v: unknown): string | undefined =>
 /** A lockfile entry that is not the shape the format defines. */
 export const malformedEntry = (
 	name: PackageName,
-	value: unknown,
+	value: JsonValue | undefined,
 	line: number | undefined,
 ): LockedPackage => ({ name, source: `(${typeName(value)} entry)`, line });
 
 /** A problem for a `lockfileVersion` outside `known`, or none. */
 export const versionProblem = (
-	version: unknown,
+	version: JsonValue | undefined,
 	known: ReadonlyArray<number>,
 ): Problem[] => {
 	const v = Number.parseInt(String(version ?? ""), 10);
@@ -119,31 +124,31 @@ export const versionProblem = (
 const SCALAR_TYPES = new Set(["string", "number", "boolean"]);
 
 /** A YAML or Yarn scalar as text (js-yaml's FAILSAFE schema keeps every scalar a string). */
-export const scalar = (v: unknown): string | undefined =>
+export const scalar = (v: JsonValue | undefined): string | undefined =>
 	SCALAR_TYPES.has(typeof v) ? String(v) : undefined;
 
-export const strings = (v: unknown): string[] =>
+export const strings = (v: JsonValue | undefined): string[] =>
 	Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
 /** Every package manager here ignores a leading byte-order mark. */
-export const stripBom = (text: FileText) =>
+export const stripBom = (text: FileText): string =>
 	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
-export const parseJson = (text: FileText): unknown => {
+export const parseJson = (text: FileText): JsonValue | undefined => {
 	const t = stripBom(text);
 	try {
-		return JSON.parse(t);
+		return parseJsonValue(t);
 	} catch {
 		return parseJsonc(t);
 	}
 };
 
 /** Strips quotes; double-quoted strings are JSON-decoded like Yarn does. */
-export const unquote = (s: TextLine) => {
+export const unquote = (s: TextLine): string => {
 	if (s.length < 2) return s;
 	if (s[0] === '"' && s.endsWith('"')) {
 		try {
-			const v: unknown = JSON.parse(s);
+			const v: JsonValue | undefined = JSON.parse(s);
 			if (typeof v === "string") return v;
 		} catch {
 			// Not valid JSON: fall back to the raw contents.
@@ -160,7 +165,7 @@ export const DEP_FIELDS = [
 ] as const;
 
 /** `dependencies` + `devDependencies` + `optionalDependencies` specs. */
-export const declaredSpecs = (pkg: Record<string, unknown>): Importer => {
+export const declaredSpecs = (pkg: JsonObject): Importer => {
 	const out: Importer = new Map();
 	for (const field of DEP_FIELDS) {
 		const deps = pkg[field];
@@ -319,8 +324,9 @@ export const uniqueProblems = (problems: ReadonlyArray<Problem>): Problem[] => {
  * as numbers or booleans, so callers compare them as strings. A stream of
  * several documents is an error, as it is for js-yaml's `load`.
  */
-export const parseYaml = (text: FileText): unknown => {
-	const doc: unknown = Bun.YAML.parse(text);
+export const parseYaml = (text: FileText): JsonValue | undefined => {
+	// SAFETY: YAML documents parse to JSON-compatible primitives, arrays, and plain objects.
+	const doc = Bun.YAML.parse(text) as JsonValue | undefined;
 	if (Array.isArray(doc) && /^---|\n---/.test(text))
 		throw new Error("Expected a single YAML document");
 	return doc;

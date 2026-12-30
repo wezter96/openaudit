@@ -10,4 +10,4 @@ export type Policy = Guide;
 
 export const policies = loadPages("apps/site/src/policies");
 
-export const policyPath = (slug: string) => `/${slug}/`;
+export const policyPath = (slug: string): string => `/${slug}/`;

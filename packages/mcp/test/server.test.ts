@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Playbook } from "@openaudit/agent";
+import type { JsonObject } from "@openaudit/core";
 import {
 	type Auditor,
 	defineAuditor,
@@ -57,13 +58,16 @@ const playbook: Playbook = {
 let dir: string;
 let client: Client;
 
-const call = async (name: string, args: Record<string, unknown>) => {
+interface ToolCallReply {
+	readonly isError?: boolean;
+	readonly content: ReadonlyArray<{ type: string; text: string }>;
+	readonly structuredContent: JsonObject;
+}
+
+const call = async (name: string, args: JsonObject): Promise<ToolCallReply> => {
 	const res = await client.callTool({ name, arguments: args });
-	return res as {
-		isError?: boolean;
-		content: Array<{ type: string; text: string }>;
-		structuredContent: Record<string, unknown>;
-	};
+	// SAFETY: MCP server tool responses match ToolCallReply.
+	return res as ToolCallReply;
 };
 
 beforeAll(async () => {
@@ -120,6 +124,7 @@ describe("mcp server", () => {
 		const first = prompt.messages[0]?.content;
 		expect(first?.type === "text" && first.text).toContain("run_audit");
 		const res = await client.readResource({ uri: "openaudit://auditors" });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const body = res.contents[0] as { text: string };
 		expect(JSON.parse(body.text).auditors[0].id).toBe("test.fixture");
 	});
@@ -136,20 +141,30 @@ describe("mcp server", () => {
 
 	test("run_audit returns summary, full report and progress", async () => {
 		const progress: number[] = [];
-		const res = (await client.callTool(
+		const rawRes = await client.callTool(
 			{ name: "run_audit", arguments: { target: dir, failOn: "medium" } },
 			undefined,
 			{ onprogress: (p) => progress.push(p.progress) },
-		)) as unknown as {
-			content: Array<{ text: string }>;
-			structuredContent: {
-				reportId: string;
-				reportPath: string;
-				gatePassed: boolean;
-				report: unknown;
-			};
-		};
-		const sc = res.structuredContent;
+		);
+		// SAFETY: run_audit returns structuredContent with reportId, reportPath, gatePassed, report.
+		const sc = rawRes.structuredContent as
+			| {
+					reportId: string;
+					reportPath: string;
+					gatePassed: boolean;
+					report: JsonObject;
+			  }
+			| undefined;
+		expect(sc).toBeDefined();
+		if (!sc) return;
+		const content = Array.isArray(rawRes.content) ? rawRes.content : [];
+		const firstText =
+			content[0] &&
+			typeof content[0] === "object" &&
+			"text" in content[0] &&
+			typeof content[0].text === "string"
+				? content[0].text
+				: "";
 		expect(sc.gatePassed).toBe(false);
 		expect(sc.reportPath).toContain(join(".openaudit", "reports"));
 		expect(await Bun.file(sc.reportPath).exists()).toBe(true);
@@ -157,9 +172,10 @@ describe("mcp server", () => {
 			"Success",
 		);
 		expect(S.report.safeParse(sc.report).success).toBe(true);
-		expect(res.content[0]?.text).toContain("TODO left in code");
+		expect(firstText).toContain("TODO left in code");
 		expect(progress.length).toBeGreaterThan(0);
 		baseId = sc.reportId;
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const report = sc.report as {
 			results: Array<{ findings: Array<{ fingerprint: string }> }>;
 		};
@@ -168,6 +184,7 @@ describe("mcp server", () => {
 
 	test("get_finding includes source context", async () => {
 		const res = await call("get_finding", { reportId: baseId, fingerprint });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const source = res.structuredContent.source as { text: string };
 		expect(source.text).toContain(">");
 		expect(source.text).toContain("// TODO remove");
@@ -185,12 +202,14 @@ describe("mcp server", () => {
 		});
 		expect(JSON.parse(sarif.content[0]?.text ?? "").version).toBe("2.1.0");
 		const html = await call("get_report", { reportId: baseId, format: "html" });
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		expect(await Bun.file(html.structuredContent.path as string).exists()).toBe(
 			true,
 		);
 	});
 
 	test("submit_findings merges agent findings and rescored", async () => {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const before = (
 			await call("get_report", { reportId: baseId, format: "json" })
 		).structuredContent.content as string;
@@ -210,15 +229,20 @@ describe("mcp server", () => {
 		});
 		expect(res.isError).toBeFalsy();
 		expect(res.structuredContent.accepted).toBe(1);
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const summary = res.structuredContent.summary as {
 			counts: { high: number };
 			score: number;
 		};
 		expect(summary.counts.high).toBe(1);
 		expect(summary.score).toBeLessThan(JSON.parse(before).summary.score);
+		const afterRaw = await call("get_report", {
+			reportId: baseId,
+			format: "json",
+		});
+		const afterContent = afterRaw.structuredContent.content;
 		const after = JSON.parse(
-			(await call("get_report", { reportId: baseId, format: "json" }))
-				.structuredContent.content as string,
+			typeof afterContent === "string" ? afterContent : "",
 		);
 		const agentResult = after.results.find(
 			(r: { auditor: string }) => r.auditor === "agent.authz",
@@ -240,10 +264,11 @@ describe("mcp server", () => {
 				},
 			],
 		});
-		expect(
-			(again.structuredContent.summary as { counts: { high: number } }).counts
-				.high,
-		).toBe(1);
+		// SAFETY: submit_findings returns summary.counts.high as a number.
+		const highCount = (
+			again.structuredContent.summary as { counts: { high: number } }
+		).counts.high;
+		expect(highCount).toBe(1);
 	});
 
 	test("submit_findings validates input", async () => {
@@ -258,16 +283,22 @@ describe("mcp server", () => {
 	test("compare_reports shows fixed findings", async () => {
 		await writeFile(join(dir, "app.ts"), "export const a = 1;\n");
 		const head = await call("run_audit", { target: dir });
+		const headId =
+			typeof head.structuredContent.reportId === "string"
+				? head.structuredContent.reportId
+				: "";
 		const res = await call("compare_reports", {
 			baseReportId: baseId,
-			headReportId: head.structuredContent.reportId as string,
+			headReportId: headId,
 		});
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const fixed = res.structuredContent.fixed as Array<{ ruleId: string }>;
 		expect(fixed.map((f) => f.ruleId).sort()).toEqual([
 			"agent.authz/idor-orders",
 			"test.fixture/todo",
 		]);
 		expect(res.structuredContent.new).toEqual([]);
+		// SAFETY: enclosing guard ensures this value is a defined number.
 		expect(res.structuredContent.scoreDelta as number).toBeGreaterThan(0);
 	});
 

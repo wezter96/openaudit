@@ -10,6 +10,7 @@ const pane = session?.querySelector<HTMLElement>(".screen");
 const log = session?.querySelector<HTMLElement>(".log");
 
 if (session && pane && log && !still) {
+	// SAFETY: DOM element matches the rendered markup contract.
 	const lines = [...log.children] as HTMLElement[];
 	let shown = 0;
 	let timer = 0;

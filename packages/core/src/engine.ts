@@ -1,4 +1,4 @@
-import { Duration, Effect } from "effect";
+import { Duration, Effect, Predicate } from "effect";
 
 import type { AuditContext, AuditOptions, Auditor } from "./auditor";
 import { correlate, isPrimary } from "./correlate";
@@ -243,7 +243,7 @@ const runOne = (
 			Effect.succeed<AuditorResult>({
 				...base,
 				status: "error",
-				message: `Unexpected error: ${defect instanceof Error ? defect.message : String(defect)}`,
+				message: `Unexpected error: ${Predicate.isError(defect) ? defect.message : String(defect)}`,
 				durationMs: elapsed(),
 				findings: [],
 			}),
@@ -286,7 +286,7 @@ const ignoredFilterOf = (
 	Effect.gen(function* () {
 		if (!workspace) return undefined;
 		const ignoredPaths = yield* workspace.ignored.pipe(
-			Effect.catch(() => Effect.succeed([] as ReadonlyArray<string>)),
+			Effect.catch(() => Effect.succeed<ReadonlyArray<string>>([])),
 		);
 		if (!ignoredPaths.length) return undefined;
 		return {

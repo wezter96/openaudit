@@ -1,7 +1,7 @@
 import type { Dirent } from "node:fs";
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Predicate } from "effect";
 
 import { AuditorError } from "./errors";
 import { GIT_HARDENING_ENV } from "./git";
@@ -129,7 +129,7 @@ const lsFiles = async (
 	args: ReadonlyArray<string>,
 ): Promise<string[] | undefined> => {
 	try {
-		const env: Record<string, string | undefined> = {
+		const env: NodeJS.ProcessEnv = {
 			...process.env,
 			...GIT_HARDENING_ENV,
 		};
@@ -474,7 +474,7 @@ const httpRequest = (
 		},
 		catch: (cause) =>
 			new AuditorError({
-				message: `Request to ${url} failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+				message: `Request to ${url} failed: ${Predicate.isError(cause) ? cause.message : String(cause)}`,
 				cause,
 			}),
 	});

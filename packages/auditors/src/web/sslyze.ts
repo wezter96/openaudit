@@ -5,6 +5,8 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireUrl,
 	type Severity,
 	skip,
@@ -358,23 +360,23 @@ export interface SslyzeScan {
 	readonly connectivityError?: string;
 }
 
-const lastLine = (trace: unknown) =>
+const lastLine = (trace: JsonValue | undefined): string =>
 	(str(trace) ?? "").trim().split("\n").at(-1) ?? "";
 
-const nameOf = (v: unknown) =>
+const nameOf = (v: JsonValue | undefined): string =>
 	isRecord(v) ? (str(v.rfc4514_string) ?? "?") : "?";
 
-const dateOf = (v: unknown) => {
+const dateOf = (v: JsonValue | undefined): number | undefined => {
 	const t = Date.parse(str(v) ?? "");
 	return Number.isNaN(t) ? undefined : t;
 };
 
-const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+const day = (t: number): string => new Date(t).toISOString().slice(0, 10);
 
-const recordOr = (v: unknown): Record<string, unknown> =>
+const recordOr = (v: JsonValue | undefined): JsonObject =>
 	isRecord(v) ? v : {};
 
-type ScanRecord = Record<string, unknown>;
+type ScanRecord = JsonObject;
 
 interface Hit {
 	readonly evidence: Set<string>;
@@ -426,7 +428,7 @@ const VERSION_RULES: ReadonlyArray<readonly [string, RuleId]> = [
 	["TLS 1.1", "tls-1-1-enabled"],
 ];
 
-const suiteName = (accepted: unknown): string[] => {
+const suiteName = (accepted: JsonValue | undefined): string[] => {
 	const name =
 		isRecord(accepted) && isRecord(accepted.cipher_suite)
 			? str(accepted.cipher_suite.name)

@@ -30,14 +30,17 @@ export const dedupe = (
 const isOutside = (rel: string) => rel.startsWith("../") || rel.startsWith("/");
 
 /** Path inside the workspace, or undefined for files outside it. */
-export const inRoot = (root: string, file: string | undefined) => {
+export const inRoot = (
+	root: string,
+	file: string | undefined,
+): string | undefined => {
 	const rel = relPath(root, file);
 	if (!rel) return undefined;
 	return isOutside(rel) ? undefined : rel;
 };
 
 /** Info and low findings, which some rules lift to medium. */
-export const isMinor = (severity: Severity) =>
+export const isMinor = (severity: Severity): boolean =>
 	severity === "info" || severity === "low";
 
 /** Runs a tool; fails with its output unless the exit code is in `okCodes`. */

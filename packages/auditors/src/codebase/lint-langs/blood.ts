@@ -2,6 +2,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -13,11 +15,9 @@ import { arr, num, str } from "../../tool";
 import { baseName, extOf, isRecord, kebab, truncate } from "../util";
 import { dedupe, type FilePath, inRoot, run, withTempDir } from "./shared";
 
-const parseJsonObject = (
-	stdout: string,
-): Record<string, unknown> | undefined => {
+const parseJsonObject = (stdout: string): JsonObject | undefined => {
 	try {
-		const value: unknown = JSON.parse(stdout);
+		const value: JsonValue | undefined = JSON.parse(stdout);
 		return isRecord(value) ? value : undefined;
 	} catch {
 		return undefined;
@@ -39,13 +39,13 @@ const isBloodSource = (path: string): boolean => {
 const hasBloodManifest = (files: ReadonlyArray<string>): boolean =>
 	files.some((f) => baseName(f) === "package.blood");
 
-const BANDAGE_SEVERITY: Record<string, Severity> = {
-	error: "high",
-	warn: "medium",
-	warning: "medium",
-	advice: "low",
-	info: "info",
-};
+const BANDAGE_SEVERITY = new Map<string, Severity>([
+	["error", "high"],
+	["warn", "medium"],
+	["warning", "medium"],
+	["advice", "low"],
+	["info", "info"],
+]);
 
 const BANDAGE_SECURITY_RULES = new Set([
 	"ffi-null-check",
@@ -101,7 +101,7 @@ const bandageCategory = (rule: string): Category => {
 	return "maintainability";
 };
 
-const positiveInt = (value: unknown): number | undefined => {
+const positiveInt = (value: JsonValue | undefined): number | undefined => {
 	const n = num(value);
 	return n !== undefined && n > 0 ? Math.floor(n) : undefined;
 };
@@ -133,7 +133,7 @@ export const parseBandageJson = (
 		findings.push({
 			ruleId: `${BANDAGE_ID}/${kebab(rule)}`,
 			title: truncate(message.replace(/\.$/, ""), 100),
-			severity: BANDAGE_SEVERITY[sevKey] ?? "medium",
+			severity: BANDAGE_SEVERITY.get(sevKey) ?? "medium",
 			category: bandageCategory(kebab(rule)),
 			message: `${message} (bandage: ${rule})`,
 			location: {
@@ -201,13 +201,13 @@ export const bandage = defineAuditor({
 /*                               Blood Scanner                                */
 /* -------------------------------------------------------------------------- */
 
-const SCANNER_SEVERITY: Record<string, Severity> = {
-	critical: "critical",
-	high: "high",
-	medium: "medium",
-	low: "low",
-	info: "info",
-};
+const SCANNER_SEVERITY = new Map<string, Severity>([
+	["critical", "critical"],
+	["high", "high"],
+	["medium", "medium"],
+	["low", "low"],
+	["info", "info"],
+]);
 
 /**
  * Parses `blood-scanner scan <dir> --format json` (`blood-scan-result.v2`) output.
@@ -235,7 +235,7 @@ export const parseBloodScannerJson = (
 		findings.push({
 			ruleId: `${BLOOD_SCANNER_ID}/${kebab(ruleId)}`,
 			title: truncate(message.replace(/\.$/, ""), 100),
-			severity: SCANNER_SEVERITY[sevKey] ?? "medium",
+			severity: SCANNER_SEVERITY.get(sevKey) ?? "medium",
 			category:
 				sevKey === "critical" || sevKey === "high"
 					? "security"

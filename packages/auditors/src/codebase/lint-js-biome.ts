@@ -2,6 +2,8 @@ import {
 	type Auditor,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -19,8 +21,6 @@ import {
 import { isRecord, kebab, scrubLine, truncate } from "./util";
 
 /** The `code.biome` auditor: `biome lint` with the project's biome.json. */
-
-type JsonObject = Record<string, unknown>;
 
 const BIOME_CONFIG_FILES = ["biome.json", "biome.jsonc"];
 const BIOME_RELIABILITY_GROUPS = new Set([
@@ -128,7 +128,7 @@ const biomeFinding = (
 };
 
 export const parseBiomeReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: AbsolutePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

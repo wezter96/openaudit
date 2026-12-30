@@ -2,6 +2,8 @@ import {
 	type Confidence,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -55,7 +57,7 @@ const ruleSlug = (type: string): string => {
 };
 
 const toSobelowFinding = (
-	item: Record<string, unknown>,
+	item: JsonObject,
 	bucket: (typeof SOBELOW_BUCKETS)[number],
 	root: string,
 ): FindingInput => {
@@ -86,7 +88,7 @@ const toSobelowFinding = (
 
 /** Parses `mix sobelow --format json` output. */
 export const parseSobelowReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: string,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

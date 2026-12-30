@@ -2,6 +2,8 @@ import { dirname } from "node:path";
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	skip,
@@ -21,7 +23,7 @@ const ID = "code.composer-audit";
 
 const toComposerFinding = (
 	pkgName: string,
-	adv: Record<string, unknown>,
+	adv: JsonObject,
 	file: FilePath,
 ): FindingInput => {
 	const id = str(adv.cve) ?? str(adv.advisoryId) ?? "composer-advisory";
@@ -45,7 +47,7 @@ const toComposerFinding = (
 
 /** Parses `composer audit --format=json` output. */
 export const parseComposerAuditReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	file: FilePath = "composer.lock",
 ): FindingInput[] => {
 	if (!isRecord(json) || !isRecord(json.advisories)) return [];

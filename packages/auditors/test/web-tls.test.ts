@@ -172,6 +172,7 @@ describe("web.tls", () => {
 		test("detects a self-signed, soon-expiring certificate", async () => {
 			if (!server) return; // openssl unavailable
 			const info = await Effect.runPromise(
+				// SAFETY: Bun.serve started on port 0 assigns a numeric port.
 				inspectTls("127.0.0.1", server.port as number),
 			);
 			expect(info.selfSigned).toBe(true);
@@ -185,6 +186,7 @@ describe("web.tls", () => {
 
 			// connectHost pins the dialled address while SNI/name checks use the hostname.
 			const pinned = await Effect.runPromise(
+				// SAFETY: Bun.serve started on port 0 assigns a numeric port.
 				inspectTls("example.test", server.port as number, {
 					connectHost: "127.0.0.1",
 				}),
@@ -234,6 +236,7 @@ describe("web.tls", () => {
 				key: readFileSync(join(dir ?? "", `${certName}.key`)),
 				...options,
 			});
+			// SAFETY: TCP server.address() returns an AddressInfo object once listening.
 			ports[name] = (server.address() as AddressInfo).port;
 		};
 
@@ -328,6 +331,7 @@ describe("web.tls", () => {
 			const closed = nodeTls.createServer({});
 			const port = await new Promise<number>((resolve) =>
 				closed.listen(0, "127.0.0.1", () =>
+					// SAFETY: TCP server.address() returns an AddressInfo object once listening.
 					resolve((closed.address() as AddressInfo).port),
 				),
 			);

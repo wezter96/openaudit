@@ -3,6 +3,8 @@ import { join } from "node:path";
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	skip,
@@ -19,10 +21,7 @@ import { dedupe, type FilePath, inRoot, run, withTempDir } from "./shared";
 
 const ID = "code.sqlfluff";
 
-const toSqlfluffFinding = (
-	v: Record<string, unknown>,
-	file: FilePath,
-): FindingInput => {
+const toSqlfluffFinding = (v: JsonObject, file: FilePath): FindingInput => {
 	const code = str(v.code) ?? "sql";
 	const desc = (str(v.description) ?? code).replace(/\s+/g, " ").trim();
 	const isParseError = code === "PRS";
@@ -47,7 +46,7 @@ const toSqlfluffFinding = (
 
 /** Parses `sqlfluff lint --format json` output. */
 export const parseSqlfluffReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];
@@ -63,7 +62,11 @@ export const parseSqlfluffReport = (
 };
 
 /** `sqlfluff lint` that reads only our config, never the target's, and never templates. */
-export const sqlfluffCommand = (bin: string, cfg: string, root: string) => [
+export const sqlfluffCommand = (
+	bin: string,
+	cfg: string,
+	root: string,
+): string[] => [
 	bin,
 	"lint",
 	"--format",

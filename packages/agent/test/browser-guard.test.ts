@@ -4,21 +4,46 @@ import { join } from "node:path";
 
 import {
 	browserGuardFiles,
+	type GuardContext,
 	installOriginGuard,
 	ORIGIN_ENV,
 } from "../src/browser-guard";
 
+interface TestBrowser {
+	newContext(options?: {
+		readonly permissions?: ReadonlyArray<string>;
+	}): Promise<
+		GuardContext & {
+			newPage(): Promise<{
+				goto(url: string, opts?: { waitUntil?: string }): Promise<unknown>;
+				textContent(selector: string): Promise<string | null>;
+				waitForLoadState(state?: string): Promise<void>;
+				waitForTimeout(ms: number): Promise<void>;
+				url(): string;
+			}>;
+			close(): Promise<void>;
+		}
+	>;
+	close(): Promise<void>;
+}
+
+interface TestPlaywright {
+	readonly chromium: {
+		launch(options?: { readonly channel?: string }): Promise<TestBrowser>;
+	};
+}
+
 // playwright-core is an optional dependency of @openaudit/auditors.
-const loadChromium = async () => {
+const loadChromium = async (): Promise<TestBrowser | undefined> => {
 	try {
 		const require = createRequire(
 			join(import.meta.dir, "../../auditors/package.json"),
 		);
-		// Typed loosely: playwright-core is not a dependency of this package.
-		// biome-ignore lint/suspicious/noExplicitAny: optional cross-package import
-		const pw: any = await import(require.resolve("playwright-core"));
-		// biome-ignore lint/suspicious/noExplicitAny: see above
-		const browser: any = await pw.chromium
+		// SAFETY: playwright-core exports `{ chromium: { launch } }` when installed.
+		const pw = (await import(
+			require.resolve("playwright-core")
+		)) as TestPlaywright;
+		const browser = await pw.chromium
 			.launch()
 			.catch(() => pw.chromium.launch({ channel: "chrome" }));
 		return browser;
@@ -93,6 +118,7 @@ describe("browser origin guard", async () => {
 	test.skipIf(!browser)(
 		"blocks other origins, including via redirects and subresources",
 		async () => {
+			if (!browser) return;
 			const context = await browser.newContext({
 				permissions: ["local-network-access"],
 			});
@@ -130,7 +156,9 @@ describe("browser origin guard", async () => {
 	test.skipIf(!browser)(
 		"the generated init-page installs the same guard",
 		async () => {
+			if (!browser) return;
 			process.env[ORIGIN_ENV] = origin;
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			const mod = (await import(browserGuardFiles().initPage)) as {
 				default: (arg: { page: unknown }) => Promise<void>;
 			};

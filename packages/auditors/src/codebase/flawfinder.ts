@@ -1,6 +1,8 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -20,22 +22,22 @@ const ID = "code.flawfinder";
 const C_EXTS = new Set(["c", "cpp", "cc", "cxx", "h", "hpp", "hh", "hxx"]);
 const CWE_RE = /CWE-(\d+)/i;
 
-const FLAWFINDER_SEVERITY: Record<string, Severity> = {
-	error: "high",
-	warning: "medium",
-	note: "low",
-};
+const FLAWFINDER_SEVERITY = new Map<string, Severity>([
+	["error", "high"],
+	["warning", "medium"],
+	["note", "low"],
+]);
 
 const propObj = (
-	obj: Record<string, unknown> | undefined,
+	obj: JsonObject | undefined,
 	key: string,
-): Record<string, unknown> | undefined => {
+): JsonObject | undefined => {
 	const val = obj?.[key];
 	return isRecord(val) ? val : undefined;
 };
 
 const sarifLocation = (
-	item: Record<string, unknown>,
+	item: JsonObject,
 	root: string,
 ):
 	| { file: string; line?: number | undefined; column?: number | undefined }
@@ -57,7 +59,7 @@ const sarifLocation = (
 };
 
 const toFlawfinderFinding = (
-	item: Record<string, unknown>,
+	item: JsonObject,
 	root: string,
 ): FindingInput | undefined => {
 	const loc = sarifLocation(item, root);
@@ -72,7 +74,7 @@ const toFlawfinderFinding = (
 	return {
 		ruleId: `${ID}/${kebab(rule)}`,
 		title: truncate(message.replace(/\.$/, ""), 100),
-		severity: FLAWFINDER_SEVERITY[level] ?? "medium",
+		severity: FLAWFINDER_SEVERITY.get(level) ?? "medium",
 		category: "security",
 		message: `${message} (flawfinder: ${rule})`,
 		location: loc,
@@ -89,7 +91,7 @@ const toFlawfinderFinding = (
 
 /** Parses SARIF 2.1.0 output from `flawfinder --sarif`. */
 export const parseFlawfinderSarif = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: string,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

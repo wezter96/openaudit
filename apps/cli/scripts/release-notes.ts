@@ -29,13 +29,13 @@ const SECTIONS = [
 ] as const;
 type Section = (typeof SECTIONS)[number];
 
-const TYPE_SECTION: Readonly<Record<string, Section>> = {
-	feat: "Added",
-	fix: "Fixed",
-	perf: "Changed",
-	revert: "Changed",
-	docs: "Documentation",
-};
+const TYPE_SECTION = new Map<string, Section>([
+	["feat", "Added"],
+	["fix", "Fixed"],
+	["perf", "Changed"],
+	["revert", "Changed"],
+	["docs", "Documentation"],
+]);
 // A refactor changes no behaviour by definition. The Code Health pass alone
 // would have put about 35 of them in v0.3.0's notes.
 const HIDDEN_TYPES = new Set([
@@ -100,7 +100,7 @@ const hidden = ({ type, scope }: Parsed): boolean =>
 /** A security fix is its own section; anything not conventional is Changed. */
 const sectionOf = ({ type, scope }: Parsed): Section => {
 	if (scope === "security") return "Security";
-	return (type === undefined ? undefined : TYPE_SECTION[type]) ?? "Changed";
+	return (type === undefined ? undefined : TYPE_SECTION.get(type)) ?? "Changed";
 };
 
 /** The section and bullet for one commit, or undefined when users never see it. */

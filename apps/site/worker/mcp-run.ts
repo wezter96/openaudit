@@ -1,5 +1,11 @@
 /** What each MCP tool does, reading the site's own static build (env.ASSETS). */
 
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | ReadonlyArray<JsonValue> | JsonObject;
+interface JsonObject {
+	readonly [key: string]: JsonValue | undefined;
+}
+
 export interface Assets {
 	readonly fetch: (request: Request) => Promise<Response>;
 }
@@ -61,6 +67,7 @@ const asset = <T>(assets: Assets, path: string): Promise<T> => {
 		file.catch(() => files?.delete(path));
 		files.set(path, file);
 	}
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	return file as Promise<T>;
 };
 
@@ -68,13 +75,10 @@ const asset = <T>(assets: Assets, path: string): Promise<T> => {
 
 export interface ToolResult {
 	readonly content: ReadonlyArray<{ type: "text"; text: string }>;
-	readonly structuredContent?: Record<string, unknown>;
+	readonly structuredContent?: JsonObject;
 	readonly isError?: boolean;
 }
-const ok = (
-	text: string,
-	structured?: Record<string, unknown>,
-): ToolResult => ({
+const ok = (text: string, structured?: JsonObject): ToolResult => ({
 	content: [{ type: "text", text }],
 	...(structured ? { structuredContent: structured } : {}),
 });
@@ -115,11 +119,21 @@ interface AuditorFilter {
 	readonly words: ReadonlyArray<string>;
 }
 
+const strArg = (args: Args, key: string): string | undefined => {
+	const v = args[key];
+	return typeof v === "string" ? v : undefined;
+};
+
+const numArg = (args: Args, key: string): number | undefined => {
+	const v = args[key];
+	return typeof v === "number" ? v : undefined;
+};
+
 const filterOf = (args: Args): AuditorFilter => ({
-	category: args.category as string | undefined,
-	target: args.target as string | undefined,
-	engine: args.engine as string | undefined,
-	words: ((args.query as string | undefined) ?? "")
+	category: strArg(args, "category"),
+	target: strArg(args, "target"),
+	engine: strArg(args, "engine"),
+	words: (strArg(args, "query") ?? "")
 		.toLowerCase()
 		.split(/\s+/)
 		.filter(Boolean)
@@ -269,7 +283,7 @@ const docsText = (
 
 /* ------------------------------------------------------------------ tools */
 
-export type Args = Record<string, unknown>;
+export type Args = JsonObject;
 export const RUN: Record<
 	string,
 	(args: Args, assets: Assets) => Promise<ToolResult>
@@ -280,7 +294,7 @@ export const RUN: Record<
 		const problem = filterProblem(auditors, filter);
 		if (problem) return fail(problem);
 		const hits = auditors.filter((a) => matches(a, filter));
-		const shown = hits.slice(0, (args.limit as number | undefined) ?? 50);
+		const shown = hits.slice(0, numArg(args, "limit") ?? 50);
 		return ok(listText(hits, shown), {
 			total: hits.length,
 			auditors: shown.map(summary),
@@ -292,7 +306,7 @@ export const RUN: Record<
 			assets,
 			"/data/catalogue.json",
 		);
-		const id = args.id as string;
+		const id = strArg(args, "id") ?? "";
 		const a = auditors.find((x) => x.id === id);
 		if (!a)
 			return fail(`No auditor with id "${id}". Use list_auditors to find one.`);
@@ -308,14 +322,14 @@ export const RUN: Record<
 
 	async search_docs(args, assets) {
 		const { sections } = await asset<Docs>(assets, "/data/docs.json");
-		const terms = termsOf(args.query as string);
+		const terms = termsOf(strArg(args, "query") ?? "");
 		if (!terms.length)
 			return fail("The query needs a word of two or more letters.");
 		const results = sections
 			.map((s) => scoreSection(s, terms))
 			.filter((r) => r.matched > 0)
 			.sort((a, b) => b.score - a.score)
-			.slice(0, (args.limit as number | undefined) ?? 5)
+			.slice(0, numArg(args, "limit") ?? 5)
 			.map(({ s }) => ({
 				page: s.page,
 				heading: s.heading,
@@ -326,10 +340,7 @@ export const RUN: Record<
 	},
 
 	async get_config_schema(_args, assets) {
-		const schema = await asset<Record<string, unknown>>(
-			assets,
-			"/schema/config.json",
-		);
+		const schema = await asset<JsonObject>(assets, "/schema/config.json");
 		return ok(
 			`The JSON Schema of openaudit.config.json (https://openaudit.se/schema/config.json):\n\n\`\`\`json\n${JSON.stringify(schema, null, 2)}\n\`\`\``,
 			{ url: "https://openaudit.se/schema/config.json", schema },
@@ -338,7 +349,7 @@ export const RUN: Record<
 
 	async get_install_instructions(args, assets) {
 		const { install } = await asset<Docs>(assets, "/data/docs.json");
-		const method = args.method as string | undefined;
+		const method = strArg(args, "method");
 		const problem = oneOf("method", method, Object.keys(install));
 		if (problem) return fail(problem);
 		const picked = method

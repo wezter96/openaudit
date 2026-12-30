@@ -23,8 +23,11 @@ export const reportId = z
 	.regex(/^[a-z0-9-]{1,64}$/, "reportId must match ^[a-z0-9-]+$")
 	.describe("Id returned by run_audit");
 
+// SAFETY: SEVERITIES, CATEGORIES, and TARGET_KINDS are non-empty literal arrays from @openaudit/core.
 export const severity = z.enum(SEVERITIES as [string, ...string[]]);
+// SAFETY: CATEGORIES is a non-empty literal array from @openaudit/core.
 export const category = z.enum(CATEGORIES as [string, ...string[]]);
+// SAFETY: TARGET_KINDS is a non-empty literal array from @openaudit/core.
 export const targetKind = z.enum(TARGET_KINDS as [string, ...string[]]);
 
 export const location = z.object({

@@ -1,3 +1,4 @@
+import type { JsonObject, JsonValue } from "@openaudit/core";
 import { baseName, isRecord, type SourceFile } from "../util";
 import {
 	declaredSpecs,
@@ -17,14 +18,14 @@ const NODE_MODULES = "node_modules/";
 /** One `packages` entry of a v2/v3 lockfile, keyed by its install path. */
 interface PackagesEntry {
 	readonly key: string;
-	readonly value: unknown;
+	readonly value: JsonValue | undefined;
 	readonly line: number | undefined;
 }
 
 /** A `packages` entry outside node_modules: the root, a workspace or a `file:` directory dependency. */
 const localPackage = (
 	{ key, line }: PackagesEntry,
-	value: Record<string, unknown>,
+	value: JsonObject,
 ): LockedPackage[] =>
 	key
 		? [{ name: str(value.name) ?? baseName(key), source: `file:${key}`, line }]
@@ -32,7 +33,7 @@ const localPackage = (
 
 const installedPackage = (
 	name: string,
-	value: Record<string, unknown>,
+	value: JsonObject,
 	line: number | undefined,
 ): LockedPackage => {
 	if (value.link) {
@@ -57,7 +58,7 @@ const installedPackage = (
 /** npm 7+ `packages`, keyed by install path. */
 const readPackages = (
 	text: string,
-	entries: Record<string, unknown>,
+	entries: JsonObject,
 	out: { packages: LockedPackage[]; importers: Map<string, Importer> },
 ) => {
 	const lines = jsonKeyLines(text, "packages");
@@ -81,7 +82,7 @@ const readPackages = (
 
 const dependencyPackage = (
 	name: string,
-	value: Record<string, unknown>,
+	value: JsonObject,
 	line: number | undefined,
 ): LockedPackage => {
 	const version = str(value.version);
@@ -100,12 +101,12 @@ const dependencyPackage = (
 /** npm 6 `dependencies`, nested by install path. */
 const readDependencies = (
 	text: string,
-	dependencies: Record<string, unknown>,
+	dependencies: JsonObject,
 	packages: LockedPackage[],
 ) => {
 	const lines = jsonKeyLines(text, "dependencies");
 	// npm 6 nests without a depth limit; an explicit stack has none either.
-	const stack: Array<Record<string, unknown>> = [dependencies];
+	const stack: Array<JsonObject> = [dependencies];
 	for (let deps = stack.pop(); deps; deps = stack.pop())
 		for (const [name, value] of Object.entries(deps)) {
 			if (!isRecord(value)) {

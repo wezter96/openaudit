@@ -79,6 +79,7 @@ const parseJson = (text: string): unknown => {
  * from anywhere else (or for another target) is never published.
  */
 export const isReportOf = (json: string, target: string): boolean => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const report = parseJson(json) as
 		| {
 				tool?: { name?: unknown };

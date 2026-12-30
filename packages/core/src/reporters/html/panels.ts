@@ -38,9 +38,9 @@ import {
 import { dial, miniDial, runtimeStrip, spectrum } from "./viz";
 
 /** Escaped single-line text from the report. */
-export const t = (value: unknown): string => e(sanitizeText(value));
+export const t = (value: string): string => e(sanitizeText(value));
 /** Escaped text that keeps its line breaks (shown with `white-space`). */
-const tm = (value: unknown): string =>
+const tm = (value: string): string =>
 	e(sanitizeText(value, { multiline: true }));
 
 export { CATEGORY_LABEL };
@@ -61,7 +61,11 @@ const CATEGORY_LEDE: Record<Category, string> = {
 	compliance: "Licence and policy obligations.",
 };
 
-const categoryLabel = (c: string): string => CATEGORY_LABEL[c as Category] ?? c;
+const CATEGORY_LABEL_MAP = new Map<string, string>(
+	Object.entries(CATEGORY_LABEL),
+);
+
+const categoryLabel = (c: string): string => CATEGORY_LABEL_MAP.get(c) ?? c;
 
 /** Everything the panels need, computed once. */
 export interface View {
@@ -252,7 +256,8 @@ const ruleGroups = (findings: ReadonlyArray<Finding>): RuleGroup[] => {
 
 /** A rule with one finding is just that finding; several make a group. */
 const ruleItem = (g: RuleGroup, view: View, open: boolean): string => {
-	const first = g.findings[0] as Finding;
+	const first = g.findings[0];
+	if (!first) return "";
 	if (g.findings.length === 1)
 		return findingItem(first, view.ids.get(first) ?? "");
 	const sameTitle = g.findings.every((f) => f.title === first.title);

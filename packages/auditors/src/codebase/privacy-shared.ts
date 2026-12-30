@@ -49,7 +49,8 @@ const HTML_EXTS = new Set([
 const STYLE_EXTS = new Set(["css", "scss", "sass", "less", "styl"]);
 const CODE_LANGS = new Set(["js", "python", "go", "ruby", "java"]);
 
-export const isHtmlLike = (path: FilePath) => HTML_EXTS.has(extOf(path));
+export const isHtmlLike = (path: FilePath): boolean =>
+	HTML_EXTS.has(extOf(path));
 const isStyle = (path: FilePath) => STYLE_EXTS.has(extOf(path));
 export const isJs = (path: FilePath) => languageOf(path) === "js";
 export const isCode = (path: FilePath) =>

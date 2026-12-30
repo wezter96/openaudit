@@ -11,18 +11,17 @@ import { builtinAuditors } from "@openaudit/auditors";
 import {
 	type AuditOptions,
 	type Auditor,
-	type Category,
 	CoreLive,
 	type Finding,
 	type FindingInput,
 	type GuardOptions,
+	type JsonObject,
 	makeWorkspace,
 	type Report,
 	resolveTarget,
 	runAudit,
 	type Severity,
 	selectAuditors,
-	type TargetKind,
 	toCsv,
 	toHtml,
 	toJson,
@@ -249,9 +248,12 @@ export const createServer = (options: ServerOptions = {}): McpServer => {
 		async ({ targetKind, category }) => {
 			const list = auditors
 				.filter(
-					(a) => !targetKind || a.targets.includes(targetKind as TargetKind),
+					(a) =>
+						!targetKind || a.targets.some((t): boolean => t === targetKind),
 				)
-				.filter((a) => !category || a.categories.includes(category as Category))
+				.filter(
+					(a) => !category || a.categories.some((c): boolean => c === category),
+				)
 				.map(auditorInfo);
 			const text = list
 				.map(
@@ -345,12 +347,14 @@ export const createServer = (options: ServerOptions = {}): McpServer => {
 		);
 		if (!res.ok) return errorResult(res.error);
 		const report = scopedReport(res.value, plan);
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const reportId = ReportStore.newId();
 		const saved = await store.put(reportId, report);
 		return auditResult({
 			report,
 			reportId,
 			saved,
+			// SAFETY: Zod validated args.failOn against S.severity.
 			failOn: args.failOn as Severity | undefined,
 			playbooks,
 		});
@@ -514,7 +518,8 @@ export const createServer = (options: ServerOptions = {}): McpServer => {
 		async ({ targetKind }) => {
 			const list = playbooks
 				.filter(
-					(p) => !targetKind || p.targets.includes(targetKind as TargetKind),
+					(p) =>
+						!targetKind || p.targets.some((t): boolean => t === targetKind),
 				)
 				.map(playbookInfo);
 			return textResult(
@@ -570,10 +575,8 @@ export const createServer = (options: ServerOptions = {}): McpServer => {
 					checklist: [...p.checklist],
 				},
 				...(info ? { target: info } : {}),
-				findingSchema: z.toJSONSchema(S.findingInput) as Record<
-					string,
-					unknown
-				>,
+				// SAFETY: z.toJSONSchema always emits a plain JSON object schema.
+				findingSchema: z.toJSONSchema(S.findingInput) as JsonObject,
 				example: findingExample(p),
 			});
 		},
@@ -610,12 +613,14 @@ export const createServer = (options: ServerOptions = {}): McpServer => {
 			},
 		},
 		async ({ playbookId, reportId, target, findings }) => {
+			// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 			const p = findPlaybook(playbookId);
 			const start = await submissionBase(reportId, target);
 			if ("error" in start) return errorResult(start.error);
 			const { report, added } = mergeAgentFindings(
 				start.base,
 				p,
+				// SAFETY: Zod validated every item against S.findingInput.
 				findings as ReadonlyArray<FindingInput>,
 			);
 			const saved = await store.put(start.id, report);

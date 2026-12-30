@@ -25,7 +25,7 @@ interface GuardWebSocketRoute {
 	connectToServer(): unknown;
 	close(options?: { code?: number; reason?: string }): Promise<void>;
 }
-interface GuardContext {
+export interface GuardContext {
 	route(
 		url: string,
 		handler: (route: GuardRoute) => Promise<void>,
@@ -57,6 +57,7 @@ export async function installOriginGuard(
 	origin: string,
 ): Promise<void> {
 	if (!origin || origin === "null") throw new Error("openaudit: no origin");
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const marked = context as GuardContext & { __openauditGuard?: boolean };
 	if (marked.__openauditGuard) return;
 	marked.__openauditGuard = true;

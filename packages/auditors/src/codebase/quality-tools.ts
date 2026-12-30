@@ -6,6 +6,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -33,11 +35,11 @@ const JSCPD_LOW_LINES = 20;
 const JSCPD_MAX_PERCENT = 5;
 
 /** `path:start-end` of one side of a jscpd duplicate. */
-const jscpdSpan = (root: FilePath, f: Record<string, unknown>) =>
+const jscpdSpan = (root: FilePath, f: JsonObject): string =>
 	`${relPath(root, str(f.name)) ?? "unknown"}:${num(f.start) ?? "?"}-${num(f.end) ?? "?"}`;
 
 const jscpdDuplicateFinding = (
-	dup: unknown,
+	dup: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(dup)) return [];
@@ -65,7 +67,9 @@ const jscpdDuplicateFinding = (
 };
 
 /** The aggregate finding when project-wide duplication exceeds the threshold. */
-const jscpdRatioFinding = (statistics: unknown): FindingInput[] => {
+const jscpdRatioFinding = (
+	statistics: JsonValue | undefined,
+): FindingInput[] => {
 	if (!isRecord(statistics) || !isRecord(statistics.total)) return [];
 	const total = statistics.total;
 	const percentage = num(total.percentage);
@@ -491,7 +495,7 @@ const scancodeFinding = (
 });
 
 const scancodeHit = (
-	f: Record<string, unknown>,
+	f: JsonObject,
 	file: FilePath,
 	spdx: LicenseExpression,
 ): ScancodeHit => {
@@ -551,7 +555,7 @@ const weakCopyleftFinding = (hit: ScancodeHit): FindingInput =>
 	});
 
 const scancodeFileFindings = (
-	f: Record<string, unknown>,
+	f: JsonObject,
 	root: FilePath,
 	projectLicense: string | undefined,
 ): FindingInput[] => {
@@ -567,7 +571,7 @@ const scancodeFileFindings = (
 
 /** Scanned files with no detected licence. */
 const unlicensedFiles = (
-	files: ReadonlyArray<Record<string, unknown>>,
+	files: ReadonlyArray<JsonObject>,
 	root: FilePath,
 ): string[] =>
 	files.flatMap((f) => {

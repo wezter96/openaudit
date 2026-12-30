@@ -2,6 +2,7 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -45,7 +46,7 @@ const swiftlintCategory = (rule: string): Category =>
 
 /** Parses `swiftlint lint --reporter json` output. */
 export const parseSwiftLintReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] =>
 	dedupe(

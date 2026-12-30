@@ -1,6 +1,7 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	redact,
 	requireWorkspace,
 	skip,
@@ -115,10 +116,7 @@ const lineForNeedle = (index: TextIndex, needle: string): number => {
 	return idx === -1 ? 1 : index.lineOf(idx);
 };
 
-const extractJsonEnv = (
-	raw: Record<string, unknown>,
-	index: TextIndex,
-): EnvEntry[] => {
+const extractJsonEnv = (raw: JsonObject, index: TextIndex): EnvEntry[] => {
 	if (!isRecord(raw.env)) return [];
 	const env: EnvEntry[] = [];
 	for (const [key, value] of Object.entries(raw.env)) {
@@ -129,7 +127,7 @@ const extractJsonEnv = (
 };
 
 const extractJsonArgs = (
-	raw: Record<string, unknown>,
+	raw: JsonObject,
 	name: string,
 	index: TextIndex,
 ): ValueLine[] => {
@@ -160,7 +158,7 @@ const extractUrlsFromArgs = (args: ReadonlyArray<ValueLine>): ValueLine[] =>
 	);
 
 const extractJsonUrls = (
-	raw: Record<string, unknown>,
+	raw: JsonObject,
 	args: ReadonlyArray<ValueLine>,
 	index: TextIndex,
 ): ValueLine[] => {
@@ -176,7 +174,7 @@ const extractJsonUrls = (
 
 const parseJsonServer = (
 	name: string,
-	raw: Record<string, unknown>,
+	raw: JsonObject,
 	index: TextIndex,
 ): ParsedServer => {
 	const args = extractJsonArgs(raw, name, index);

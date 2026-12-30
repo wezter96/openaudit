@@ -1,4 +1,10 @@
-import { defineAuditor, type FindingInput, skip } from "@openaudit/core";
+import {
+	defineAuditor,
+	type FindingInput,
+	type JsonObject,
+	type JsonValue,
+	skip,
+} from "@openaudit/core";
 import { Effect } from "effect";
 
 import {
@@ -35,21 +41,21 @@ const PUBLIC_TRIGGERS = new Set([
 const SECURITY_STEP_RE =
 	/codeql|trivy|snyk|semgrep|gitleaks|trufflehog|grype|osv-scanner|dependency-review|bandit|zap|checkov|tfsec|audit|security|vulnerab|openaudit/i;
 
-const triggersOf = (on: unknown): ReadonlyArray<string> => {
+const triggersOf = (on: JsonValue | undefined): ReadonlyArray<string> => {
 	if (typeof on === "string") return [on];
 	if (Array.isArray(on)) return on.filter((t) => typeof t === "string");
 	const rec = asRecord(on);
 	return rec ? Object.keys(rec) : [];
 };
 
-const isTruthy = (v: unknown) => v === true || v === "true";
+const isTruthy = (v: JsonValue | undefined) => v === true || v === "true";
 
 type FilePath = string;
 /** An action or reusable workflow reference (`owner/repo@ref`, `./local`). */
 type ActionRef = string;
 /** A `run:` script or `github-script` body. */
 type Script = string;
-type YamlMap = Record<string, unknown>;
+type YamlMap = JsonObject;
 
 /** A parsed workflow with the lookups the rules share. */
 interface Workflow {
@@ -93,7 +99,7 @@ const lineContaining = (
 const lineAfter = (wf: Workflow, path: YamlPath, needle: string): number =>
 	lineContaining(wf.lines, wf.line(path), needle);
 
-const mentionsSecrets = (value: unknown): boolean =>
+const mentionsSecrets = (value: JsonValue | undefined): boolean =>
 	JSON.stringify(value ?? {}).includes("secrets.");
 
 const parseWorkflow = (file: FilePath, text: string): Workflow | undefined => {
@@ -221,7 +227,9 @@ const unsecureCommands = (wf: Workflow): ReadonlyArray<FindingInput> =>
 		}));
 
 /** Labels of a job's `runs-on` (a label, a list, or a `{ labels }` group). */
-const runnerLabels = (runsOn: unknown): ReadonlyArray<unknown> => {
+const runnerLabels = (
+	runsOn: JsonValue | undefined,
+): ReadonlyArray<JsonValue> => {
 	if (typeof runsOn === "string") return [runsOn];
 	if (Array.isArray(runsOn)) return runsOn;
 	return asArray(asRecord(runsOn)?.labels);
@@ -255,7 +263,7 @@ const selfHostedRunner = (
 	];
 };
 
-const stringOr = <T>(value: unknown, fallback: T): string | T =>
+const stringOr = <T>(value: JsonValue | undefined, fallback: T): string | T =>
 	typeof value === "string" ? value : fallback;
 
 const toStep = (
@@ -273,7 +281,7 @@ const toStep = (
 	with: asRecord(raw.with) ?? {},
 });
 
-const refIsPrHead = (ref: unknown): boolean =>
+const refIsPrHead = (ref: JsonValue | undefined): boolean =>
 	typeof ref === "string" && PR_HEAD_RE.test(ref);
 
 const runFetchesPrHead = (run: Script | undefined): boolean => {
@@ -397,7 +405,7 @@ const secretEchoed = (step: Step, run: Script): ReadonlyArray<FindingInput> =>
 			confidence: "medium",
 		}));
 
-const shellTraces = (shell: unknown): boolean =>
+const shellTraces = (shell: JsonValue | undefined): boolean =>
 	typeof shell === "string" && /\s-\w*x/.test(shell);
 
 const stepUsesSecrets = (step: Step, run: Script): boolean => {

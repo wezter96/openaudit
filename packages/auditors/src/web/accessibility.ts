@@ -385,6 +385,7 @@ const checkHeadings: Check = (page, report) => {
 const elementsById = (doc: El): Map<string, El[]> => {
 	const ids = new Map<string, El[]>();
 	for (const el of findAll(doc, "*", (e) => !!e.attrs.id)) {
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		const id = el.attrs.id as string;
 		ids.set(id, [...(ids.get(id) ?? []), el]);
 	}

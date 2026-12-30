@@ -3,6 +3,7 @@ import {
 	defineAuditor,
 	type FindingInput,
 	type HttpResponse,
+	type JsonObject,
 	type Severity,
 } from "@openaudit/core";
 import { Effect, type Option } from "effect";
@@ -30,7 +31,7 @@ const INTROSPECTION = "{__schema{queryType{name}}}";
 /*                                  Parsers                                   */
 /* -------------------------------------------------------------------------- */
 
-type Json = Record<string, unknown>;
+type Json = JsonObject;
 
 const isObject = (v: unknown): v is Json =>
 	typeof v === "object" && v !== null && !Array.isArray(v);

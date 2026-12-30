@@ -13,7 +13,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const io = (): Io & { err: string[] } => {
 	const err: string[] = [];
-	return {
+	const base = {
 		err,
 		cwd: dir,
 		stdout: () => {},
@@ -21,7 +21,9 @@ const io = (): Io & { err: string[] } => {
 			err.push(s);
 		},
 		stderrIsTTY: false,
-	} as unknown as Io & { err: string[] };
+	};
+	// SAFETY: fail-closed tests only invoke cwd/stdout/stderr/stderrIsTTY on Io.
+	return base as Io & { err: string[] };
 };
 
 const flags = (extra: Partial<AuditFlags> = {}): AuditFlags =>

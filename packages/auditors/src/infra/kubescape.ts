@@ -6,6 +6,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -19,9 +21,10 @@ import { kubernetesManifests } from "./shared";
 /** Controls about capacity and availability rather than security. */
 const RELIABILITY = new Set(["C-0004", "C-0050", "C-0018", "C-0056"]);
 
-type JsonRecord = Record<string, unknown>;
+type JsonRecord = JsonObject;
 
-const recordAt = (value: unknown): JsonRecord => (isRecord(value) ? value : {});
+const recordAt = (value: JsonValue | undefined): JsonRecord =>
+	isRecord(value) ? value : {};
 
 /**
  * Kubescape control `scoreFactor` (0-10) to severity, using Kubescape's own
@@ -36,7 +39,7 @@ const severityOf = (scoreFactor: number | undefined): Severity => {
 	return "info";
 };
 
-const fixText = (paths: ReadonlyArray<Record<string, unknown>>): string => {
+const fixText = (paths: ReadonlyArray<JsonObject>): string => {
 	const fixes = paths.flatMap((p) => {
 		const fix = recordAt(p.fixPath);
 		const path = str(fix.path);
@@ -58,7 +61,9 @@ interface ResourceContext {
 	readonly label: string;
 }
 
-const indexResources = (raw: unknown): Map<string, JsonRecord> => {
+const indexResources = (
+	raw: JsonValue | undefined,
+): Map<string, JsonRecord> => {
 	const resources = new Map<string, JsonRecord>();
 	for (const r of arr(raw))
 		if (isRecord(r) && typeof r.resourceID === "string")

@@ -237,6 +237,7 @@ const isCrawlable = (state: CrawlState, url: Url): boolean =>
 const nextBatch = (state: CrawlState, room: number): string[] => {
 	const batch: string[] = [];
 	while (state.queue.length > 0 && batch.length < room) {
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		const next = state.queue.shift() as string;
 		if (isCrawlable(state, next)) batch.push(next);
 	}

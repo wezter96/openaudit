@@ -7,6 +7,7 @@ import {
 	Exec,
 	type ExecResult,
 	Http,
+	type JsonObject,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -133,7 +134,7 @@ describe("web.zap-active allow-list", () => {
 	});
 
 	test("settings validation", () => {
-		const ctx = (s: Record<string, unknown>) =>
+		const ctx = (s: JsonObject) =>
 			({ options: { settings: { "web.zap-active": s } } }) as never;
 		expect(readZapActiveSettings(ctx({})).maxMinutes).toBe(10);
 		expect(readZapActiveSettings(ctx({ maxMinutes: 3 })).maxMinutes).toBe(3);

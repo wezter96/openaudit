@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { JsonObject } from "@openaudit/core";
 import { Effect } from "effect";
 
 import {
@@ -76,7 +77,7 @@ interface Reply {
 /** Reports `args` through the report_finding tool and returns its reply. */
 const reportVia = async (
 	input: ClaudeRunInput,
-	args: Record<string, unknown>,
+	args: JsonObject,
 ): Promise<Reply> => {
 	const r = await input.tools.report_finding?.(args);
 	return { isError: r?.isError, text: r?.content[0]?.text };
@@ -84,7 +85,7 @@ const reportVia = async (
 
 /** A runner that reports each of `reports`, collecting replies, then finishes. */
 const reportingRunner = (
-	reports: ReadonlyArray<Record<string, unknown>>,
+	reports: ReadonlyArray<JsonObject>,
 	replies: Reply[],
 	onInput: (input: ClaudeRunInput) => void,
 ): ClaudeRunner =>
@@ -219,6 +220,7 @@ describe("agentic auditor (codebase)", () => {
 			codebaseContext(fixtureProject()),
 		);
 		expect(out).toMatchObject({ ok: false, tag: "SkipAudit" });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		expect((out as { message: string }).message).toContain("ANTHROPIC_API_KEY");
 	});
 
@@ -232,6 +234,7 @@ describe("agentic auditor (codebase)", () => {
 			codebaseContext(fixtureProject()),
 		);
 		expect(out).toMatchObject({ ok: false, tag: "SkipAudit" });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		expect((out as { message: string }).message).toContain(
 			"executable not found",
 		);
@@ -376,6 +379,7 @@ describe("agentic auditor (web)", () => {
 				OPENAUDIT_ALLOWED_ORIGIN: "https://app.example.com",
 			}),
 		});
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const playwright = input?.options.mcpServers?.playwright as
 			| { env?: object }
 			| undefined;
@@ -404,8 +408,11 @@ describe("tool guard", () => {
 		browser: true,
 		reducedCoverage: false,
 	});
-	const allowed = (guard: ToolGuard, name: string, input: object) =>
-		guard.decide(name, input).allow;
+	const allowed = (
+		guard: ToolGuard,
+		name: string,
+		input: Parameters<ToolGuard["decide"]>[1],
+	) => guard.decide(name, input).allow;
 
 	test("Bash, WebFetch, WebSearch and writes are always denied", () => {
 		for (const guard of [codeGuard, webGuard]) {
@@ -531,11 +538,12 @@ describe("tool guard", () => {
 	});
 
 	test("canUseTool and the PreToolUse hook enforce the same decisions", async () => {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const options = {
 			signal: new AbortController().signal,
 			toolUseID: "t",
 		} as Parameters<ToolGuard["canUseTool"]>[2];
-		const behavior = async (name: string, input: Record<string, unknown>) =>
+		const behavior = async (name: string, input: JsonObject) =>
 			(await codeGuard.canUseTool(name, input, options))?.behavior;
 		expect(await behavior("Read", { file_path: "src/app.ts" })).toBe("allow");
 		expect(await behavior("Read", { file_path: "key-link" })).toBe("deny");

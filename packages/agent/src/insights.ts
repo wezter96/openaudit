@@ -10,9 +10,10 @@ import {
 	AuditorError,
 	allFindings,
 	type Finding,
+	type JsonObject,
 	type Report,
 } from "@openaudit/core";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 import { z } from "zod";
 
 import {
@@ -92,7 +93,7 @@ const truncate = (value: string, max: number) =>
 
 type OmittedRule = { severity: string; count: number; fingerprints: string[] };
 
-const describeFinding = (f: Finding): Record<string, unknown> => ({
+const describeFinding = (f: Finding): JsonObject => ({
 	fingerprint: f.fingerprint,
 	ruleId: f.ruleId,
 	severity: f.severity,
@@ -122,7 +123,7 @@ const countOmitted = (omitted: Map<string, OmittedRule>, f: Finding) => {
 export const compactReport = (report: Report) => {
 	const findings = allFindings(report);
 	const perRule = new Map<string, number>();
-	const detailed: Array<Record<string, unknown>> = [];
+	const detailed: Array<JsonObject> = [];
 	const omitted = new Map<string, OmittedRule>();
 	for (const f of findings) {
 		const seen = perRule.get(f.ruleId) ?? 0;
@@ -179,7 +180,7 @@ const describeApiError = (cause: unknown): string => {
 		return "Rate limited by the Anthropic API; retry later";
 	if (cause instanceof Anthropic.APIError)
 		return `Anthropic API error ${cause.status}: ${cause.message}`;
-	return cause instanceof Error ? cause.message : String(cause);
+	return Predicate.isError(cause) ? cause.message : String(cause);
 };
 
 const hasApiAccess = (options: AiInsightsOptions): boolean =>
@@ -256,7 +257,7 @@ const viaClaudeCode = (
 		},
 		catch: (cause) =>
 			new AuditorError({
-				message: `AI insights via Claude Code failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+				message: `AI insights via Claude Code failed: ${Predicate.isError(cause) ? cause.message : String(cause)}`,
 				cause,
 			}),
 	}).pipe(Effect.flatMap(parseInsights));

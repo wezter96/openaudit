@@ -66,7 +66,10 @@ describe("SSRF guard properties", () => {
 		fc.assert(
 			fc.property(quad, (q) => {
 				const ip = dotted(q);
-				const verdict = isPrivateIPv4(parseIPv4(ip) as number);
+				const parsed = parseIPv4(ip);
+				expect(parsed).toBeDefined();
+				if (parsed === undefined) return;
+				const verdict = isPrivateIPv4(parsed);
 				expect(isPrivateAddress(ip)).toBe(verdict);
 				expect(isPrivateAddress(`::ffff:${ip}`)).toBe(verdict);
 			}),

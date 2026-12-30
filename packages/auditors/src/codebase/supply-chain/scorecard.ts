@@ -18,27 +18,27 @@ import { lower, run } from "./shared";
 /* -------------------------------------------------------------------------- */
 
 /** Risk per check, from https://github.com/ossf/scorecard/blob/main/docs/checks.md. */
-const SCORECARD_RISK: Record<string, Severity> = {
-	"Dangerous-Workflow": "critical",
-	Webhooks: "critical",
-	"Binary-Artifacts": "high",
-	"Branch-Protection": "high",
-	"Code-Review": "high",
-	"Dependency-Update-Tool": "high",
-	Maintained: "high",
-	"Signed-Releases": "high",
-	"Token-Permissions": "high",
-	Vulnerabilities: "high",
-	Fuzzing: "medium",
-	Packaging: "medium",
-	"Pinned-Dependencies": "medium",
-	SAST: "medium",
-	"Security-Policy": "medium",
-	"CI-Tests": "low",
-	"CII-Best-Practices": "low",
-	Contributors: "low",
-	License: "low",
-};
+const SCORECARD_RISK = new Map<string, Severity>([
+	["Dangerous-Workflow", "critical"],
+	["Webhooks", "critical"],
+	["Binary-Artifacts", "high"],
+	["Branch-Protection", "high"],
+	["Code-Review", "high"],
+	["Dependency-Update-Tool", "high"],
+	["Maintained", "high"],
+	["Signed-Releases", "high"],
+	["Token-Permissions", "high"],
+	["Vulnerabilities", "high"],
+	["Fuzzing", "medium"],
+	["Packaging", "medium"],
+	["Pinned-Dependencies", "medium"],
+	["SAST", "medium"],
+	["Security-Policy", "medium"],
+	["CI-Tests", "low"],
+	["CII-Best-Practices", "low"],
+	["Contributors", "low"],
+	["License", "low"],
+]);
 
 /** Risk lowered by how well the repository scored: 0-3 keeps it, 4-6 -1, 7-9 -2. */
 export const scorecardSeverity = (risk: Severity, score: number): Severity =>
@@ -68,7 +68,7 @@ const checkFinding = (
 	return {
 		ruleId: `code.scorecard/${kebab(name)}`,
 		title: `OpenSSF Scorecard ${name}: ${score}/10`,
-		severity: scorecardSeverity(SCORECARD_RISK[name] ?? "medium", score),
+		severity: scorecardSeverity(SCORECARD_RISK.get(name) ?? "medium", score),
 		category: "supply-chain",
 		message: `${repo ? `${repo}: ` : ""}${str(c.reason) ?? `${name} scored ${score}/10`}${str(doc.short) ? ` (${str(doc.short)})` : ""}`,
 		evidence: details.length

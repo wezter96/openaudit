@@ -56,6 +56,7 @@ const SEVERITY_COLOURS = {
 const severities = (summary: TargetSummary) =>
 	Object.entries(SEVERITY_COLOURS)
 		.map(([name, colour], i) => {
+			// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 			const count = summary.severities[name as keyof typeof SEVERITY_COLOURS];
 			const y = 78 + i * 18;
 			return `<circle cx="306" cy="${y - 4}" r="4" fill="${colour}"/><text x="316" y="${y}" font-size="12" fill="${MUTED}">${escapeXml(`${count} ${name}`)}</text>`;

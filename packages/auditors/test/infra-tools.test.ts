@@ -8,6 +8,9 @@ import {
 	type ExecResult,
 	type FindingInput,
 	Http,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -25,7 +28,7 @@ import { firstResult, must } from "./must";
 
 const sampleText = (name: string) =>
 	readFileSync(fixture("infra", "external", name), "utf8");
-const sample = (name: string): unknown => JSON.parse(sampleText(name));
+const sample = (name: string): JsonValue => parseJsonValue(sampleText(name));
 
 const summary = (
 	findings: ReadonlyArray<{
@@ -80,7 +83,8 @@ describe("infra tool parsers", () => {
 	});
 
 	test("zizmor drops ignored findings", () => {
-		const raw = sample("zizmor.json") as Array<Record<string, unknown>>;
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
+		const raw = sample("zizmor.json") as Array<JsonObject>;
 		const ignored = raw.map((r) => ({ ...r, ignored: true }));
 		expect(parseZizmorReport(ignored, "/repo")).toEqual([]);
 	});

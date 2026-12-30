@@ -101,18 +101,20 @@ export const correlate = (
 	let k = 0;
 	return results.map((r) => ({
 		...r,
-		findings: r.findings.map(() => updated[k++] as Finding),
+		findings: r.findings.map((original) => updated[k++] ?? original),
 	}));
 };
 
 /** Union-find root of `start`, halving the path on the way. */
 const rootOf = (parent: number[], start: number): number => {
 	let i = start;
-	while (parent[i] !== i) {
-		parent[i] = parent[parent[i] as number] as number;
-		i = parent[i] as number;
+	while (true) {
+		const p = parent[i];
+		if (p === undefined || p === i) return i;
+		const gp = parent[p] ?? p;
+		parent[i] = gp;
+		i = gp;
 	}
-	return i;
 };
 
 /** Indexes of findings that share any key, grouped, in order of first index. */
@@ -134,20 +136,25 @@ const groupsOf = (findings: ReadonlyArray<Finding>): number[][] => {
 	return [...groups.values()];
 };
 
+const compareIndex =
+	(updated: ReadonlyArray<Finding>) =>
+	(a: number, b: number): number => {
+		const fa = updated[a];
+		const fb = updated[b];
+		return fa && fb ? prefer(fa, fb) : 0;
+	};
+
 /** Keeps the preferred finding of a group and marks the others' duplicates. */
 const markDuplicates = (updated: Finding[], members: number[]): void => {
-	const auditors = new Set(members.map((i) => updated[i]?.auditor));
-	if (auditors.size < 2) return;
-	const sorted = [...members].sort((a, b) =>
-		prefer(updated[a] as Finding, updated[b] as Finding),
-	);
-	const first = sorted[0] as number;
-	const keep = updated[first] as Finding;
+	if (new Set(members.map((i) => updated[i]?.auditor)).size < 2) return;
+	const [first, ...rest] = [...members].sort(compareIndex(updated));
+	const keep = first !== undefined ? updated[first] : undefined;
+	if (first === undefined || !keep) return;
 	const others = new Set<string>();
-	for (const i of sorted.slice(1)) {
-		const f = updated[i] as Finding;
+	for (const i of rest) {
+		const f = updated[i];
 		// A second report from the kept auditor is a separate issue.
-		if (f.auditor === keep.auditor) continue;
+		if (!f || f.auditor === keep.auditor) continue;
 		updated[i] = { ...f, duplicateOf: keep.fingerprint };
 		others.add(f.auditor);
 	}

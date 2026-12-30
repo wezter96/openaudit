@@ -79,6 +79,7 @@ describe("registration", () => {
 			site: "https://acme.dev",
 		});
 		expect(res.status).toBe(201);
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		const body = (await res.json()) as Registration;
 		expect(body.id).toBe("acme-widgets");
 		expect(body.site).toBe("https://acme.dev/");
@@ -103,6 +104,7 @@ describe("registration", () => {
 			site: "https://localhost/",
 		});
 		expect(res.status).toBe(422);
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		expect(((await res.json()) as { _tag: string })._tag).toBe("InvalidInput");
 		expect((await register({ repo: 42 })).status).toBe(400);
 	});
@@ -114,6 +116,7 @@ describe("registration", () => {
 		Object.assign(h.routes, github("acme/huge", { size: 600 * 1024 }));
 		const huge = await register({ repo: "acme/huge" });
 		expect(huge.status).toBe(422);
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		expect(((await huge.json()) as { _tag: string })._tag).toBe("RepoTooLarge");
 		h.routes["https://api.github.com/repos/acme/down"] = () =>
 			new Response("rate limited", { status: 403 });
@@ -128,9 +131,11 @@ describe("registration", () => {
 
 	test("gives colliding slugs a suffix", async () => {
 		Object.assign(h.routes, github("acme-x/y"), github("acme/x-y"));
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		const a = (await (await register({ repo: "acme-x/y" })).json()) as {
 			id: string;
 		};
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		const b = (await (await register({ repo: "acme/x-y" })).json()) as {
 			id: string;
 		};
@@ -159,6 +164,7 @@ describe("registration", () => {
 		for (let i = 0; i < 100; i++) insert.run(`p${i}`, `o/p${i}`, T0);
 		const res = await register({ repo: "acme/widgets" });
 		expect(res.status).toBe(503);
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		expect(((await res.json()) as { _tag: string })._tag).toBe("Full");
 	});
 
@@ -219,6 +225,7 @@ describe("verification", () => {
 			repoVerified: true,
 			siteVerified: true,
 		});
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const state = (await (
 			await h.call("GET", `/api/badges/${reg.id}`)
 		).json()) as { nextScanAt: number; status: string };
@@ -351,10 +358,13 @@ describe("manage token", () => {
 		expect((await h.call("GET", path)).status).toBe(404);
 		const svg = await (await h.call("GET", `/badge/${reg.id}.svg`)).text();
 		expect(svg).toContain(">removed<");
-		const row = h.d1.sqlite.query("SELECT * FROM projects").get() as Record<
-			string,
-			unknown
-		>;
+		// SAFETY: projects table returns the row columns checked by toMatchObject below.
+		const row = h.d1.sqlite.query("SELECT * FROM projects").get() as {
+			readonly status: string;
+			readonly code: string;
+			readonly manage_hash: string;
+			readonly site: string | null;
+		};
 		expect(row).toMatchObject({
 			status: "removed",
 			code: "",

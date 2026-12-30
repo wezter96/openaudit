@@ -14,6 +14,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
+} from "@openaudit/core";
 
 import {
 	cloneArgs,
@@ -28,7 +33,7 @@ import {
 import { fixture, runAuditor } from "./helpers";
 import { firstResult, must } from "./must";
 
-const recorded: unknown = JSON.parse(
+const recorded: JsonValue = parseJsonValue(
 	readFileSync(fixture("secrets-history", "gitleaks-git.json"), "utf8"),
 );
 
@@ -69,12 +74,15 @@ describe("parseSecretsHistory", () => {
 	});
 
 	test("says so when HEAD could not be checked, and groups repeat hits", () => {
-		const hits = recorded as Array<Record<string, unknown>>;
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
+		const hits = recorded as Array<JsonObject>;
 		const dup = [
 			{ ...hits[0], Commit: "ffffffffffffffffffffffffffffffffffffffff" },
 			hits[0],
 		];
-		const findings = parseSecretsHistory(dup);
+		const findings = parseSecretsHistory(
+			dup.filter((x): x is JsonObject => x !== undefined),
+		);
 		expect(findings).toHaveLength(1);
 		expect(findings[0]?.message).toContain("2 commits");
 		// the oldest (last-listed) commit is reported as the introducing one

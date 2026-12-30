@@ -12,30 +12,30 @@ import { childrenNamed, descendants, renderTag, type XmlElement } from "./axml";
 export const MASVS = "https://mas.owasp.org/MASVS/";
 
 /** Runtime permissions that warrant a privacy review, with a reason. */
-const DANGEROUS_PERMISSIONS: Record<string, string> = {
-	READ_SMS: "read SMS messages (including OTP codes)",
-	SEND_SMS: "send SMS messages (premium-rate fraud vector)",
-	RECEIVE_SMS: "receive SMS messages",
-	RECEIVE_MMS: "receive MMS messages",
-	READ_CALL_LOG: "read the call log",
-	WRITE_CALL_LOG: "modify the call log",
-	PROCESS_OUTGOING_CALLS: "observe outgoing calls",
-	READ_CONTACTS: "read contacts",
-	WRITE_CONTACTS: "modify contacts",
-	ACCESS_FINE_LOCATION: "precise location",
-	ACCESS_BACKGROUND_LOCATION: "location while in the background",
-	RECORD_AUDIO: "the microphone",
-	CAMERA: "the camera",
-	READ_EXTERNAL_STORAGE: "shared storage",
-	WRITE_EXTERNAL_STORAGE: "write to shared storage",
-	MANAGE_EXTERNAL_STORAGE: "all files on shared storage",
-	READ_PHONE_STATE: "phone state and identifiers",
-	CALL_PHONE: "place phone calls without user confirmation",
-	BODY_SENSORS: "body sensors",
-	SYSTEM_ALERT_WINDOW: "draw over other apps (overlay/tapjacking vector)",
-	REQUEST_INSTALL_PACKAGES: "install other packages",
-	QUERY_ALL_PACKAGES: "enumerate all installed apps",
-};
+const DANGEROUS_PERMISSIONS = new Map<string, string>([
+	["READ_SMS", "read SMS messages (including OTP codes)"],
+	["SEND_SMS", "send SMS messages (premium-rate fraud vector)"],
+	["RECEIVE_SMS", "receive SMS messages"],
+	["RECEIVE_MMS", "receive MMS messages"],
+	["READ_CALL_LOG", "read the call log"],
+	["WRITE_CALL_LOG", "modify the call log"],
+	["PROCESS_OUTGOING_CALLS", "observe outgoing calls"],
+	["READ_CONTACTS", "read contacts"],
+	["WRITE_CONTACTS", "modify contacts"],
+	["ACCESS_FINE_LOCATION", "precise location"],
+	["ACCESS_BACKGROUND_LOCATION", "location while in the background"],
+	["RECORD_AUDIO", "the microphone"],
+	["CAMERA", "the camera"],
+	["READ_EXTERNAL_STORAGE", "shared storage"],
+	["WRITE_EXTERNAL_STORAGE", "write to shared storage"],
+	["MANAGE_EXTERNAL_STORAGE", "all files on shared storage"],
+	["READ_PHONE_STATE", "phone state and identifiers"],
+	["CALL_PHONE", "place phone calls without user confirmation"],
+	["BODY_SENSORS", "body sensors"],
+	["SYSTEM_ALERT_WINDOW", "draw over other apps (overlay/tapjacking vector)"],
+	["REQUEST_INSTALL_PACKAGES", "install other packages"],
+	["QUERY_ALL_PACKAGES", "enumerate all installed apps"],
+]);
 
 /** Permissions Google Play restricts or that are common abuse vectors. */
 const HIGH_RISK_PERMISSIONS = new Set([
@@ -496,7 +496,7 @@ export const checkPermissions = (doc: ManifestDoc): FindingInput[] =>
 		...childrenNamed(doc.root, "uses-permission-sdk-23"),
 	].flatMap((p): FindingInput[] => {
 		const name = shortName(p.attrs.name);
-		const reason = DANGEROUS_PERMISSIONS[name];
+		const reason = DANGEROUS_PERMISSIONS.get(name);
 		if (!reason) return [];
 		return [
 			{

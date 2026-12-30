@@ -93,8 +93,10 @@ const readSpec = (
 		if (size === 0 || size > cap) return undefined;
 		const text = yield* ws.readText(path).pipe(Effect.orElseSucceed(() => ""));
 		const key = specKindOf(text);
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		if (!key || !(kinds as ReadonlyArray<string>).includes(key))
 			return undefined;
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		return { path, text, kind: key as SpecKind };
 	});
 

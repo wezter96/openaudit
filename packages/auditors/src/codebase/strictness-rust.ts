@@ -1,4 +1,4 @@
-import type { FindingInput, Workspace } from "@openaudit/core";
+import type { FindingInput, JsonObject, Workspace } from "@openaudit/core";
 import { Effect } from "effect";
 
 import {
@@ -34,7 +34,7 @@ const lintLevel = (v: unknown): string | undefined =>
 
 interface CargoManifest {
 	readonly path: FilePath;
-	readonly doc: Record<string, unknown>;
+	readonly doc: JsonObject;
 	readonly isPackage: boolean;
 	readonly isWorkspace: boolean;
 	/** `[lints]`, `[lints] workspace = true` or `[workspace.lints]`. */
@@ -47,7 +47,7 @@ const parseCargo = (path: FilePath, text: SourceText): CargoManifest => {
 	const workspace = asRecord(doc.workspace);
 	const own = asRecord(doc.lints);
 	const shared = asRecord(workspace.lints);
-	const rust = (t: Record<string, unknown>) => asRecord(t.rust);
+	const rust = (t: JsonObject) => asRecord(t.rust);
 	return {
 		path,
 		doc,
@@ -204,7 +204,7 @@ const unsafeUsageFindings = ({
 /** Release-profile settings worth an info finding, in report order. */
 const PROFILE_CHECKS: ReadonlyArray<{
 	readonly rule: string;
-	readonly flags: (release: Record<string, unknown>) => boolean;
+	readonly flags: (release: JsonObject) => boolean;
 	readonly title: string;
 	readonly message: string;
 	readonly remediation: string;

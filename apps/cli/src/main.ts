@@ -1,10 +1,12 @@
 import { VERSION } from "@openaudit/core";
+import type * as McpModule from "@openaudit/mcp";
 import {
 	Effect,
 	FileSystem,
 	Layer,
 	Option,
 	Path,
+	Predicate,
 	Stdio,
 	Terminal,
 } from "effect";
@@ -213,7 +215,7 @@ type Exit = (promise: Promise<number> | number) => Effect.Effect<void>;
 const KEEP_ALIVE = -1;
 
 const messageOf = (error: unknown): string =>
-	error instanceof Error ? error.message : String(error);
+	Predicate.isError(error) ? error.message : String(error);
 
 const auditCmd = (exit: Exit) =>
 	Command.make("audit", auditParams, (p) =>
@@ -320,8 +322,8 @@ const mcpParams = {
 	),
 };
 type ParsedMcp = Parsed<typeof mcpParams>;
-type McpModule = typeof import("@openaudit/mcp");
-type HttpHandle = Awaited<ReturnType<McpModule["startHttpServer"]>>;
+type McpExports = typeof McpModule;
+type HttpHandle = Awaited<ReturnType<McpExports["startHttpServer"]>>;
 
 /** True when any option that only applies to `--http` is set. */
 const usesHttpOptions = (p: ParsedMcp): boolean =>
@@ -342,7 +344,7 @@ const usesHttpOptions = (p: ParsedMcp): boolean =>
 const isPort = (port: number): boolean => port >= 0 && port <= 65535;
 
 const serveStdio = async (
-	mcpModule: McpModule,
+	mcpModule: McpExports,
 	p: ParsedMcp,
 ): Promise<number> => {
 	if (usesHttpOptions(p)) {
@@ -357,7 +359,7 @@ const serveStdio = async (
 
 /** Shown once; the file lets clients read it later. */
 const announceToken = async (
-	mcpModule: McpModule,
+	mcpModule: McpExports,
 	handle: HttpHandle,
 	token: string,
 ): Promise<void> => {
@@ -373,7 +375,7 @@ const announceToken = async (
 };
 
 const serveHttp = async (
-	mcpModule: McpModule,
+	mcpModule: McpExports,
 	p: ParsedMcp,
 	port: number | undefined,
 ): Promise<number> => {

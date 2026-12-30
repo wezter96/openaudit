@@ -3,6 +3,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -55,7 +57,7 @@ const isForeign = (
 
 type StaticcheckItem = {
 	message: string;
-	loc: Record<string, unknown>;
+	loc: JsonObject;
 	root: FilePath;
 	prefix: FilePath;
 };
@@ -235,7 +237,7 @@ const golangciClass = (
 };
 
 const golangciIssue = (
-	i: Record<string, unknown>,
+	i: JsonObject,
 	root: FilePath,
 	prefix: FilePath,
 ): FindingInput[] => {
@@ -277,7 +279,7 @@ const golangciIssue = (
 
 /** Parses `golangci-lint run` JSON output (v1 and v2 share the issue shape). */
 export const parseGolangciReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 	prefix: FilePath = "",
 ): FindingInput[] => {

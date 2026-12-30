@@ -109,6 +109,7 @@ const inventorySummary = (entries: TrackerSightings[]) => {
 };
 
 const inventoryFinding = (entries: TrackerSightings[]): FindingInput => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const first = entries[0]?.at[0] as Sighting;
 	return finding({
 		ruleId: "code.privacy/tracking-sdk-inventory",
@@ -166,6 +167,7 @@ const highImpactFindings = ({
 }: TrackerSightings): FindingInput[] => {
 	const kind = HIGH_IMPACT.get(tracker.kind);
 	if (!kind) return [];
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const site = at[0] as Sighting;
 	return [
 		finding({

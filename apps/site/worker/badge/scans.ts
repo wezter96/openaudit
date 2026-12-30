@@ -39,8 +39,11 @@ const FILES: ReadonlyArray<ReportFile> = [
 	"site.html",
 ];
 
-export const reportKey = (project: ProjectId, scan: ScanId, file: ReportFile) =>
-	`${project}/${scan}/${file}`;
+export const reportKey = (
+	project: ProjectId,
+	scan: ScanId,
+	file: ReportFile,
+): string => `${project}/${scan}/${file}`;
 
 const parseSummary = (text: string | null): TargetSummary | null =>
 	text ? (JSON.parse(text) as TargetSummary) : null;

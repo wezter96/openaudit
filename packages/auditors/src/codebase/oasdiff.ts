@@ -6,6 +6,8 @@ import {
 	defineAuditor,
 	type FindingInput,
 	GIT_REF,
+	type JsonObject,
+	type JsonValue,
 	lineOf,
 	requireTool,
 	requireWorkspace,
@@ -72,16 +74,16 @@ const REFERENCES = [
 	"https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md",
 ];
 
-const LEVELS: Readonly<Record<string, Severity>> = {
-	"3": "high",
-	"2": "medium",
-	"1": "info",
-	error: "high",
-	err: "high",
-	warn: "medium",
-	warning: "medium",
-	info: "info",
-};
+const LEVELS = new Map<string, Severity>([
+	["3", "high"],
+	["2", "medium"],
+	["1", "info"],
+	["error", "high"],
+	["err", "high"],
+	["warn", "medium"],
+	["warning", "medium"],
+	["info", "info"],
+]);
 
 const REMEDIATION: Readonly<Record<Severity, string>> = {
 	critical: "",
@@ -150,17 +152,17 @@ export interface CompareContext {
 
 /** One reported change, once it has the fields a finding needs. */
 interface Change {
-	readonly item: Record<string, unknown>;
+	readonly item: JsonObject;
 	readonly id: string;
 	readonly text: string;
 	readonly severity: Severity;
 }
 
-const changeOf = (item: unknown): Change | undefined => {
+const changeOf = (item: JsonValue | undefined): Change | undefined => {
 	if (!isRecord(item)) return undefined;
 	const id = str(item.id);
 	const text = str(item.text);
-	const severity = LEVELS[String(item.level).toLowerCase()];
+	const severity = LEVELS.get(String(item.level).toLowerCase());
 	if (!severity) return undefined;
 	return id && text ? { item, id, text, severity } : undefined;
 };
@@ -202,7 +204,7 @@ const changeFinding = (change: Change, ctx: CompareContext): FindingInput => {
 
 /** Maps `oasdiff breaking --format json` output (an array of changes). */
 export const parseOasdiffOutput = (
-	json: unknown,
+	json: JsonValue | undefined,
 	ctx: CompareContext,
 ): FindingInput[] =>
 	arr(json).flatMap((item): FindingInput[] => {

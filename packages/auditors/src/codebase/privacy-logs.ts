@@ -286,6 +286,7 @@ const checkLogCall = (scan: LogScan, m: RegExpExecArray) => {
 };
 
 const logLanguageOf = (path: FilePath): LogLang | undefined => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const lang = languageOf(path) as LogLang | undefined;
 	return lang && lang in LOG_CALLS ? lang : undefined;
 };

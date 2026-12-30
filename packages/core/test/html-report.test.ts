@@ -310,9 +310,12 @@ describe("content", () => {
 	});
 
 	test("a rule with several findings becomes one group", () => {
+		const firstResult = results[0];
+		expect(firstResult).toBeDefined();
+		if (!firstResult) return;
 		const grouped: AuditorResult[] = [
 			{
-				...(results[0] as AuditorResult),
+				...firstResult,
 				findings: [
 					finding({ location: { file: "a.ts", line: 1 }, fingerprint: "g1" }),
 					finding({ location: { file: "b.ts", line: 2 }, fingerprint: "g2" }),
@@ -456,9 +459,12 @@ describe("compliance mapping", () => {
 			"aaaaaaaaaaaaaaaa",
 		]);
 		const a03 = owasp.find((g) => g.category.id === "A03");
-		expect(a03?.matches).toEqual([
-			{ finding: findings[1] as Finding, viaCwe: 79 },
-		]);
+		expect(
+			a03?.matches.map((m) => ({
+				fp: m.finding.fingerprint,
+				viaCwe: m.viaCwe,
+			})),
+		).toEqual([{ fp: findings[1]?.fingerprint ?? "", viaCwe: 79 }]);
 		const cwe = groupByCweTop25(findings);
 		expect(cwe).toHaveLength(25);
 		expect(

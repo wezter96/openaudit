@@ -51,6 +51,7 @@ const busy = (on: boolean) => {
 };
 
 const errorOf = async (res: Response) => {
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	const body = (await res.json().catch(() => ({}))) as { message?: unknown };
 	if (typeof body.message === "string") return body.message;
 	return "That didn't work. Try again in a minute.";
@@ -97,6 +98,7 @@ const poll = async (id: string) => {
 		if (res?.status === 404)
 			return say("This audit has expired or doesn't exist.", "error");
 		if (res?.ok) {
+			// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 			const state = (await res.json()) as QuickState;
 			if (state.status === "ok") return showResult(state);
 			if (state.status === "failed")
@@ -141,6 +143,7 @@ form?.addEventListener("submit", async (event) => {
 		busy(false);
 		return say(await errorOf(res), "error");
 	}
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	const { id } = (await res.json()) as { id: string };
 	history.replaceState(null, "", `#${id}`);
 	await follow(id);

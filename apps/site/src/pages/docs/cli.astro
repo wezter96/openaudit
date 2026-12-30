@@ -7,6 +7,7 @@ const FILE = "apps/cli/README.md";
 const usage = withoutSection(section(readRepo(FILE), "Usage"), "Configuration");
 // "Requires [Bun](https://bun.sh) 1.4 or later. Install globally …"
 const lede = (introParagraphsIn(FILE)[1] ?? "").split(/(?<=\.)\s+/)[0] ?? "";
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const entries = Object.entries(help as Record<string, string>);
 const command = (name: string) => (name === "openaudit" ? "openaudit --help" : `openaudit ${name} --help`);
 ---

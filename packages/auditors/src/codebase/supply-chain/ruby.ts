@@ -2,6 +2,8 @@ import { dirname } from "node:path";
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	skip,
@@ -19,7 +21,7 @@ import { baseOf, findFiles, run, vulnFinding } from "./shared";
 
 const ID = "code.bundler-audit";
 
-const advisoryIdOf = (adv: Record<string, unknown>): string => {
+const advisoryIdOf = (adv: JsonObject): string => {
 	const cve = str(adv.cve);
 	if (cve) return cve.startsWith("CVE-") ? cve : `CVE-${cve}`;
 	const ghsa = str(adv.ghsa);
@@ -28,7 +30,7 @@ const advisoryIdOf = (adv: Record<string, unknown>): string => {
 };
 
 const toBundlerFinding = (
-	entry: Record<string, unknown>,
+	entry: JsonObject,
 	file: FilePath,
 ): FindingInput | undefined => {
 	if (entry.type !== "unpatched_gem") return undefined;
@@ -58,7 +60,7 @@ const toBundlerFinding = (
 
 /** Parses `bundle-audit check --format json` output. */
 export const parseBundlerAuditReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	file: FilePath = "Gemfile.lock",
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

@@ -10,7 +10,7 @@ import { filterFindings } from "./scoring";
  * (`info/grafts`) are ignored, so a target cannot rewrite its own history to
  * hide commits or changes. The graft file is a path that cannot exist.
  */
-export const GIT_HARDENING_ENV: Record<string, string> = {
+export const GIT_HARDENING_ENV = {
 	GIT_NO_REPLACE_OBJECTS: "1",
 	GIT_GRAFT_FILE: "/dev/null/no-grafts",
 	GIT_CONFIG_NOSYSTEM: "1",
@@ -23,7 +23,7 @@ export const GIT_HARDENING_ENV: Record<string, string> = {
 	// A partial clone's promisor remote is chosen by the target, and fetching
 	// from it can run core.sshCommand; audits only read local objects.
 	GIT_NO_LAZY_FETCH: "1",
-};
+} as const satisfies Record<string, string>;
 
 /** Refs a user may pass: branch, tag, sha, `origin/main`, `HEAD~3`. */
 export const GIT_REF = /^[A-Za-z0-9][A-Za-z0-9._/@~^-]{0,99}$/;

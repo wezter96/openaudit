@@ -250,7 +250,9 @@ export const readHistory = (
 	});
 
 /** Commits per file. */
-export const revisionsOf = (commits: ReadonlyArray<Commit>) => {
+export const revisionsOf = (
+	commits: ReadonlyArray<Commit>,
+): ReadonlyMap<string, number> => {
 	const revs = new Map<string, number>();
 	for (const c of commits)
 		for (const f of c.files) revs.set(f, (revs.get(f) ?? 0) + 1);

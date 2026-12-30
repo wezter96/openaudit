@@ -2,6 +2,8 @@ import { tmpdir } from "node:os";
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireUrl,
 } from "@openaudit/core";
@@ -10,7 +12,7 @@ import { Effect } from "effect";
 import { isRecord, kebab, truncate } from "../codebase/util";
 import { arr, jsonLines, runCommand, severityOf, str } from "../tool";
 
-const strings = (v: unknown): string[] =>
+const strings = (v: JsonValue | undefined): string[] =>
 	arr(v).filter((x): x is string => typeof x === "string");
 
 /* -------------------------------------------------------------------------- */
@@ -22,12 +24,12 @@ const ID = "web.nuclei";
 const CWE_RE = /^cwe-(\d+)$/i;
 const CVE_RE = /^cve-\d{4}-\d+$/i;
 
-const cveTags = (classification: Record<string, unknown>): string[] =>
+const cveTags = (classification: JsonObject): string[] =>
 	strings(classification["cve-id"])
 		.filter((c) => CVE_RE.test(c))
 		.map((c) => c.toLowerCase());
 
-const cweTags = (classification: Record<string, unknown>): string[] =>
+const cweTags = (classification: JsonObject): string[] =>
 	strings(classification["cwe-id"]).flatMap((c) => {
 		const m = CWE_RE.exec(c);
 		return m?.[1] ? [`cwe-${m[1]}`] : [];
@@ -35,7 +37,7 @@ const cweTags = (classification: Record<string, unknown>): string[] =>
 
 const nucleiTags = (
 	templateTags: ReadonlyArray<string>,
-	classification: Record<string, unknown> | undefined,
+	classification: JsonObject | undefined,
 ): string[] => {
 	const out = new Set<string>([
 		"nuclei",
@@ -58,22 +60,20 @@ const nucleiMessage = (
 		? `${desc} (nuclei: ${templateId})`
 		: `Nuclei matched ${templateId} at ${matched}.`;
 
-const nucleiRemediation = (info: Record<string, unknown> | undefined): string =>
+const nucleiRemediation = (info: JsonObject | undefined): string =>
 	str(info?.remediation)?.trim() ??
 	"Review the matched endpoint and remediate the vulnerability or misconfiguration described by the Nuclei template.";
 
-const matchedUrl = (
-	rec: Record<string, unknown>,
-	fallbackUrl: string,
-): string => str(rec["matched-at"]) ?? str(rec.host) ?? fallbackUrl;
+const matchedUrl = (rec: JsonObject, fallbackUrl: string): string =>
+	str(rec["matched-at"]) ?? str(rec.host) ?? fallbackUrl;
 
 const toNucleiFinding = (
-	rec: Record<string, unknown>,
+	rec: JsonObject,
 	fallbackUrl: string,
 ): FindingInput | undefined => {
 	const templateId = str(rec["template-id"]);
 	if (!templateId) return undefined;
-	const info: Record<string, unknown> = isRecord(rec.info) ? rec.info : {};
+	const info: JsonObject = isRecord(rec.info) ? rec.info : {};
 	const matched = matchedUrl(rec, fallbackUrl);
 	const classification = isRecord(info.classification)
 		? info.classification

@@ -1,6 +1,8 @@
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { JsonObject } from "@openaudit/core";
+import { Predicate } from "effect";
 import { zipSync } from "fflate";
 
 const header = (type: number, len: number): number[] =>
@@ -45,9 +47,15 @@ const encodeText = (v: string): number[] => {
 };
 
 /** Adds an object to the plist and returns its reference. */
-type AddObject = (v: unknown) => number;
+type AddObject = (v: PlistValue | undefined) => number;
 
-const encodeDict = (v: Record<string, unknown>, add: AddObject): number[] => {
+type PlistScalar = string | number | boolean | null | Date | Uint8Array;
+export type PlistValue = PlistScalar | ReadonlyArray<PlistValue> | PlistDict;
+export interface PlistDict {
+	readonly [key: string]: PlistValue | undefined;
+}
+
+const encodeDict = (v: PlistDict, add: AddObject): number[] => {
 	const entries = Object.entries(v);
 	const keys = entries.map(([k]) => add(k));
 	const values = entries.map(([, val]) => add(val));
@@ -55,31 +63,38 @@ const encodeDict = (v: Record<string, unknown>, add: AddObject): number[] => {
 };
 
 /** Dates, data, arrays and dictionaries. */
-const encodeObject = (v: object, add: AddObject): number[] => {
-	if (v instanceof Date)
+const isPlistArray = (
+	v: Date | Uint8Array | ReadonlyArray<PlistValue> | PlistDict,
+): v is ReadonlyArray<PlistValue> => Array.isArray(v);
+
+const encodeObject = (
+	v: Date | Uint8Array | ReadonlyArray<PlistValue> | PlistDict,
+	add: AddObject,
+): number[] => {
+	if (Predicate.isDate(v))
 		return float64(0x33, (v.getTime() - Date.UTC(2001, 0, 1)) / 1000);
-	if (v instanceof Uint8Array) return [...header(0x4, v.length), ...v];
-	if (Array.isArray(v)) {
+	if (Predicate.isUint8Array(v)) return [...header(0x4, v.length), ...v];
+	if (isPlistArray(v)) {
 		const refs = v.map(add);
 		return [...header(0xa, refs.length), ...refs];
 	}
-	return encodeDict(v as Record<string, unknown>, add);
+	return encodeDict(v, add);
 };
 
-const encodeValue = (v: unknown, add: AddObject): number[] => {
+const encodeValue = (v: PlistValue | undefined, add: AddObject): number[] => {
 	if (v === null || v === undefined) return [0x00];
 	if (v === false) return [0x08];
 	if (v === true) return [0x09];
 	if (typeof v === "number") return encodeNumber(v);
 	if (typeof v === "string") return encodeText(v);
-	return encodeObject(v as object, add);
+	return encodeObject(v, add);
 };
 
 /** Tiny bplist00 encoder for tests (≤ 255 objects, 1-byte refs, 2-byte offsets). */
-export const encodeBplist = (root: unknown): Uint8Array => {
+export const encodeBplist = (root: PlistValue): Uint8Array => {
 	const objects: Uint8Array[] = [];
 
-	function add(v: unknown): number {
+	function add(v: PlistValue | undefined): number {
 		const ref = objects.length;
 		objects.push(new Uint8Array());
 		objects[ref] = Uint8Array.from(encodeValue(v, add));
@@ -122,7 +137,8 @@ export const xmlPlist = (root: unknown): string => {
 				: `<real>${v}</real>`;
 		if (typeof v === "string") return `<string>${escapeXml(v)}</string>`;
 		if (Array.isArray(v)) return `<array>\n${v.map(enc).join("\n")}\n</array>`;
-		const body = Object.entries(v as Record<string, unknown>)
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
+		const body = Object.entries(v as JsonObject)
 			.map(([k, val]) => `<key>${escapeXml(k)}</key>\n${enc(val)}`)
 			.join("\n");
 		return `<dict>\n${body}\n</dict>`;

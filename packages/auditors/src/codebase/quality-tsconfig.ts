@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import type { FindingInput } from "@openaudit/core";
+import type { FindingInput, JsonObject } from "@openaudit/core";
 
 import type { FilePath, SourceText } from "./quality-types";
 import {
@@ -53,7 +53,7 @@ export const checkTsconfig = (file: SourceFile): FindingInput | undefined => {
 
 /* ------------------------------ tsconfig flags ----------------------------- */
 
-type CompilerOptions = Readonly<Record<string, unknown>>;
+type CompilerOptions = Readonly<JsonObject>;
 type TsconfigTexts = ReadonlyMap<FilePath, SourceText>;
 
 interface ResolvedOptions {
@@ -84,7 +84,7 @@ export const resolveTsconfigOptions = (
 ): ResolvedOptions => {
 	const json = parseJsonc(texts.get(path) ?? "");
 	if (!isRecord(json) || depth > 6) return { options: {}, complete: false };
-	let options: Record<string, unknown> = {};
+	let options: JsonObject = {};
 	let complete = true;
 	for (const parent of extendsList(json.extends)) {
 		const resolved = resolveExtends(path, parent, texts);
@@ -158,7 +158,7 @@ interface TsProject {
 	readonly options: CompilerOptions;
 }
 
-const listsNoFiles = (json: Readonly<Record<string, unknown>>) =>
+const listsNoFiles = (json: Readonly<JsonObject>) =>
 	Array.isArray(json.files) && json.files.length === 0;
 
 /** A tsconfig.json project whose options could be resolved completely. */

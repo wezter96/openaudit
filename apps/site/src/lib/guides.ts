@@ -27,7 +27,12 @@ export interface Guide {
 	readonly file: string;
 }
 
-type FrontMatter = Partial<Record<string, unknown>>;
+type FrontMatterScalar = string | number | boolean | null;
+type FrontMatterValue =
+	FrontMatterScalar | ReadonlyArray<FrontMatterValue> | FrontMatter;
+interface FrontMatter {
+	readonly [key: string]: FrontMatterValue | undefined;
+}
 /** A guide's file name in src/guides/, such as `mcp-security.md`. */
 type FileName = string;
 /** A front matter key. */
@@ -86,6 +91,7 @@ const load = (folder: Folder, name: FileName): Guide => {
 	const text = readFileSync(join(ROOT, file), "utf8");
 	const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
 	if (!m) throw new Error(`${file}: no front matter`);
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const meta = parse(m[1] ?? "") as FrontMatter;
 	const guide: Guide = {
 		slug: name.replace(/\.md$/, ""),
@@ -113,4 +119,4 @@ export const loadPages = (folder: Folder): ReadonlyArray<Guide> =>
 
 export const guides = loadPages("apps/site/src/guides");
 
-export const guidePath = (slug: Slug) => `/guides/${slug}/`;
+export const guidePath = (slug: Slug): string => `/guides/${slug}/`;

@@ -15,6 +15,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
 	return (
 		<Sonner
+			// SAFETY: next-themes returns "light" | "dark" | "system", matching ToasterProps["theme"].
 			theme={theme as NonNullable<ToasterProps["theme"]>}
 			className="toaster group"
 			icons={{

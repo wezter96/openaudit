@@ -1,6 +1,8 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	redact,
 	skip,
 } from "@openaudit/core";
@@ -26,18 +28,18 @@ const CIS_DOCKER = "https://www.cisecurity.org/benchmark/docker";
 const OWASP_DOCKER =
 	"https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html";
 
-const DATABASE_PORTS: Record<number, string> = {
-	5432: "PostgreSQL",
-	3306: "MySQL/MariaDB",
-	27017: "MongoDB",
-	6379: "Redis",
-	9200: "Elasticsearch",
-	9300: "Elasticsearch",
-	5984: "CouchDB",
-	11211: "Memcached",
-	1433: "SQL Server",
-	9042: "Cassandra",
-};
+const DATABASE_PORTS = new Map<number, string>([
+	[5432, "PostgreSQL"],
+	[3306, "MySQL/MariaDB"],
+	[27017, "MongoDB"],
+	[6379, "Redis"],
+	[9200, "Elasticsearch"],
+	[9300, "Elasticsearch"],
+	[5984, "CouchDB"],
+	[11211, "Memcached"],
+	[1433, "SQL Server"],
+	[9042, "Cassandra"],
+]);
 const LOOPBACK_RE = /^(127\.\d+\.\d+\.\d+|localhost|\[?::1\]?)$/;
 const CRITICAL_CAPS = new Set(["ALL", "SYS_ADMIN"]);
 const RISKY_CAPS = new Set([
@@ -105,13 +107,13 @@ const stripBrackets = (raw: string | undefined): string | undefined =>
 const parseContainerPort = (part: string): number | undefined =>
 	Number.parseInt(part.split("-")[0] ?? "", 10) || undefined;
 
-const parseLongPort = (long: Record<string, unknown>): PortBinding => ({
+const parseLongPort = (long: JsonObject): PortBinding => ({
 	hostIp: long.host_ip === undefined ? undefined : String(long.host_ip),
 	container: Number.parseInt(String(long.target ?? ""), 10) || undefined,
 });
 
 /** Parses short (`127.0.0.1:5432:5432/tcp`) and long port syntax. */
-export const parsePort = (entry: unknown): PortBinding => {
+export const parsePort = (entry: JsonValue | undefined): PortBinding => {
 	const long = asRecord(entry);
 	if (long) return parseLongPort(long);
 	const spec = String(entry).replace(/\/(tcp|udp|sctp)$/, "");
@@ -122,13 +124,13 @@ export const parsePort = (entry: unknown): PortBinding => {
 	};
 };
 
-const envEntries = (
-	env: unknown,
-): Array<{
-	key: string;
-	value: string | undefined;
-	index: string | number;
-}> => {
+interface RawEnvEntry {
+	readonly key: string;
+	readonly value: string | undefined;
+	readonly index: string | number;
+}
+
+const envEntries = (env: JsonValue | undefined): RawEnvEntry[] => {
 	const map = asRecord(env);
 	if (map)
 		return Object.entries(map).map(([key, value]) => ({
@@ -145,7 +147,7 @@ const envEntries = (
 	});
 };
 
-const volumeSource = (v: unknown): string => {
+const volumeSource = (v: JsonValue | undefined): string => {
 	const long = asRecord(v);
 	if (long) return String(long.source ?? "");
 	return String(v).split(":")[0] ?? "";
@@ -163,7 +165,7 @@ interface Service {
 	readonly file: FilePath;
 	readonly doc: YamlDoc;
 	readonly name: string;
-	readonly svc: Record<string, unknown>;
+	readonly svc: JsonObject;
 }
 
 type ServiceRule = (service: Service) => FindingInput[];
@@ -349,7 +351,8 @@ const isLoopback = (hostIp: string | undefined): boolean => {
 const databasePortFindings: ServiceRule = (service) =>
 	asArray(service.svc.ports).flatMap((p, i) => {
 		const { hostIp, container } = parsePort(p);
-		const db = container === undefined ? undefined : DATABASE_PORTS[container];
+		const db =
+			container === undefined ? undefined : DATABASE_PORTS.get(container);
 		if (!db || isLoopback(hostIp)) return [];
 		return [
 			at(service, ["ports", i], {
@@ -370,7 +373,7 @@ const databasePortFindings: ServiceRule = (service) =>
 	});
 
 /** The service's pulled image, unless it is built locally or interpolated. */
-const pulledImage = (svc: Record<string, unknown>): string | undefined => {
+const pulledImage = (svc: JsonObject): string | undefined => {
 	if (typeof svc.image !== "string") return undefined;
 	if (svc.build !== undefined) return undefined;
 	return svc.image.includes("$") ? undefined : svc.image;
@@ -395,7 +398,7 @@ const mutableImageFindings: ServiceRule = (service) => {
 	];
 };
 
-const hasRestartPolicy = (svc: Record<string, unknown>) =>
+const hasRestartPolicy = (svc: JsonObject) =>
 	svc.restart !== undefined ||
 	asRecord(svc.deploy)?.restart_policy !== undefined;
 

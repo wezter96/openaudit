@@ -5,6 +5,8 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -88,7 +90,7 @@ interface NpmManifestBuilder {
 
 const addNpmDependencies = (
 	b: NpmManifestBuilder,
-	deps: unknown,
+	deps: JsonValue | undefined,
 	into: DependencyGroup,
 ): void => {
 	if (!isRecord(deps)) return;
@@ -109,7 +111,7 @@ const addNpmDependencies = (
 export const guarddogNpmManifest = (
 	text: FileText,
 ): GuarddogManifest | undefined => {
-	let json: unknown;
+	let json: JsonValue | undefined;
 	try {
 		json = JSON.parse(text);
 	} catch {
@@ -172,8 +174,7 @@ export const guarddogRequirements = (
 };
 
 const LEVELS: ReadonlyArray<string> = ["low", "medium", "high"];
-const levelOf = (risk: Record<string, unknown>) =>
-	LEVELS.indexOf(str(risk.severity) ?? "");
+const levelOf = (risk: JsonObject) => LEVELS.indexOf(str(risk.severity) ?? "");
 const LABELS: Record<
 	string,
 	{ readonly text: string; readonly severity: Severity }
@@ -233,7 +234,7 @@ const threats = (result: Json) =>
 		.sort((a, b) => levelOf(b) - levelOf(a));
 
 const flaggedPackage = (
-	entry: unknown,
+	entry: JsonValue | undefined,
 	target: GuarddogTarget,
 ): FlaggedPackage | undefined => {
 	if (!isRecord(entry) || !isRecord(entry.result)) return undefined;
@@ -262,17 +263,26 @@ const flaggedPackage = (
 	};
 };
 
+const SEVERITY_MAP = new Map<string, Severity>([
+	["critical", "critical"],
+	["high", "high"],
+	["medium", "medium"],
+	["low", "low"],
+	["info", "info"],
+]);
+
 const metadataFinding = (
 	pkg: FlaggedPackage,
 	risk: Json,
 	rule: string,
 ): FindingInput => {
 	const description = str(risk.threat_description) || ruleWords(rule);
-	const level = LEVELS[levelOf(risk)] as Severity | undefined;
+	const rawLevel = LEVELS[levelOf(risk)] ?? "medium";
+	const level = SEVERITY_MAP.get(rawLevel) ?? "medium";
 	return {
 		ruleId: `code.guarddog/${kebab(rule)}`,
 		title: `${pkg.at}: ${ruleWords(rule)} (GuardDog)`,
-		severity: lower(level ?? "medium"),
+		severity: lower(level),
 		category: "supply-chain",
 		message: `${pkg.rated} ${description}`,
 		location: pkg.location,
@@ -292,8 +302,8 @@ const metadataFindings = (
 	const seen = new Set<string>();
 	const findings: FindingInput[] = [];
 	for (const risk of risks) {
-		const rule = str(risk.threat_rule) as string;
-		if (seen.has(rule)) continue;
+		const rule = str(risk.threat_rule);
+		if (!rule || seen.has(rule)) continue;
 		seen.add(rule);
 		findings.push(metadataFinding(pkg, risk, rule));
 	}
@@ -304,7 +314,8 @@ const metadataFindings = (
 const locationsByRule = (code: ReadonlyArray<Json>) => {
 	const byRule = new Map<string, string[]>();
 	for (const risk of code) {
-		const rule = str(risk.threat_rule) as string;
+		const rule = str(risk.threat_rule);
+		if (!rule) continue;
 		const where = str(risk.threat_location);
 		const list = byRule.get(rule) ?? [];
 		if (where && !list.includes(where)) list.push(where);
@@ -375,7 +386,7 @@ const byLineThenRule = (a: FindingInput, b: FindingInput) =>
  * Capabilities on their own are normal package behaviour and are ignored.
  */
 export const parseGuarddogReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	target: GuarddogTarget,
 ): FindingInput[] =>
 	arr(json)

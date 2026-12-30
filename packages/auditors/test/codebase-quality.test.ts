@@ -230,6 +230,7 @@ const WORKFLOW = (run: string) => ({
 	path: ".github/workflows/ci.yml",
 	text: `name: CI\non: push\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@v4\n      - run: ${run}\n`,
 });
+// SAFETY: test double or fixture satisfies the fields exercised by this test.
 const NO_HELPERS = { helpers: [] as { path: string; text: string }[] };
 const langs = (entries: Record<string, number>) =>
 	new Map(Object.entries(entries));

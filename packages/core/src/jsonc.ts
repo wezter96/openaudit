@@ -66,13 +66,15 @@ const stringEnd = (text: string, start: number): number => {
 	return j + 1;
 };
 
+import { type JsonValue, parseJsonValue } from "./json";
+
 /**
  * Parses JSON with comments and trailing commas. Returns undefined when the
  * text is not valid JSONC.
  */
-export const parseJsonc = (text: string): unknown => {
+export const parseJsonc = (text: string): JsonValue | undefined => {
 	try {
-		return JSON.parse(stripJsonc(text));
+		return parseJsonValue(stripJsonc(text));
 	} catch {
 		return undefined;
 	}

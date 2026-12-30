@@ -4,15 +4,15 @@
  */
 import { type Auditor, auditors, playbooks, TARGET_LABEL } from "./site";
 
-const TARGET_ARG: Record<string, string> = {
-	codebase: ".",
-	url: "https://example.com",
-	webapp: "https://example.com --browser",
-	container: "image:nginx:1.27",
-	iac: ".",
-	mobile: "./app-release.apk",
-	cloud: "cloud:aws",
-};
+const TARGET_ARG = new Map<string, string>([
+	["codebase", "."],
+	["url", "https://example.com"],
+	["webapp", "https://example.com --browser"],
+	["container", "image:nginx:1.27"],
+	["iac", "."],
+	["mobile", "./app-release.apk"],
+	["cloud", "cloud:aws"],
+]);
 
 const howItRuns = (a: Auditor) => {
 	if (a.engine === "builtin")
@@ -35,7 +35,7 @@ export const auditorView = (a: Auditor) => {
 	return {
 		pageTitle: shared ? `${a.title}, ${TARGET_LABEL[first] ?? a.id}` : a.title,
 		playbook: playbooks.find((p) => p.id === a.id),
-		command: `bunx @openaudit/cli ${TARGET_ARG[first] ?? "."} --only ${a.id}${a.engine === "agentic" && !a.optIn ? " --agentic" : ""}`,
+		command: `bunx @openaudit/cli ${TARGET_ARG.get(first) ?? "."} --only ${a.id}${a.engine === "agentic" && !a.optIn ? " --agentic" : ""}`,
 		how: howItRuns(a),
 		related: auditors.filter((o) => isRelated(a, o)).slice(0, 8),
 		runs: a.optIn

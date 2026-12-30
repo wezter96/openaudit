@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { Parser } from "htmlparser2";
 
 import {
@@ -160,8 +161,8 @@ const isDict = (v: PlistValue | undefined): v is PlistDict =>
 	typeof v === "object" &&
 	v !== null &&
 	!Array.isArray(v) &&
-	!(v instanceof Date) &&
-	!(v instanceof Uint8Array);
+	!Predicate.isDate(v) &&
+	!Predicate.isUint8Array(v);
 
 /** Narrows a plist value to a dictionary. */
 export const asDict = (v: PlistValue | undefined): PlistDict | undefined =>

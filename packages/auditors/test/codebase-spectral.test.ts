@@ -6,6 +6,8 @@ import {
 	type ExecResult,
 	type FindingInput,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -20,7 +22,7 @@ import {
 import { fixture } from "./helpers";
 import { findingsOf, findingWith, firstResult, must } from "./must";
 
-const recorded: unknown = JSON.parse(
+const recorded: JsonValue = parseJsonValue(
 	readFileSync(fixture("api", "spectral", "spectral-output.json"), "utf8"),
 );
 

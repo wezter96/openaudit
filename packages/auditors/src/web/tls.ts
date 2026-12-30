@@ -4,11 +4,12 @@ import {
 	type AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	requireUrl,
 	type Severity,
 	type SkipAudit,
 } from "@openaudit/core";
-import { Effect, type Result } from "effect";
+import { Effect, Predicate, type Result } from "effect";
 
 import { snippetOf } from "./dom";
 import {
@@ -39,7 +40,8 @@ export interface TlsInfo {
 
 const nameOf = (o: unknown): string | undefined => {
 	if (!o || typeof o !== "object") return undefined;
-	const rec = o as Record<string, unknown>;
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
+	const rec = o as JsonObject;
 	const cn = rec.CN ?? rec.O;
 	return Array.isArray(cn)
 		? String(cn[0])
@@ -55,7 +57,7 @@ const hostnameErrorOf = (
 	try {
 		return tls.checkServerIdentity(host, cert)?.message;
 	} catch (e) {
-		return e instanceof Error ? e.message : String(e);
+		return Predicate.isError(e) ? e.message : String(e);
 	}
 };
 
@@ -63,6 +65,7 @@ const hostnameErrorOf = (
 const authErrorCode = (authError: unknown): string | undefined => {
 	if (authError === null || authError === undefined) return undefined;
 	if (typeof authError === "string") return authError;
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	return (authError as Error & { code?: string }).code ?? String(authError);
 };
 

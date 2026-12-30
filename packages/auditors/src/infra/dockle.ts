@@ -16,11 +16,11 @@ const CHECKPOINTS =
 	"https://github.com/goodwithtech/dockle/blob/master/CHECKPOINT.md";
 
 /** FATAL/WARN/INFO are findings; SKIP and PASS are not. */
-const LEVEL: Record<string, Severity> = {
-	FATAL: "high",
-	WARN: "medium",
-	INFO: "low",
-};
+const LEVEL = new Map<string, Severity>([
+	["FATAL", "high"],
+	["WARN", "medium"],
+	["INFO", "low"],
+]);
 
 /** Hygiene checks that are not security controls. */
 const BEST_PRACTICES = new Set([
@@ -40,7 +40,7 @@ export const parseDockleReport = (
 	return arr(json.details).flatMap((raw): FindingInput[] => {
 		if (!isRecord(raw)) return [];
 		const code = str(raw.code);
-		const severity = LEVEL[String(raw.level).toUpperCase()];
+		const severity = LEVEL.get(String(raw.level).toUpperCase());
 		if (!code || !severity) return [];
 		const title = str(raw.title) ?? code;
 		const category: Category = BEST_PRACTICES.has(code)

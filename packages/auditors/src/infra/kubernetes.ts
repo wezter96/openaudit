@@ -2,6 +2,8 @@ import {
 	type AuditContext,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	redact,
 	type Severity,
 	skip,
@@ -30,16 +32,16 @@ const SECURITY_CONTEXT =
 	"https://kubernetes.io/docs/tasks/configure-pod-container/security-context/";
 const CIS = "https://www.cisecurity.org/benchmark/kubernetes";
 
-const WORKLOADS: Record<string, YamlPath> = {
-	Pod: ["spec"],
-	Deployment: ["spec", "template", "spec"],
-	StatefulSet: ["spec", "template", "spec"],
-	DaemonSet: ["spec", "template", "spec"],
-	ReplicaSet: ["spec", "template", "spec"],
-	ReplicationController: ["spec", "template", "spec"],
-	Job: ["spec", "template", "spec"],
-	CronJob: ["spec", "jobTemplate", "spec", "template", "spec"],
-};
+const WORKLOADS = new Map<string, YamlPath>([
+	["Pod", ["spec"]],
+	["Deployment", ["spec", "template", "spec"]],
+	["StatefulSet", ["spec", "template", "spec"]],
+	["DaemonSet", ["spec", "template", "spec"]],
+	["ReplicaSet", ["spec", "template", "spec"]],
+	["ReplicationController", ["spec", "template", "spec"]],
+	["Job", ["spec", "template", "spec"]],
+	["CronJob", ["spec", "jobTemplate", "spec", "template", "spec"]],
+]);
 
 const BATCH = new Set(["Job", "CronJob", "Pod"]);
 
@@ -62,22 +64,29 @@ const DANGEROUS_CAPS = new Set([
 /** A workspace-relative manifest path. */
 type FilePath = string;
 
-const isObject = (value: unknown): value is object =>
-	value !== null && typeof value === "object";
+const isObject = (value: unknown): value is JsonObject =>
+	value !== null && typeof value === "object" && !Array.isArray(value);
 
-const hasOwnKey = (
-	value: unknown,
+const stepIn = (
+	cur: JsonValue | undefined,
 	key: string | number,
-): value is Record<string | number, unknown> =>
-	isObject(value) && Object.hasOwn(value, key);
+): JsonValue | undefined => {
+	if (Array.isArray(cur)) return typeof key === "number" ? cur[key] : undefined;
+	if (!isObject(cur) || typeof key !== "string" || !Object.hasOwn(cur, key))
+		return undefined;
+	// Reads own properties only; nothing is assigned into the object.
+	// nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop
+	return cur[key];
+};
 
-const getIn = (value: unknown, path: YamlPath): unknown => {
+const getIn = (
+	value: JsonValue | undefined,
+	path: YamlPath,
+): JsonValue | undefined => {
 	let cur = value;
 	for (const key of path) {
-		if (!hasOwnKey(cur, key)) return undefined;
-		// Reads own properties only; nothing is assigned into the object.
-		// nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop
-		cur = cur[key];
+		cur = stepIn(cur, key);
+		if (cur === undefined) return undefined;
 	}
 	return cur;
 };
@@ -104,23 +113,23 @@ interface Workload {
 	readonly kind: string;
 	/** "Kind `name`", for messages. */
 	readonly subject: string;
-	readonly spec: Record<string, unknown>;
+	readonly spec: JsonObject;
 	readonly specPath: YamlPath;
-	readonly podSc: Record<string, unknown>;
+	readonly podSc: JsonObject;
 	readonly line: (path: YamlPath) => number;
 }
 
 /** One container of a workload's pod spec. */
 interface Container {
 	readonly workload: Workload;
-	readonly spec: Record<string, unknown>;
+	readonly spec: JsonObject;
 	readonly isInit: boolean;
 	readonly path: YamlPath;
 	/** "Container `name` in Kind `name`", for messages. */
 	readonly where: string;
-	readonly sc: Record<string, unknown>;
+	readonly sc: JsonObject;
 	readonly scPath: YamlPath;
-	readonly caps: Record<string, unknown>;
+	readonly caps: JsonObject;
 }
 
 const at = (w: Workload, path: YamlPath) => ({
@@ -211,7 +220,7 @@ const privilegedFindings = (c: Container): FindingInput[] => {
 	];
 };
 
-const isNonRootUid = (uid: unknown): boolean =>
+const isNonRootUid = (uid: JsonValue | undefined): boolean =>
 	typeof uid === "number" && uid > 0;
 
 /** Container settings override the pod's. */
@@ -402,12 +411,12 @@ const probesMissingFindings = (c: Container): FindingInput[] => {
 /** `$(VAR)` and `${VAR}` reference other variables rather than holding a value. */
 const isEnvReference = (value: string): boolean => /^\$\(|^\$\{/.test(value);
 
-const isLiteralValue = (value: unknown): value is string =>
+const isLiteralValue = (value: JsonValue | undefined): value is string =>
 	typeof value === "string" && value.length >= 4 && !isEnvReference(value);
 
 /** An env var with a secret-looking name and a literal value. */
 const literalSecretEnv = (
-	raw: unknown,
+	raw: JsonValue | undefined,
 ): { readonly name: string; readonly value: string } | undefined => {
 	const env = asRecord(raw);
 	if (typeof env?.name !== "string") return undefined;
@@ -542,7 +551,7 @@ const EXPOSED_SERVICE_TYPES = new Set<unknown>(["LoadBalancer", "NodePort"]);
 
 const auditService = (
 	{ file, doc, name }: ManifestDoc,
-	value: Record<string, unknown>,
+	value: JsonObject,
 ): FindingInput[] => {
 	const type = asRecord(value.spec)?.type;
 	if (!EXPOSED_SERVICE_TYPES.has(type)) return [];
@@ -574,10 +583,10 @@ const auditDoc = (file: FilePath, doc: YamlDoc): FindingInput[] => {
 	const kind = value.kind;
 	// Kubernetes `List` wrappers are rare in source; skip rather than recurse.
 	if (kind === "List") return [];
-	const name =
-		(asRecord(value.metadata)?.name as string | undefined) ?? "unnamed";
+	const rawMeta = asRecord(value.metadata);
+	const name = typeof rawMeta?.name === "string" ? rawMeta.name : "unnamed";
 	const manifest: ManifestDoc = { file, doc, kind, name };
-	const specPath = WORKLOADS[kind];
+	const specPath = WORKLOADS.get(kind);
 	if (specPath) return auditWorkload(manifest, specPath);
 	if (RBAC_KINDS.has(kind)) return auditRbac(manifest);
 	if (kind === "Service") return auditService(manifest, value);

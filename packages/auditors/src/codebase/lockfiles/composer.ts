@@ -1,4 +1,4 @@
-import type { FindingInput } from "@openaudit/core";
+import type { FindingInput, JsonObject } from "@openaudit/core";
 
 import { cweUrl, isRecord, type SourceFile, truncate } from "../util";
 import {
@@ -36,7 +36,7 @@ const repositoryList = (repositories: unknown): unknown[] => {
 const repositoryFinding = (
 	file: SourceFile,
 	lineOf: (needle: string) => number | undefined,
-	repo: Record<string, unknown>,
+	repo: JsonObject,
 ): FindingInput | undefined => {
 	const type = (str(repo.type) ?? "").toLowerCase();
 	const url = str(repo.url);
@@ -106,7 +106,7 @@ export const composerJsonFindings = (file: SourceFile): FindingInput[] => {
 };
 
 /** The `dist` and `source` URLs of a composer.lock package. */
-const packageUrls = (p: Record<string, unknown>): string[] =>
+const packageUrls = (p: JsonObject): string[] =>
 	(["dist", "source"] as const).flatMap((field) => {
 		const download = p[field];
 		const url = isRecord(download) ? str(download.url) : undefined;

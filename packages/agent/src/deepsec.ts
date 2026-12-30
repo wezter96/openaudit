@@ -15,6 +15,9 @@ import {
 	defineAuditor,
 	type FindingInput,
 	GIT_HARDENING_ENV,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -237,15 +240,15 @@ export const deepsecCommands = (
 /*                                   Parsing                                  */
 /* -------------------------------------------------------------------------- */
 
-const SEVERITY: Record<string, Severity> = {
-	CRITICAL: "critical",
-	HIGH: "high",
-	MEDIUM: "medium",
-	LOW: "low",
+const SEVERITY = new Map<string, Severity>([
+	["CRITICAL", "critical"],
+	["HIGH", "high"],
+	["MEDIUM", "medium"],
+	["LOW", "low"],
 	// Non-security bugs deepsec noticed while reviewing.
-	HIGH_BUG: "medium",
-	BUG: "low",
-};
+	["HIGH_BUG", "medium"],
+	["BUG", "low"],
+]);
 
 const RESOLVED = new Set([
 	"false-positive",
@@ -254,13 +257,13 @@ const RESOLVED = new Set([
 	"duplicate",
 ]);
 
-const str = (v: unknown): string | undefined =>
+const str = (v: JsonValue | undefined): string | undefined =>
 	typeof v === "string" && v.length > 0 ? v : undefined;
 
-const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+const isPlainObject = (v: unknown): v is JsonObject =>
 	!!v && typeof v === "object" && !Array.isArray(v);
 
-const obj = (v: unknown): Record<string, unknown> | undefined =>
+const obj = (v: JsonValue | undefined): JsonObject | undefined =>
 	isPlainObject(v) ? v : undefined;
 
 const clip = (s: Markdown) =>
@@ -294,8 +297,8 @@ const slugOf = (raw: VulnSlug | undefined): string =>
 
 /** One exported item with its `metadata` object. */
 interface ExportEntry {
-	readonly item: Record<string, unknown>;
-	readonly meta: Record<string, unknown>;
+	readonly item: JsonObject;
+	readonly meta: JsonObject;
 }
 
 /** deepsec's severity and revalidation for one item. */
@@ -306,16 +309,16 @@ interface Triage {
 	readonly reasoning: Markdown | undefined;
 }
 
-const parseJson = (input: unknown): unknown => {
+const parseJson = (input: JsonValue | undefined): JsonValue | undefined => {
 	if (typeof input !== "string") return input;
 	try {
-		return JSON.parse(input);
+		return parseJsonValue(input);
 	} catch {
 		return undefined;
 	}
 };
 
-const exportEntry = (item: unknown): ExportEntry | undefined => {
+const exportEntry = (item: JsonValue | undefined): ExportEntry | undefined => {
 	const o = obj(item);
 	const meta = obj(o?.metadata);
 	return o && meta ? { item: o, meta } : undefined;
@@ -335,11 +338,13 @@ const confidenceOf = (
 /** CWE numbers mentioned in `text`, deduplicated in order. */
 const cwesIn = (text: Markdown): string[] => [
 	...new Set(
-		[...text.matchAll(/\bCWE-(\d{1,5})\b/gi)].map((m) => m[1] as string),
+		[...text.matchAll(/\bCWE-(\d{1,5})\b/gi)].flatMap((m) =>
+			m[1] ? [m[1]] : [],
+		),
 	),
 ];
 
-const locationOf = (meta: Record<string, unknown>) => {
+const locationOf = (meta: JsonObject) => {
 	const lines = Array.isArray(meta.lineNumbers)
 		? meta.lineNumbers.filter((n): n is number => Number.isInteger(n) && n > 0)
 		: [];
@@ -397,11 +402,13 @@ const toFinding = (
 };
 
 /** One exported item as a finding, or undefined when it is unusable or resolved. */
-const deepsecFinding = (raw: unknown): FindingInput | undefined => {
+const deepsecFinding = (
+	raw: JsonValue | undefined,
+): FindingInput | undefined => {
 	const entry = exportEntry(raw);
 	if (!entry) return undefined;
 	const sevRaw = str(entry.meta.severity) ?? str(entry.item.severity) ?? "";
-	const severity = SEVERITY[sevRaw];
+	const severity = SEVERITY.get(sevRaw);
 	if (!severity) return undefined;
 	const reval = obj(entry.meta.revalidation);
 	const verdict = str(reval?.verdict);
@@ -421,7 +428,9 @@ const deepsecFinding = (raw: unknown): FindingInput | undefined => {
  * Triage priorities (P0-P2) are not part of the export, so severity comes from
  * deepsec's own CRITICAL/HIGH/MEDIUM/LOW scale.
  */
-export const parseDeepsecExport = (input: unknown): FindingInput[] => {
+export const parseDeepsecExport = (
+	input: JsonValue | undefined,
+): FindingInput[] => {
 	const data = parseJson(input);
 	if (!Array.isArray(data)) return [];
 	return data
@@ -455,19 +464,19 @@ const jsonFiles = (dir: DirPath): string[] => {
 	});
 };
 
-const readRecord = (path: FilePath): Record<string, unknown> | undefined => {
+const readRecord = (path: FilePath): JsonObject | undefined => {
 	try {
-		return obj(JSON.parse(readFileSync(path, "utf8")));
+		return obj(parseJsonValue(readFileSync(path, "utf8")));
 	} catch {
 		return undefined;
 	}
 };
 
 /** Walk `<dataRoot>/<project>/files/**` (our own temp dir, no symlinks). */
-const readRecords = (dataRoot: DirPath): Array<Record<string, unknown>> =>
+const readRecords = (dataRoot: DirPath): Array<JsonObject> =>
 	jsonFiles(join(dataRoot, PROJECT_ID, "files"))
 		.map(readRecord)
-		.filter((r): r is Record<string, unknown> => r !== undefined);
+		.filter((r): r is JsonObject => r !== undefined);
 
 /** Chunk files travel through a comma-separated flag: keep them boring. */
 const passableFile = (path: ReportedPath | undefined): path is string =>
@@ -502,7 +511,7 @@ const isCost = (c: unknown): c is number =>
 	typeof c === "number" && Number.isFinite(c);
 
 /** The finite `costUsd` values of one record's analyses. */
-const costsOf = (record: Record<string, unknown>): number[] =>
+const costsOf = (record: JsonObject): number[] =>
 	Array.isArray(record.analysisHistory)
 		? record.analysisHistory.map((h) => obj(h)?.costUsd).filter(isCost)
 		: [];
@@ -652,7 +661,7 @@ const readExport = (exportFile: FilePath): string | undefined => {
 const review = (job: DeepsecJob) =>
 	Effect.gen(function* () {
 		const files = yield* filesToReview(job);
-		if (files.length === 0) return [] as FindingInput[];
+		if (files.length === 0) return [];
 		yield* processChunks(job, files);
 		yield* checkExit("export", yield* job.run(job.cmds.export, 120_000));
 		const json = readExport(job.exportFile);

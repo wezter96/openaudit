@@ -112,6 +112,7 @@ class Reader {
 		const start = this.i;
 		this.stringEnd(start);
 		try {
+			// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 			return JSON.parse(this.text.slice(start, this.i)) as string;
 		} catch {
 			throw new Bad("invalid escape or control character in a string", start);

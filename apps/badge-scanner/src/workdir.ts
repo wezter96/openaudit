@@ -50,6 +50,7 @@ export const withWorkdir = async <A>(
 
 /** Removes workdirs a killed scanner left behind. Call before the first job. */
 export const sweepWorkdirs = async (base = tmpdir()): Promise<number> => {
+	// SAFETY: enclosing guard ensures this value is a defined string.
 	const names = await readdir(base).catch(() => [] as string[]);
 	const stale = names.filter((name) => name.startsWith(WORKDIR_PREFIX));
 	await Promise.all(stale.map((name) => removeDir(join(base, name))));

@@ -201,6 +201,7 @@ const writeSkills = async ({ repo, base, write }: Out): Promise<Skill[]> => {
 /* ---------------------------------------------------------- API catalog */
 
 const writeApiCatalog = async ({ dist, at, write, mcpUrl }: Out) => {
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	const openapi = (await Bun.file(join(dist, "openapi.json")).json()) as {
 		servers: { url: string }[];
 	};

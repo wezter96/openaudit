@@ -356,6 +356,7 @@ describe("mcp over http", () => {
 			token: TOKEN,
 			allowPrivateTargets: true,
 		});
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		expect((await detect(optOut, priv[0] as string)).isError).toBeFalsy();
 		expect((await detect(optOut, "http://[fd00::1]/")).isError).toBeFalsy();
 
@@ -466,13 +467,14 @@ describe("mcp over http", () => {
 		const b = await connect(h);
 		const res = await audit(a, join(root, "proj"));
 		const id = res.structuredContent?.reportId ?? "";
+		// SAFETY: run_audit returns structuredContent containing the Report object.
 		const fp = (
-			res.structuredContent as unknown as {
-				report: {
+			res.structuredContent as {
+				report?: {
 					results: Array<{ findings: Array<{ fingerprint: string }> }>;
 				};
 			}
-		).report.results.flatMap((r) => r.findings)[0]?.fingerprint;
+		).report?.results.flatMap((r) => r.findings)[0]?.fingerprint;
 		expect(fp).toBeDefined();
 		const theirs = [
 			["get_report", { reportId: id }],
@@ -500,6 +502,7 @@ describe("mcp over http", () => {
 	test("a shared store cannot be injected into HTTP sessions", async () => {
 		const { ReportStore } = await import("../src");
 		const shared = new ReportStore();
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const h = await start({
 			server: { auditors: [fixtureAuditor], playbooks: [], store: shared },
 		} as HttpServerOptions);
@@ -529,6 +532,7 @@ describe("mcp over http", () => {
 			"../outside/secret.txt",
 		];
 		for (const file of files) {
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			const sub = (await c.callTool({
 				name: "submit_findings",
 				arguments: {
@@ -547,15 +551,20 @@ describe("mcp over http", () => {
 				},
 			})) as { structuredContent?: { reportId?: string } };
 			const rid = sub.structuredContent?.reportId ?? id;
-			const rep = (await c.callTool({
+			const rawRep = await c.callTool({
 				name: "get_report",
 				arguments: { reportId: rid, format: "json" },
-			})) as unknown as {
-				structuredContent: {
-					content: string;
-				};
-			};
-			const parsed = JSON.parse(rep.structuredContent.content) as {
+			});
+			const sc = rawRep.structuredContent;
+			const contentText =
+				sc &&
+				typeof sc === "object" &&
+				"content" in sc &&
+				typeof sc.content === "string"
+					? sc.content
+					: "";
+			// SAFETY: parsed JSON payload conforms to the expected boundary shape.
+			const parsed = JSON.parse(contentText) as {
 				results: Array<{
 					findings: Array<{ title: string; fingerprint: string }>;
 				}>;
@@ -598,6 +607,7 @@ describe("mcp over http", () => {
 		const { existsSync } = await import("node:fs");
 		expect(existsSync(join(root, "proj", ".openaudit"))).toBe(false);
 		// html comes back inline instead of as a server-side path
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const html = (await c.callTool({
 			name: "get_report",
 			arguments: {
@@ -626,8 +636,9 @@ describe("mcp over http", () => {
 		const h3 = await start({ persistReports: true });
 		const c3 = await connect(h3);
 		const r3 = await audit(c3, join(root, "proj"));
+		// SAFETY: run_audit with persistReports returns reportPath in structuredContent.
 		expect(
-			(r3.structuredContent as unknown as { reportPath?: string }).reportPath,
+			(r3.structuredContent as { reportPath?: string }).reportPath,
 		).toContain(join(root, "proj", ".openaudit", "reports"));
 		await c3.close();
 	});

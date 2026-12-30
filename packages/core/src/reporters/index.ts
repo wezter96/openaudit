@@ -54,8 +54,10 @@ export const FORMAT_EXTENSIONS: Record<ReportFormat, string> = {
 	csv: "csv",
 };
 
+const REPORT_FORMAT_SET: ReadonlySet<string> = new Set(REPORT_FORMATS);
+
 export const isReportFormat = (value: string): value is ReportFormat =>
-	(REPORT_FORMATS as ReadonlyArray<string>).includes(value);
+	REPORT_FORMAT_SET.has(value);
 
 /** Renders a report in any format with default options. */
 export const renderReport = (

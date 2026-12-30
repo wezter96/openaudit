@@ -3,6 +3,9 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	requireWorkspace,
 	skip,
 } from "@openaudit/core";
@@ -13,6 +16,7 @@ import {
 	type OsvAffected,
 	type OsvVuln,
 	osvSeverity,
+	toOsvVuln,
 } from "./dependencies-severity";
 import {
 	baseName,
@@ -79,18 +83,18 @@ const NODE_MODULES = "node_modules/";
 /** A lockfile v2+ `packages` entry installed under node_modules (not a link). */
 const isInstalledPackage = (
 	key: FilePath,
-	value: unknown,
-): value is Record<string, unknown> =>
+	value: JsonValue | undefined,
+): value is JsonObject =>
 	key.includes(NODE_MODULES) && isRecord(value) && !value.link;
 
-const installedName = (key: FilePath, value: Record<string, unknown>) =>
+const installedName = (key: FilePath, value: JsonObject) =>
 	typeof value.name === "string"
 		? value.name
 		: key.slice(key.lastIndexOf(NODE_MODULES) + NODE_MODULES.length);
 
 /** Lockfile v2+: a flat `packages` map keyed by install path. */
 const packageLockPackages = (
-	packages: Record<string, unknown>,
+	packages: JsonObject,
 	file: FilePath,
 ): Array<Dependency | undefined> =>
 	Object.entries(packages).map(([key, value]) =>
@@ -101,7 +105,7 @@ const packageLockPackages = (
 
 /** Lockfile v1: a nested `dependencies` tree, flattened depth-first. */
 const packageLockTree = (
-	deps: Record<string, unknown>,
+	deps: JsonObject,
 	file: FilePath,
 ): Array<Dependency | undefined> =>
 	Object.entries(deps).flatMap(([name, value]) => {
@@ -122,7 +126,7 @@ export const parsePackageLock: LockfileParser = (text, file) => {
 	return [];
 };
 
-const bunLockDependency = (value: unknown, file: FilePath) => {
+const bunLockDependency = (value: JsonValue | undefined, file: FilePath) => {
 	if (!Array.isArray(value) || typeof value[0] !== "string") return undefined;
 	const parts = splitAt(value[0]);
 	return parts ? dep(parts[0], parts[1], "npm", file) : undefined;
@@ -240,11 +244,11 @@ const parseTomlPackages = (
 			.map((block) => tomlPackage(block, file, format)),
 	);
 
-export const parsePoetryLock = (text: FileText, file: FilePath) =>
+export const parsePoetryLock = (text: FileText, file: FilePath): Dependency[] =>
 	parseTomlPackages(text, file, { ecosystem: "PyPI", requireSource: false });
 
 /** Workspace-local crates have no `source` and are skipped. */
-export const parseCargoLock = (text: FileText, file: FilePath) =>
+export const parseCargoLock = (text: FileText, file: FilePath): Dependency[] =>
 	parseTomlPackages(text, file, {
 		ecosystem: "crates.io",
 		requireSource: true,
@@ -297,7 +301,10 @@ export const parseGemfileLock: LockfileParser = (text, file) => {
 	return compact(out);
 };
 
-const arrayField = (json: Record<string, unknown>, key: string): unknown[] => {
+const arrayField = (
+	json: JsonObject,
+	key: string,
+): ReadonlyArray<JsonValue> => {
 	const value = json[key];
 	return Array.isArray(value) ? value : [];
 };
@@ -342,7 +349,7 @@ export const parseDependencies = (file: SourceFile): Dependency[] => {
 	return parser ? parser(file.text, file.path) : [];
 };
 
-export const isManifest = (path: FilePath) =>
+export const isManifest = (path: FilePath): boolean =>
 	!isFixturePath(path) &&
 	(PARSERS.some(([re]) => re.test(path)) || baseName(path) === "package.json");
 
@@ -371,7 +378,7 @@ const URL_SPEC =
 	/^(git(\+[a-z]+)?:|git@|https?:|github:|gitlab:|bitbucket:|gist:)/i;
 const REPO_SHORTHAND = /^[\w.-]+\/[\w.-]+(#.*)?$/;
 
-const declaredSpecs = (json: Record<string, unknown>): DeclaredSpec[] =>
+const declaredSpecs = (json: JsonObject): DeclaredSpec[] =>
 	DEP_FIELDS.flatMap((field) => {
 		const deps = json[field];
 		if (!isRecord(deps)) return [];
@@ -486,7 +493,7 @@ export const fixedVersions = (vuln: OsvVuln, d: Dependency): string[] => [
 
 type Http = AuditContext["http"];
 
-const postJson = (http: Http, url: string, body: unknown) =>
+const postJson = (http: Http, url: string, body: JsonValue | undefined) =>
 	Effect.flatMap(
 		http(url, {
 			method: "POST",
@@ -498,7 +505,7 @@ const postJson = (http: Http, url: string, body: unknown) =>
 		(res) =>
 			res.status === 200
 				? Effect.try({
-						try: () => JSON.parse(res.body) as unknown,
+						try: () => parseJsonValue(res.body),
 						catch: (cause) =>
 							new AuditorError({ message: "OSV returned invalid JSON", cause }),
 					})
@@ -509,10 +516,10 @@ const postJson = (http: Http, url: string, body: unknown) =>
 					),
 	);
 
-const batchResults = (json: unknown): unknown[] =>
+const batchResults = (json: JsonValue | undefined): ReadonlyArray<JsonValue> =>
 	isRecord(json) && Array.isArray(json.results) ? json.results : [];
 
-const resultIds = (result: unknown): AdvisoryId[] => {
+const resultIds = (result: JsonValue | undefined): AdvisoryId[] => {
 	const vulns =
 		isRecord(result) && Array.isArray(result.vulns) ? result.vulns : [];
 	return vulns.flatMap((v) =>
@@ -544,10 +551,9 @@ export const queryOsvBatch = (
 	});
 
 const parseOsvRecord = (status: number, body: string): OsvVuln | undefined => {
-	const v: unknown = status === 200 ? JSON.parse(body) : undefined;
-	return isRecord(v) && typeof v.id === "string"
-		? (v as unknown as OsvVuln)
-		: undefined;
+	const v: JsonValue | undefined =
+		status === 200 ? parseJsonValue(body) : undefined;
+	return isRecord(v) ? toOsvVuln(v) : undefined;
 };
 
 /** Fetches full records for up to `MAX_DETAILS` ids; failures yield no entry. */

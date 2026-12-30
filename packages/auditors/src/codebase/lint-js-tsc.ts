@@ -7,6 +7,7 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	requireWorkspace,
 	skip,
 	type Workspace,
@@ -254,14 +255,14 @@ interface TsconfigFile {
 	text: JsonText;
 }
 
-const filesOf = (json: Record<string, unknown>) =>
+const filesOf = (json: JsonObject) =>
 	Array.isArray(json.files) ? json.files : undefined;
 
 /** A solution-style config: `files: []` with `references`. */
-const isSolutionStyle = (json: Record<string, unknown>) =>
+const isSolutionStyle = (json: JsonObject) =>
 	filesOf(json)?.length === 0 && json.references !== undefined;
 
-const listsSources = (json: Record<string, unknown>) =>
+const listsSources = (json: JsonObject) =>
 	json.include !== undefined || (filesOf(json)?.length ?? 0) > 0;
 
 const isInside = (path: RelativePath, dir: RelativePath) =>
@@ -410,7 +411,7 @@ const checkTsconfig = (run: TscRun, path: RelativePath, index: number) =>
 		Effect.map((findings) => ({ findings, failed: undefined })),
 		Effect.catch((err) =>
 			Effect.succeed({
-				findings: [] as FindingInput[],
+				findings: [],
 				failed: err.message,
 			}),
 		),

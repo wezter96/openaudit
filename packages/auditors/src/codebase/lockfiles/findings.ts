@@ -61,21 +61,21 @@ export const COMPOSER_CONFIG =
 
 export const COMPOSER_REPOS = "https://getcomposer.org/doc/05-repositories.md";
 
-export const rule = (name: Text) => `${LOCKFILES_ID}/${name}`;
+export const rule = (name: Text): string => `${LOCKFILES_ID}/${name}`;
 
 export const base = {
 	category: "supply-chain",
 	confidence: "high",
 } as const;
 
-export const label = (p: LockedPackage) =>
+export const label = (p: LockedPackage): string =>
 	p.version ? `${p.name}@${p.version}` : p.name;
 
 /** Names, at most `max`, joined for a message. */
-export const listNames = (names: ReadonlyArray<Text>, max = 10) =>
+export const listNames = (names: ReadonlyArray<Text>, max = 10): string =>
 	`${names.slice(0, max).join(", ")}${names.length > max ? `, … (${names.length - max} more)` : ""}`;
 
-export const unique = (xs: ReadonlyArray<Text>) => [...new Set(xs)];
+export const unique = (xs: ReadonlyArray<Text>): string[] => [...new Set(xs)];
 
 export const insecureFinding = (
 	{ file, line }: FindingSite,

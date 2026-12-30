@@ -6,6 +6,9 @@ import {
 	AuditorError,
 	DEFAULT_IGNORES,
 	type ExecOptions,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	type Severity,
 	type Workspace,
 } from "@openaudit/core";
@@ -18,9 +21,12 @@ import { baseName, isRecord, truncate } from "./codebase/util";
  * JSON, and normalising paths, severities and tags.
  */
 
-export const parseJson = (stdout: string, tool: string) =>
+export const parseJson = (
+	stdout: string,
+	tool: string,
+): Effect.Effect<JsonValue, AuditorError> =>
 	Effect.try({
-		try: () => JSON.parse(stdout) as unknown,
+		try: () => parseJsonValue(stdout),
 		catch: (cause) =>
 			new AuditorError({
 				message: `${tool} produced invalid JSON output`,
@@ -74,28 +80,29 @@ export const gitignoredPaths = (ws: Workspace) =>
 				.filter((p) => !p.startsWith("-") && !UNSAFE_SKIP.test(p))
 				.slice(0, MAX_TOOL_IGNORES),
 		),
-		Effect.catch(() => Effect.succeed([] as ReadonlyArray<string>)),
+		Effect.catch(() => Effect.succeed<ReadonlyArray<string>>([])),
 	);
 
 export const escapeRegex = (s: string): string =>
 	s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export const str = (v: unknown): string | undefined =>
+export const str = (v: JsonValue | undefined): string | undefined =>
 	typeof v === "string" ? v : undefined;
-export const num = (v: unknown): number | undefined =>
+export const num = (v: JsonValue | undefined): number | undefined =>
 	typeof v === "number" ? v : undefined;
-export const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+export const arr = (v: JsonValue | undefined): ReadonlyArray<JsonValue> =>
+	Array.isArray(v) ? v : [];
 
 /**
  * JSON objects from line-delimited output (NDJSON). Log lines and anything
  * else that is not a JSON object are skipped.
  */
-export const jsonLines = (stdout: string): Record<string, unknown>[] =>
+export const jsonLines = (stdout: string): JsonObject[] =>
 	stdout.split("\n").flatMap((line) => {
 		const text = line.trim();
 		if (!text.startsWith("{")) return [];
 		try {
-			const item: unknown = JSON.parse(text);
+			const item = parseJsonValue(text);
 			return isRecord(item) ? [item] : [];
 		} catch {
 			return [];
@@ -132,7 +139,7 @@ export const LABEL_SEVERITY: Record<string, Severity> = {
 };
 
 export const severityOf = (
-	label: unknown,
+	label: JsonValue | undefined,
 	fallback: Severity = "medium",
 ): Severity =>
 	(typeof label === "string" && LABEL_SEVERITY[label.toUpperCase()]) ||

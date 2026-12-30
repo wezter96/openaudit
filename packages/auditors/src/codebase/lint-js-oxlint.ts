@@ -5,6 +5,8 @@ import {
 	type Auditor,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -35,7 +37,6 @@ import {
 
 /** The `code.oxlint` auditor, run with a sanitized copy of the project config. */
 
-type JsonObject = Record<string, unknown>;
 type PluginName = string;
 
 const OXLINT_CONFIG_FILES = [
@@ -113,7 +114,7 @@ export const withFrameworkPlugins = (
 	if (plugins.length === 0) return config;
 	const json = parseJsonc(config);
 	if (!isRecord(json) || "plugins" in json) return config;
-	const out: JsonObject = {
+	const out: Record<string, JsonValue | undefined> = {
 		...json,
 		plugins: [...OXLINT_DEFAULT_PLUGINS, ...plugins],
 	};
@@ -127,8 +128,8 @@ export const withFrameworkPlugins = (
 const pickKeys = (
 	source: JsonObject,
 	keys: ReadonlyArray<string>,
-): JsonObject => {
-	const picked: JsonObject = {};
+): Record<string, JsonValue | undefined> => {
+	const picked: Record<string, JsonValue | undefined> = {};
 	for (const key of keys) if (key in source) picked[key] = source[key];
 	return picked;
 };
@@ -139,7 +140,7 @@ const anchorGlob = (pattern: string, base: AbsolutePath) => {
 };
 
 const anchoredOverride = (
-	override: unknown,
+	override: JsonValue | undefined,
 	base: AbsolutePath,
 ): JsonObject | undefined => {
 	if (!isRecord(override)) return undefined;
@@ -162,7 +163,7 @@ const anchoredOverride = (
  * overrides are dropped.
  */
 const anchoredOverrides = (
-	overrides: unknown,
+	overrides: JsonValue | undefined,
 	root: AbsolutePath,
 ): JsonObject[] => {
 	if (GLOB_SPECIAL.test(root)) return [];
@@ -253,7 +254,7 @@ const oxlintFinding = (d: JsonObject, root: AbsolutePath): FindingInput => {
 };
 
 export const parseOxlintReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: AbsolutePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

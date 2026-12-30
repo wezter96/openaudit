@@ -5,6 +5,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -37,47 +39,44 @@ export const PMD_RULESETS =
 	"rulesets/java/quickstart.xml,category/java/security.xml";
 
 /** PMD rule category (the `ruleset` field) to openaudit category. */
-const PMD_CATEGORY: Record<string, Category> = {
-	"Best Practices": "maintainability",
-	"Code Style": "maintainability",
-	Design: "maintainability",
-	Documentation: "maintainability",
-	"Error Prone": "reliability",
-	Multithreading: "reliability",
-	Performance: "performance",
-	Security: "security",
-};
+const PMD_CATEGORY = new Map<string, Category>([
+	["Best Practices", "maintainability"],
+	["Code Style", "maintainability"],
+	["Design", "maintainability"],
+	["Documentation", "maintainability"],
+	["Error Prone", "reliability"],
+	["Multithreading", "reliability"],
+	["Performance", "performance"],
+	["Security", "security"],
+]);
 
 /** PMD priority 1 (high) to 5 (low). */
-const PMD_SEVERITY: Record<number, Severity> = {
-	1: "high",
-	2: "medium",
-	3: "low",
-	4: "info",
-	5: "info",
-};
+const PMD_SEVERITY = new Map<number, Severity>([
+	[1, "high"],
+	[2, "medium"],
+	[3, "low"],
+	[4, "info"],
+	[5, "info"],
+]);
 
-const PMD_CWE: Record<string, string> = {
-	HardCodedCryptoKey: "cwe-321",
-	InsecureCryptoIv: "cwe-329",
-};
+const PMD_CWE = new Map<string, string>([
+	["HardCodedCryptoKey", "cwe-321"],
+	["InsecureCryptoIv", "cwe-329"],
+]);
 
-const pmdSeverity = (v: Record<string, unknown>, category: Category) => {
-	const severity = PMD_SEVERITY[num(v.priority) ?? 3] ?? "low";
+const pmdSeverity = (v: JsonObject, category: Category) => {
+	const severity = PMD_SEVERITY.get(num(v.priority) ?? 3) ?? "low";
 	// Both security rules are priority 3, but a hardcoded key is not a nit.
 	return category === "security" && isMinor(severity) ? "medium" : severity;
 };
 
-const pmdViolation = (
-	v: Record<string, unknown>,
-	file: FilePath,
-): FindingInput => {
+const pmdViolation = (v: JsonObject, file: FilePath): FindingInput => {
 	const rule = str(v.rule) ?? "violation";
 	const ruleset = str(v.ruleset) ?? "";
 	const description = str(v.description) ?? rule;
-	const category = PMD_CATEGORY[ruleset] ?? "maintainability";
+	const category = PMD_CATEGORY.get(ruleset) ?? "maintainability";
 	const url = str(v.externalInfoUrl);
-	const cwe = PMD_CWE[rule];
+	const cwe = PMD_CWE.get(rule);
 	return {
 		ruleId: `${ID}/${kebab(rule)}`,
 		title: truncate(description.replace(/\.$/, ""), 100),
@@ -101,7 +100,10 @@ const pmdViolation = (
 	};
 };
 
-const pmdFileViolations = (f: unknown, root: FilePath): FindingInput[] => {
+const pmdFileViolations = (
+	f: JsonValue | undefined,
+	root: FilePath,
+): FindingInput[] => {
 	if (!isRecord(f)) return [];
 	const file = inRoot(root, str(f.filename));
 	if (!file) return [];
@@ -110,7 +112,10 @@ const pmdFileViolations = (f: unknown, root: FilePath): FindingInput[] => {
 	);
 };
 
-const pmdParseError = (e: unknown, root: FilePath): FindingInput[] => {
+const pmdParseError = (
+	e: JsonValue | undefined,
+	root: FilePath,
+): FindingInput[] => {
 	if (!isRecord(e)) return [];
 	const file = inRoot(root, str(e.filename));
 	if (!file) return [];
@@ -142,7 +147,7 @@ const pmdParseError = (e: unknown, root: FilePath): FindingInput[] => {
 
 /** Parses `pmd check -f json`, including files PMD could not parse. */
 export const parsePmdReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

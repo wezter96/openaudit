@@ -7,6 +7,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	parseJsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -24,14 +26,14 @@ const KICS_RE =
 /** A path on disk or relative to the scanned root. */
 type FilePath = string;
 
-const SEVERITY: Record<string, Severity> = {
-	CRITICAL: "critical",
-	HIGH: "high",
-	MEDIUM: "medium",
-	LOW: "low",
-	INFO: "info",
-	TRACE: "info",
-};
+const SEVERITY = new Map<string, Severity>([
+	["CRITICAL", "critical"],
+	["HIGH", "high"],
+	["MEDIUM", "medium"],
+	["LOW", "low"],
+	["INFO", "info"],
+	["TRACE", "info"],
+]);
 
 const CATEGORY = new Map<string | undefined, Category>([
 	["Best Practices", "best-practices"],
@@ -60,7 +62,7 @@ const remediationText = (raw: string | undefined): string | undefined => {
 	if (!raw) return undefined;
 	if (raw.startsWith("{"))
 		try {
-			const fix: unknown = JSON.parse(raw);
+			const fix = parseJsonValue(raw);
 			if (isReplacementFix(fix))
 				return `Change ${scrubLine(String(fix.before))} to ${scrubLine(String(fix.after))}.`;
 		} catch {
@@ -81,20 +83,20 @@ interface KicsQuery {
 	readonly category: Category;
 }
 
-const kicsQuery = (rawQuery: Record<string, unknown>): KicsQuery => ({
+const kicsQuery = (rawQuery: JsonObject): KicsQuery => ({
 	name: str(rawQuery.query_name) ?? "Unknown query",
 	queryId: str(rawQuery.query_id),
 	platform: str(rawQuery.platform) ?? "iac",
 	url: str(rawQuery.query_url),
 	cwe: str(rawQuery.cwe),
 	description: str(rawQuery.description),
-	severity: SEVERITY[String(rawQuery.severity).toUpperCase()] ?? "medium",
+	severity: SEVERITY.get(String(rawQuery.severity).toUpperCase()) ?? "medium",
 	category: categoryOf(str(rawQuery.category)),
 });
 
 /** Relative `file_name`s are relative to `root`. */
 const kicsFile = (
-	rawFile: Record<string, unknown>,
+	rawFile: JsonObject,
 	root: FilePath,
 ): FilePath | undefined => {
 	const fileName = str(rawFile.file_name)?.split("\\").join("/");
@@ -110,7 +112,7 @@ const fallbackRemediation = (expected: string | undefined): string =>
 
 const kicsFinding = (
 	query: KicsQuery,
-	rawFile: Record<string, unknown>,
+	rawFile: JsonObject,
 	root: FilePath,
 ): FindingInput => {
 	const actual = str(rawFile.actual_value);

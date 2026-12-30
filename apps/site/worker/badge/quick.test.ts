@@ -27,6 +27,7 @@ const start = (site: string, ip?: string) =>
 const startId = async (site: string, ip?: string) => {
 	const res = await start(site, ip);
 	expect(res.status).toBe(202);
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	return ((await res.json()) as { id: string }).id;
 };
 

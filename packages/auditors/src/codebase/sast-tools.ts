@@ -8,6 +8,8 @@ import {
 	DEFAULT_IGNORES,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	redact,
 	requireTool,
 	requireWorkspace,
@@ -60,7 +62,7 @@ const LABEL_SEVERITIES = new Map<string, Severity>([
 ]);
 
 /** `HIGH`/`MEDIUM`/`LOW` (bandit, gosec) to our severity scale. */
-const labelSeverity = (label: unknown): Severity =>
+const labelSeverity = (label: JsonValue | undefined): Severity =>
 	LABEL_SEVERITIES.get(str(label)?.toUpperCase() ?? "") ?? "medium";
 
 const LABEL_CONFIDENCES = new Map<string, Confidence>([
@@ -69,7 +71,7 @@ const LABEL_CONFIDENCES = new Map<string, Confidence>([
 	["weak", "low"],
 ]);
 
-const labelConfidence = (label: unknown): Confidence =>
+const labelConfidence = (label: JsonValue | undefined): Confidence =>
 	LABEL_CONFIDENCES.get(str(label)?.toLowerCase() ?? "") ?? "medium";
 
 const FILE_LIMIT = 10;
@@ -79,7 +81,7 @@ const FILE_LIMIT = 10;
 /* -------------------------------------------------------------------------- */
 
 /** The source record (file and line) of a trufflehog result. */
-const trufflehogSource = (item: Record<string, unknown>) => {
+const trufflehogSource = (item: JsonObject) => {
 	const data = recordOf(item.SourceMetadata);
 	return Object.values(recordOf(data.Data)).find(isRecord) ?? {};
 };
@@ -95,7 +97,7 @@ const trufflehogMessage = (
 
 /** The matched secret, redacted. */
 const trufflehogEvidence = (
-	item: Record<string, unknown>,
+	item: JsonObject,
 	detector: string,
 ): string | undefined => {
 	const raw = str(item.RawV2) || str(item.Raw) || "";
@@ -212,7 +214,7 @@ export const trufflehog = defineAuditor({
 
 /** Source line `n` out of bandit/gosec's numbered `code` excerpt. */
 const excerptLine = (
-	code: unknown,
+	code: JsonValue | undefined,
 	n: number | undefined,
 ): string | undefined => {
 	const text = str(code);
@@ -228,14 +230,17 @@ const excerptLine = (
 const BANDIT_SECRET_TESTS = new Set(["B105", "B106", "B107"]);
 
 /** bandit's 0-based `col_offset` as a 1-based column. */
-const banditColumn = (offset: unknown): number | undefined => {
+const banditColumn = (offset: JsonValue | undefined): number | undefined => {
 	const column = num(offset);
 	return column === undefined ? undefined : column + 1;
 };
 
 const cweList = (cwe: number | undefined): number[] => (cwe ? [cwe] : []);
 
-const banditFinding = (r: unknown, root: FilePath): FindingInput[] => {
+const banditFinding = (
+	r: JsonValue | undefined,
+	root: FilePath,
+): FindingInput[] => {
 	if (!isRecord(r)) return [];
 	const testId = str(r.test_id) ?? "B000";
 	const name = str(r.test_name) ?? "issue";
@@ -271,7 +276,7 @@ const banditFinding = (r: unknown, root: FilePath): FindingInput[] => {
 
 /** Parses `bandit -f json` output. */
 export const parseBanditReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] =>
 	isRecord(json)
@@ -332,18 +337,21 @@ export const bandit = defineAuditor({
 /* -------------------------------------------------------------------------- */
 
 /** gosec's string `line`/`column`, when it is a number. */
-const gosecNumber = (value: unknown): number | undefined => {
+const gosecNumber = (value: JsonValue | undefined): number | undefined => {
 	const n = Number.parseInt(str(value) ?? "", 10);
 	return Number.isFinite(n) ? n : undefined;
 };
 
 /** The CWE id of a gosec issue, when it is numeric. */
-const gosecCwe = (i: Record<string, unknown>): string[] => {
+const gosecCwe = (i: JsonObject): string[] => {
 	const cwe = str(recordOf(i.cwe).id);
 	return cwe && /^\d+$/.test(cwe) ? [cwe] : [];
 };
 
-const gosecFinding = (i: unknown, root: FilePath): FindingInput[] => {
+const gosecFinding = (
+	i: JsonValue | undefined,
+	root: FilePath,
+): FindingInput[] => {
 	if (!isRecord(i) || i.nosec === true) return [];
 	const rule = str(i.rule_id) ?? "G000";
 	const cwe = gosecCwe(i);
@@ -379,7 +387,7 @@ const gosecFinding = (i: unknown, root: FilePath): FindingInput[] => {
 
 /** Parses `gosec -fmt json` output. */
 export const parseGosecReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] =>
 	isRecord(json) ? arr(json.Issues).flatMap((i) => gosecFinding(i, root)) : [];
@@ -458,7 +466,9 @@ export const gosec = defineAuditor({
  * The first package-loading error when gosec analysed no file at all (for
  * example go.mod needs a newer Go than the one installed), else undefined.
  */
-export const gosecLoadError = (json: unknown): string | undefined => {
+export const gosecLoadError = (
+	json: JsonValue | undefined,
+): string | undefined => {
 	if (!isRecord(json)) return undefined;
 	if (recordOf(json.Stats).files !== 0) return undefined;
 	return Object.values(recordOf(json["Golang errors"]))
@@ -515,7 +525,7 @@ const brakemanEvidence = (
  * relative to the workspace root (brakeman reports paths relative to the app).
  */
 export const parseBrakemanReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 	prefix = "",
 ): FindingInput[] => {

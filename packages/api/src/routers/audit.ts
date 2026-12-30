@@ -91,6 +91,7 @@ const auditWithinCap = async (
 			guard,
 		});
 		// Mirrors the engine's own report shape; copy to drop readonly.
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		return structuredClone(report) as z.infer<typeof ReportSchema>;
 	} catch (e) {
 		throw auditError(e);

@@ -1,3 +1,9 @@
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | ReadonlyArray<JsonValue> | JsonObject;
+interface JsonObject {
+	readonly [key: string]: JsonValue | undefined;
+}
+
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { summarize } from "../src/summary";
@@ -5,7 +11,7 @@ import { summarize } from "../src/summary";
 /** A real report: the hosted scan of this repository, with its suppressions. */
 const selfAudit = join(import.meta.dir, "fixtures/self-audit.json");
 
-const report = (overrides: Record<string, unknown> = {}) =>
+const report = (overrides: JsonObject = {}) =>
 	JSON.stringify({
 		schemaVersion: "1",
 		tool: { name: "openaudit", version: "0.3.0" },

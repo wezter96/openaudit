@@ -21,7 +21,9 @@ interface Call {
 const fakeFetch = (routes: Record<string, () => Response>) => {
 	const calls: Call[] = [];
 	const fetch = async (url: string, init: RequestInit) => {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const headers = init.headers as Record<string, string>;
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const tls = (init as { tls?: { serverName?: string } }).tls;
 		calls.push({
 			url,
@@ -258,6 +260,7 @@ beforeAll(async () => {
 	const s = createServer(
 		{ key: readFileSync(join(dir, "key.pem")), cert: ca },
 		(req, res) => {
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			const sni = (req.socket as { servername?: string }).servername;
 			seen.push(`sni=${sni} host=${req.headers.host}`);
 			res.end("pinned");

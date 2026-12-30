@@ -4,6 +4,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -21,11 +23,11 @@ import { dedupe, type FilePath, inRoot, run, withTempDir } from "./shared";
 
 const ID = "code.detekt";
 
-const DETEKT_SEVERITY: Record<string, Severity> = {
-	error: "medium",
-	warning: "low",
-	note: "info",
-};
+const DETEKT_SEVERITY = new Map<string, Severity>([
+	["error", "medium"],
+	["warning", "low"],
+	["note", "info"],
+]);
 
 const RELIABILITY_MARKERS = ["potential-bugs", "exceptions", "coroutines"];
 
@@ -42,15 +44,15 @@ const ruleNameOf = (ruleId: string): string => {
 };
 
 const recordProp = (
-	obj: Record<string, unknown> | undefined,
+	obj: JsonObject | undefined,
 	key: string,
-): Record<string, unknown> | undefined => {
+): JsonObject | undefined => {
 	const val = obj?.[key];
 	return isRecord(val) ? val : undefined;
 };
 
 const locationOf = (
-	result: Record<string, unknown>,
+	result: JsonObject,
 	root: FilePath,
 ):
 	| { file: FilePath; line?: number | undefined; column?: number | undefined }
@@ -72,7 +74,7 @@ const locationOf = (
 };
 
 const toDetektFinding = (
-	item: Record<string, unknown>,
+	item: JsonObject,
 	root: FilePath,
 ): FindingInput | undefined => {
 	const loc = locationOf(item, root);
@@ -84,7 +86,7 @@ const toDetektFinding = (
 	return {
 		ruleId: `${ID}/${kebab(shortRule)}`,
 		title: truncate(message.replace(/\.$/, ""), 100),
-		severity: DETEKT_SEVERITY[level] ?? "low",
+		severity: DETEKT_SEVERITY.get(level) ?? "low",
 		category: detektCategory(fullRule),
 		message: `${message} (detekt: ${fullRule})`,
 		location: loc,
@@ -98,7 +100,7 @@ const toDetektFinding = (
 
 /** Parses SARIF 2.1.0 JSON emitted by `detekt --report sarif:<path>`. */
 export const parseDetektSarif = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

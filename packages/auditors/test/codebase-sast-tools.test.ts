@@ -8,6 +8,9 @@ import {
 	Exec,
 	type ExecResult,
 	Http,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -29,7 +32,7 @@ import { must } from "./must";
 
 const text = (name: string) =>
 	readFileSync(fixture("codebase", "external", name), "utf8");
-const json = (name: string): unknown => JSON.parse(text(name));
+const json = (name: string): JsonValue => parseJsonValue(text(name));
 
 const summary = (
 	findings: ReadonlyArray<{
@@ -188,7 +191,7 @@ const runWith = (
 		cmd: ReadonlyArray<string>,
 		cwd?: string | undefined,
 	) => Promise<ExecResult>,
-	settings?: Record<string, Record<string, unknown>>,
+	settings?: Record<string, JsonObject>,
 ): Promise<Report> =>
 	Effect.runPromise(
 		runAudit({

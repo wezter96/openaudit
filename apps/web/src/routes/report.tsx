@@ -2,6 +2,7 @@ import type { Report } from "@openaudit/core/model";
 import { Button } from "@openaudit/ui/components/button";
 import { Textarea } from "@openaudit/ui/components/textarea";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Predicate } from "effect";
 import { FileJson } from "lucide-react";
 import type React from "react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -11,8 +12,12 @@ import { sampleReport } from "@/lib/sample-report";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
+interface ReportSearch {
+	readonly example?: boolean;
+}
+
 export const Route = createFileRoute("/report")({
-	validateSearch: (search: Record<string, unknown>): { example?: boolean } =>
+	validateSearch: (search: { readonly example?: unknown }): ReportSearch =>
 		search.example === true || search.example === "true"
 			? { example: true }
 			: {},
@@ -76,7 +81,9 @@ function useReportFile() {
 		} catch (cause) {
 			if (requestIdRef.current !== requestId) return;
 			setBusy(false);
-			setError(cause instanceof Error ? cause.message : "Could not read file.");
+			setError(
+				Predicate.isError(cause) ? cause.message : "Could not read file.",
+			);
 		}
 	};
 

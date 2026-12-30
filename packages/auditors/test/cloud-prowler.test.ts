@@ -7,6 +7,8 @@ import {
 	Exec,
 	type ExecResult,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -26,7 +28,7 @@ import { must } from "./must";
 // Reconstructed from Prowler's docs and source (the OCSF Detection Finding
 // that `--output-formats json-ocsf` emits); Prowler itself was not installed.
 const text = readFileSync(fixture("prowler", "aws.ocsf.json"), "utf8");
-const json: unknown = JSON.parse(text);
+const json: JsonValue = parseJsonValue(text);
 
 const runWithExec = (
 	auditor: Auditor,

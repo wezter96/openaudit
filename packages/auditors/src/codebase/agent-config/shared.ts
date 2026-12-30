@@ -56,7 +56,9 @@ export const unparsed = (
 	});
 
 /** Findings from a best-effort scan are less certain than parsed ones. */
-export const bestEffort = (findings: ReadonlyArray<FindingInput>) =>
+export const bestEffort = (
+	findings: ReadonlyArray<FindingInput>,
+): FindingInput[] =>
 	findings.map((f) =>
 		f.confidence === "high" ? { ...f, confidence: "medium" as const } : f,
 	);

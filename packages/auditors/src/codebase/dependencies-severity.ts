@@ -1,4 +1,4 @@
-import type { Severity } from "@openaudit/core";
+import { isJsonObject, type JsonObject, type Severity } from "@openaudit/core";
 
 /* -------------------------------------------------------------------------- */
 /*                          OSV advisories and CVSS                           */
@@ -19,7 +19,7 @@ export interface OsvVuln {
 		readonly type?: string;
 		readonly url: string;
 	}>;
-	readonly database_specific?: Record<string, unknown>;
+	readonly database_specific?: JsonObject;
 }
 
 interface OsvSeverityEntry {
@@ -27,13 +27,99 @@ interface OsvSeverityEntry {
 	readonly score: string;
 }
 
+const optStr = (obj: JsonObject, key: string): string | undefined => {
+	const val = obj[key];
+	return typeof val === "string" ? val : undefined;
+};
+
+const osvEvent = (e: JsonObject) => {
+	const introduced = optStr(e, "introduced");
+	const fixed = optStr(e, "fixed");
+	return {
+		...(introduced !== undefined ? { introduced } : {}),
+		...(fixed !== undefined ? { fixed } : {}),
+	};
+};
+
+const osvRange = (r: JsonObject) => {
+	const type = optStr(r, "type");
+	const events = Array.isArray(r.events)
+		? r.events.filter(isJsonObject).map(osvEvent)
+		: undefined;
+	return {
+		...(type !== undefined ? { type } : {}),
+		...(events ? { events } : {}),
+	};
+};
+
+const osvAffectedEntry = (a: JsonObject): OsvAffected => {
+	const ranges = Array.isArray(a.ranges)
+		? a.ranges.filter(isJsonObject).map(osvRange)
+		: undefined;
+	return {
+		...(ranges ? { ranges } : {}),
+		...(isJsonObject(a.database_specific)
+			? { database_specific: a.database_specific }
+			: {}),
+	};
+};
+
+const osvReferences = (raw: JsonObject["references"]) => {
+	if (!Array.isArray(raw)) return undefined;
+	return raw.filter(isJsonObject).flatMap((r) => {
+		const url = optStr(r, "url");
+		if (url === undefined) return [];
+		const type = optStr(r, "type");
+		return [{ ...(type !== undefined ? { type } : {}), url }];
+	});
+};
+
+const osvSeverityEntries = (
+	raw: JsonObject["severity"],
+): OsvSeverityEntry[] | undefined => {
+	if (!Array.isArray(raw)) return undefined;
+	return raw.filter(isJsonObject).flatMap((s) => {
+		const type = optStr(s, "type");
+		const score = optStr(s, "score");
+		return type !== undefined && score !== undefined ? [{ type, score }] : [];
+	});
+};
+
+/** Safely parses a JSON object into an `OsvVuln` without type assertions. */
+export const toOsvVuln = (v: JsonObject): OsvVuln | undefined => {
+	const id = optStr(v, "id");
+	if (id === undefined) return undefined;
+	const summary = optStr(v, "summary");
+	const details = optStr(v, "details");
+	const aliases = Array.isArray(v.aliases)
+		? v.aliases.filter((a): a is string => typeof a === "string")
+		: undefined;
+	const severity = osvSeverityEntries(v.severity);
+	const affected = Array.isArray(v.affected)
+		? v.affected.filter(isJsonObject).map(osvAffectedEntry)
+		: undefined;
+	const references = osvReferences(v.references);
+	return {
+		id,
+		...(summary !== undefined ? { summary } : {}),
+		...(details !== undefined ? { details } : {}),
+		...(aliases ? { aliases } : {}),
+		...(severity ? { severity } : {}),
+		...(affected ? { affected } : {}),
+		...(references ? { references } : {}),
+		...(isJsonObject(v.database_specific)
+			? { database_specific: v.database_specific }
+			: {}),
+	};
+};
+
 export interface OsvAffected {
 	readonly package?: { readonly name?: string; readonly ecosystem?: string };
 	readonly ranges?: ReadonlyArray<{
 		readonly events?: ReadonlyArray<Record<string, string>>;
 	}>;
-	readonly database_specific?: Record<string, unknown>;
-	readonly ecosystem_specific?: Record<string, unknown>;
+	readonly database_specific?: JsonObject;
+	readonly ecosystem_specific?: JsonObject;
 }
 
 type WeightTable = Record<string, Record<string, number>>;
@@ -78,10 +164,25 @@ const baseWeights = (
 	table: WeightTable,
 	keys: ReadonlyArray<string>,
 ): BaseWeights | undefined => {
-	const weights = keys.map((k) => (m[k] ? table[k]?.[m[k]] : undefined));
-	return weights.some((w) => w === undefined)
-		? undefined
-		: (weights as unknown as BaseWeights);
+	const [k0, k1, k2, k3, k4, k5] = keys;
+	const read = (k: string | undefined) =>
+		k && m[k] ? table[k]?.[m[k]] : undefined;
+	const w0 = read(k0);
+	const w1 = read(k1);
+	const w2 = read(k2);
+	const w3 = read(k3);
+	const w4 = read(k4);
+	const w5 = read(k5);
+	if (
+		w0 === undefined ||
+		w1 === undefined ||
+		w2 === undefined ||
+		w3 === undefined ||
+		w4 === undefined ||
+		w5 === undefined
+	)
+		return undefined;
+	return [w0, w1, w2, w3, w4, w5];
 };
 
 const isCvss3Scope = (scope: string | undefined): scope is Cvss3Scope =>

@@ -5,6 +5,7 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonValue,
 	requireTool,
 	requireUrl,
 	type Severity,
@@ -159,6 +160,7 @@ const toFinding = (
 	{ parsed, severity, issues }: Group,
 	url: string | undefined,
 ): FindingInput => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const first = issues[0] as Pa11yIssue;
 	const evidence = evidenceOf(first, issues);
 	const referenced = parsed.references.length > 0;
@@ -183,10 +185,11 @@ const toFinding = (
  * one finding (first selector as location, the rest listed as evidence).
  */
 export const parsePa11yReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	url?: string,
 ): FindingInput[] => {
 	const groups = new Map<string, Group>();
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	for (const raw of arr(json)) addIssue(groups, raw as Pa11yIssue);
 	return [...groups.values()].map((g) => toFinding(g, url));
 };

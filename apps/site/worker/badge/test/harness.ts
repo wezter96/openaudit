@@ -8,7 +8,17 @@ export const T0 = Date.UTC(2026, 9, 15, 12) / 1000;
 
 export const at = (seconds: number) => setSystemTime(new Date(seconds * 1000));
 
-export const github = (repo: string, extra: Record<string, unknown> = {}) => ({
+interface GithubRepoOverride {
+	readonly default_branch?: string;
+	readonly private?: boolean;
+	readonly size?: number;
+	readonly archived?: boolean;
+	readonly disabled?: boolean;
+	readonly pushed_at?: string;
+	readonly fork?: boolean;
+}
+
+export const github = (repo: string, extra: GithubRepoOverride = {}) => ({
 	[`https://api.github.com/repos/${repo}`]: () =>
 		Response.json({ full_name: repo, private: false, size: 1200, ...extra }),
 });
@@ -83,6 +93,7 @@ export const reportJson = (score = 96, grade = "A") =>
 export const activeProject = async (h: Harness, repo = "acme/widgets") => {
 	Object.assign(h.routes, github(repo));
 	const res = await h.call("POST", "/api/badges", { body: { repo } });
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	const reg = (await res.json()) as {
 		id: string;
 		manageToken: string;

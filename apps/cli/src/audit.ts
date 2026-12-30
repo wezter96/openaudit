@@ -9,6 +9,7 @@ import {
 	colorEnabled,
 	GitError,
 	hasSuppressionNotice,
+	type JsonObject,
 	limitToChangedFiles,
 	type Report,
 	runAudit,
@@ -174,7 +175,8 @@ const auditOptions = ({ flags, loaded, settings }: Run): AuditOptions => {
 		agentic: flags.agentic || opts.agentic,
 		model: flags.model ?? opts.model,
 		headers: { ...opts.headers, ...parseHeaders(flags.header) },
-		settings: opts.settings,
+		// SAFETY: config.json is parsed from JSONC, so per-auditor settings contain only JSON values.
+		settings: opts.settings as Readonly<Record<string, JsonObject>> | undefined,
 		diffBase: flags.diff,
 	};
 };
@@ -267,6 +269,7 @@ const runInsights = (
 
 /** Adds Claude's prioritised summary; failures only warn. */
 const attachInsights = async (run: Run, report: Report): Promise<Report> => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const insights = (Agent as { aiInsights?: typeof Agent.aiInsights })
 		.aiInsights;
 	if (typeof insights !== "function") {

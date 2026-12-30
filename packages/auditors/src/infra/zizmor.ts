@@ -3,6 +3,8 @@ import {
 	type Confidence,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -18,19 +20,19 @@ const ACTIONS_RE =
 	/(^|\/)(\.github\/workflows\/[^/]+|action)\.ya?ml$|(^|\/)\.github\/actions\/.+\/action\.ya?ml$/;
 
 /** zizmor severities; "Informational"/"Unknown" are advisory only. */
-const SEVERITY: Record<string, Severity> = {
-	high: "high",
-	medium: "medium",
-	low: "low",
-	informational: "info",
-	unknown: "info",
-};
+const SEVERITY = new Map<string, Severity>([
+	["high", "high"],
+	["medium", "medium"],
+	["low", "low"],
+	["informational", "info"],
+	["unknown", "info"],
+]);
 
-const CONFIDENCE: Record<string, Confidence> = {
-	high: "high",
-	medium: "medium",
-	low: "low",
-};
+const CONFIDENCE = new Map<string, Confidence>([
+	["high", "high"],
+	["medium", "medium"],
+	["low", "low"],
+]);
 
 /** Audits about what code a workflow pulls in rather than how it is written. */
 const SUPPLY_CHAIN = new Set([
@@ -48,19 +50,18 @@ const SUPPLY_CHAIN = new Set([
 	"obfuscation",
 ]);
 
-const CWE: Record<string, string> = {
-	"template-injection": "cwe-94",
-	"hardcoded-container-credentials": "cwe-798",
-	"excessive-permissions": "cwe-250",
-	"dangerous-triggers": "cwe-284",
-	"secrets-outside-env": "cwe-522",
-};
+const CWE = new Map<string, string>([
+	["template-injection", "cwe-94"],
+	["hardcoded-container-credentials", "cwe-798"],
+	["excessive-permissions", "cwe-250"],
+	["dangerous-triggers", "cwe-284"],
+	["secrets-outside-env", "cwe-522"],
+]);
 
 type FilePath = string;
 type Url = string;
 /** A zizmor audit id, e.g. `template-injection`. */
 type Ident = string;
-type JsonObject = Record<string, unknown>;
 
 /** `value[key]` when it is an object, else an empty object. */
 const objectAt = (value: JsonObject, key: string): JsonObject => {
@@ -92,7 +93,7 @@ const zizmorLocation = (primary: JsonObject, root: FilePath) => {
 	};
 };
 
-const remediationOf = (fixes: unknown, url: Url): string => {
+const remediationOf = (fixes: JsonValue | undefined, url: Url): string => {
 	const fix = arr(fixes).find(isRecord);
 	const fixTitle = fix ? str(fix.title) : undefined;
 	return fixTitle
@@ -111,19 +112,19 @@ const zizmorFinding = (
 	const annotation = str(objectAt(primary, "symbolic").annotation);
 	const feature = str(objectAt(primary, "concrete").feature)?.split("\n")[0];
 	const url = str(raw.url) ?? `https://docs.zizmor.sh/audits/#${ident}`;
-	const cwe = CWE[ident];
+	const cwe = CWE.get(ident);
 	return {
 		ruleId: `iac.zizmor/${kebab(ident)}`,
 		title: desc,
 		severity:
-			SEVERITY[String(determinations.severity).toLowerCase()] ?? "medium",
+			SEVERITY.get(String(determinations.severity).toLowerCase()) ?? "medium",
 		category: SUPPLY_CHAIN.has(ident) ? "supply-chain" : "security",
 		message: annotation ? `${desc}: ${annotation}` : desc,
 		remediation: remediationOf(raw.fixes, url),
 		location: zizmorLocation(primary, root),
 		evidence: feature ? scrubLine(truncate(feature)) : undefined,
 		references: [url],
-		confidence: CONFIDENCE[String(determinations.confidence).toLowerCase()],
+		confidence: CONFIDENCE.get(String(determinations.confidence).toLowerCase()),
 		tags: ["zizmor", ident, ...(cwe ? [cwe] : [])],
 	};
 };
@@ -134,7 +135,7 @@ const zizmorFinding = (
  * (via `# zizmor: ignore`) are dropped.
  */
 export const parseZizmorReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: string,
 ): FindingInput[] =>
 	arr(json).flatMap((raw): FindingInput[] => {

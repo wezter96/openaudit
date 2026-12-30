@@ -4,6 +4,7 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -159,7 +160,7 @@ interface Diagnostic {
 	readonly isClippy: boolean;
 	/** The lint name without `clippy::`, or a rustc code (`E0308`). */
 	readonly name: string | undefined;
-	readonly span: Record<string, unknown>;
+	readonly span: JsonObject;
 	readonly file: FilePath;
 }
 
@@ -177,17 +178,17 @@ const ERROR_CODE = /^E\d{4}$/;
 const isReported = (level: string | undefined): level is Level =>
 	level === "warning" || level === "error";
 
-const compilerMessage = (record: Record<string, unknown>) =>
+const compilerMessage = (record: JsonObject) =>
 	record.reason === "compiler-message" && isRecord(record.message)
 		? record.message
 		: undefined;
 
-const primarySpan = (msg: Record<string, unknown>) =>
+const primarySpan = (msg: JsonObject) =>
 	arr(msg.spans).find(
-		(s): s is Record<string, unknown> => isRecord(s) && s.is_primary === true,
+		(s): s is JsonObject => isRecord(s) && s.is_primary === true,
 	);
 
-const codeOf = (msg: Record<string, unknown>) =>
+const codeOf = (msg: JsonObject) =>
 	isRecord(msg.code) ? str(msg.code.code) : undefined;
 
 /** The lint name of a `clippy::` code. */
@@ -195,7 +196,7 @@ const clippyLint = (code: string | undefined) =>
 	code?.startsWith("clippy::") ? code.slice("clippy::".length) : undefined;
 
 const parseDiagnostic = (
-	record: Record<string, unknown>,
+	record: JsonObject,
 	root: FilePath,
 ): Diagnostic | undefined => {
 	const msg = compilerMessage(record);
@@ -279,7 +280,7 @@ const rustcKind = (d: Diagnostic): DiagnosticKind => ({
 	tags: [],
 });
 
-const spanEvidence = (span: Record<string, unknown>) => {
+const spanEvidence = (span: JsonObject) => {
 	const text = arr(span.text)
 		.map((t) => (isRecord(t) ? str(t.text) : undefined))
 		.find(Boolean);

@@ -63,7 +63,7 @@ const trimUrl = (url: string): string => {
  * renderer would autolink them anyway, so escapes can't end up inside them
  * and break the link (`\u2026#installation\)`).
  */
-const md = (text: unknown): string => {
+const md = (text: string): string => {
 	const clean = sanitizeText(text).trim();
 	let out = "";
 	let from = 0;
@@ -86,7 +86,7 @@ const md = (text: unknown): string => {
  * Inline code for untrusted text. The fence is longer than any backtick run in
  * the value, so the value cannot close it; inside code spans HTML is inert.
  */
-const code = (text: unknown, options: { readonly table?: boolean } = {}) => {
+const code = (text: string, options: { readonly table?: boolean } = {}) => {
 	let clean = sanitizeText(text).trim() || " ";
 	if (options.table) clean = clean.replaceAll("|", "\\|");
 	const longest = Math.max(

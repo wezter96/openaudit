@@ -2,6 +2,8 @@ import { tmpdir } from "node:os";
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -62,7 +64,7 @@ const shellcheckSeverity = (level: string, security: boolean): Severity => {
 };
 
 const shellcheckComment = (
-	c: Record<string, unknown>,
+	c: JsonObject,
 	code: number,
 	root: FilePath,
 ): FindingInput => {
@@ -91,7 +93,7 @@ const shellcheckComment = (
 
 /** Parses `shellcheck -f json1` output. */
 export const parseShellcheckReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

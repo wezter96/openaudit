@@ -10,6 +10,7 @@ import { pageUrl, REPO, u } from "../../lib/site";
 
 export const getStaticPaths = (() => guides.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }))) satisfies GetStaticPaths;
 
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const { guide } = Astro.props as { guide: Guide };
 const html = render(guide.body, guide.file);
 const others = guides.filter((g) => g.slug !== guide.slug);

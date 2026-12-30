@@ -96,13 +96,13 @@ const PIP_LONG_OPTIONS = [
 	"--hash",
 ];
 
-const PIP_SHORT_OPTIONS: Readonly<Record<string, string>> = {
-	"-i": "--index-url",
-	"-f": "--find-links",
-	"-r": "--requirement",
-	"-c": "--constraint",
-	"-e": "--editable",
-};
+const PIP_SHORT_OPTIONS = new Map<string, string>([
+	["-i", "--index-url"],
+	["-f", "--find-links"],
+	["-r", "--requirement"],
+	["-c", "--constraint"],
+	["-e", "--editable"],
+]);
 
 /** Options whose value is a source or file. */
 const PIP_VALUE_OPTIONS = new Set([
@@ -424,7 +424,7 @@ const pipOption = (tokens: Tokens, t: TokenIndex): ParsedOption => {
 	const token = tokens[t] ?? "";
 	if (token.startsWith("--")) return longPipOption(tokens, t);
 	const short = token.startsWith("-")
-		? PIP_SHORT_OPTIONS[token.slice(0, 2)]
+		? PIP_SHORT_OPTIONS.get(token.slice(0, 2))
 		: undefined;
 	if (!short) return { next: t };
 	return token.length > 2

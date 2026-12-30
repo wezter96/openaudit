@@ -25,14 +25,14 @@ const SECURITY_CWES = new Set([
 	823, 824,
 ]);
 
-const CPPCHECK_SEVERITY: Record<string, Severity> = {
-	error: "high",
-	warning: "medium",
-	performance: "low",
-	portability: "low",
-	style: "info",
-	information: "info",
-};
+const CPPCHECK_SEVERITY = new Map<string, Severity>([
+	["error", "high"],
+	["warning", "medium"],
+	["performance", "low"],
+	["portability", "low"],
+	["style", "info"],
+	["information", "info"],
+]);
 
 const RELIABILITY_SEVERITIES = new Set(["error", "warning", "portability"]);
 const IGNORED_IDS = new Set(["missingInclude", "missingIncludeSystem"]);
@@ -68,7 +68,7 @@ interface CppcheckRow {
 const buildCppcheckFinding = (row: CppcheckRow): FindingInput => ({
 	ruleId: `${ID}/${kebab(row.id)}`,
 	title: truncate(row.message.replace(/\.$/, ""), 100),
-	severity: CPPCHECK_SEVERITY[row.sevKey] ?? "low",
+	severity: CPPCHECK_SEVERITY.get(row.sevKey) ?? "low",
 	category: cppcheckCategory(row.sevKey, row.cwe),
 	message: `${row.message} (cppcheck: ${row.id})`,
 	location: {

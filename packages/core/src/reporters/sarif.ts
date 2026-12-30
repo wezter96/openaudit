@@ -49,9 +49,14 @@ const fileRootUri = (root: string): string => {
 const logical = (selector: string | undefined) =>
 	selector ? { logicalLocations: [{ fullyQualifiedName: selector }] } : {};
 
+interface SarifRegion {
+	startLine?: number;
+	startColumn?: number;
+}
+
 /** Line and column, when the finding has a usable start line. */
-const regionOf = (loc: Location): Record<string, number> => {
-	const region: Record<string, number> = {};
+const regionOf = (loc: Location): SarifRegion => {
+	const region: SarifRegion = {};
 	if (loc.line === undefined || loc.line < 1) return region;
 	region.startLine = Math.floor(loc.line);
 	if (loc.column !== undefined && loc.column >= 1)
@@ -102,7 +107,22 @@ const markdownHelp = (f: Finding): string => {
 const isSecurity = (f: Finding): boolean =>
 	f.category === "security" || f.category === "supply-chain";
 
-const sarifRule = (f: Finding): Record<string, unknown> => {
+interface SarifRule {
+	readonly id: string;
+	readonly name: string;
+	readonly shortDescription: { readonly text: string };
+	readonly fullDescription: { readonly text: string };
+	readonly helpUri?: string;
+	readonly help: { readonly text: string; readonly markdown: string };
+	readonly defaultConfiguration: { readonly level: SarifLevel };
+	readonly properties: {
+		readonly category: Finding["category"];
+		readonly tags: ReadonlyArray<string>;
+		readonly "security-severity"?: string;
+	};
+}
+
+const sarifRule = (f: Finding): SarifRule => {
 	const helpUri = (f.references ?? []).find(isWebUrl);
 	return {
 		id: f.ruleId,
@@ -128,7 +148,7 @@ const sarifRule = (f: Finding): Record<string, unknown> => {
 /** One rule per ruleId; the most severe finding defines its defaults. */
 const sarifRules = (findings: ReadonlyArray<Finding>) => {
 	const ruleIndex = new Map<string, number>();
-	const rules: Array<Record<string, unknown>> = [];
+	const rules: SarifRule[] = [];
 	for (const f of findings) {
 		if (ruleIndex.has(f.ruleId)) continue;
 		ruleIndex.set(f.ruleId, rules.length);

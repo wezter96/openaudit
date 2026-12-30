@@ -5,6 +5,8 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -25,13 +27,13 @@ type FilePath = string;
 /** A mobsfscan rule id, such as `android_root_detection`. */
 type RuleName = string;
 
-const MOBSFSCAN_SEVERITY: Record<string, Severity> = {
-	ERROR: "high",
-	WARNING: "medium",
+const MOBSFSCAN_SEVERITY = new Map<string, Severity>([
+	["ERROR", "high"],
+	["WARNING", "medium"],
 	// INFO rules mostly report the absence of a hardening measure (root
 	// detection, certificate pinning), so they are advisory.
-	INFO: "info",
-};
+	["INFO", "info"],
+]);
 
 /** Findings kept per rule, so one noisy rule cannot drown the report. */
 const MAX_PER_RULE = 100;
@@ -96,9 +98,9 @@ const mobsfscanRemediation = (
 		: "Review the code against the OWASP MASVS requirement for this check.";
 
 /** The finding fields shared by every match of one mobsfscan rule. */
-const mobsfscanBase = (rule: RuleName, meta: Record<string, unknown>) => {
+const mobsfscanBase = (rule: RuleName, meta: JsonObject) => {
 	const severityLabel = (str(meta.severity) ?? "WARNING").toUpperCase();
-	const severity = MOBSFSCAN_SEVERITY[severityLabel] ?? "medium";
+	const severity = MOBSFSCAN_SEVERITY.get(severityLabel) ?? "medium";
 	const cwe = str(meta.cwe);
 	const masvs = str(meta.masvs);
 	const reference = str(meta.reference);
@@ -125,13 +127,13 @@ const mobsfscanBase = (rule: RuleName, meta: Record<string, unknown>) => {
 	};
 };
 
-const firstNumber = (v: unknown): number | undefined => {
+const firstNumber = (v: JsonValue | undefined): number | undefined => {
 	const first = arr(v)[0];
 	return typeof first === "number" ? first : undefined;
 };
 
 /** Where a file match points, leaving out what mobsfscan did not report. */
-const matchLocation = (f: Record<string, unknown>, root: FilePath) => {
+const matchLocation = (f: JsonObject, root: FilePath) => {
 	const path = str(f.file_path);
 	const line = firstNumber(f.match_lines);
 	const column = line === undefined ? undefined : firstNumber(f.match_position);
@@ -144,7 +146,7 @@ const matchLocation = (f: Record<string, unknown>, root: FilePath) => {
 
 const mobsfscanRuleFindings = (
 	rule: RuleName,
-	entry: unknown,
+	entry: JsonValue | undefined,
 	root: FilePath,
 	anchor: FilePath | undefined,
 ): FindingInput[] => {
@@ -170,7 +172,7 @@ const mobsfscanRuleFindings = (
  * is the workspace file that findings without a file match are attached to.
  */
 export const parseMobsfscanReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 	anchor?: FilePath,
 ): FindingInput[] => {

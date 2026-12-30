@@ -1,4 +1,5 @@
 import { MAX_ERROR_LENGTH } from "@openaudit/badge/api";
+import { Predicate } from "effect";
 
 /** A failure with a message that is safe to publish on the verification page. */
 export class ScanError extends Error {
@@ -18,7 +19,7 @@ export const publicError = (
 	cause: unknown,
 	secrets: ReadonlyArray<string>,
 ): string => {
-	let text = cause instanceof Error ? cause.message : String(cause);
+	let text = Predicate.isError(cause) ? cause.message : String(cause);
 	for (const secret of secrets)
 		if (secret) text = text.split(secret).join("[redacted]");
 	text = text.replace(/\s+/g, " ").trim() || "scan failed";

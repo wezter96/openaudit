@@ -65,25 +65,25 @@ const firstLine =
 		matchAll(text, /^[ \t]*([^\s#][^\s#]*)/dgm, product).slice(0, 1);
 
 /** asdf and mise tool names, mapped to endoflife.date products. */
-const TOOLS: Record<string, string> = {
-	node: "nodejs",
-	nodejs: "nodejs",
-	python: "python",
-	go: "go",
-	golang: "go",
-	ruby: "ruby",
-	java: "eclipse-temurin",
-	php: "php",
-	dotnet: "dotnet",
-	"dotnet-core": "dotnet",
-};
+const TOOLS = new Map<string, string>([
+	["node", "nodejs"],
+	["nodejs", "nodejs"],
+	["python", "python"],
+	["go", "go"],
+	["golang", "go"],
+	["ruby", "ruby"],
+	["java", "eclipse-temurin"],
+	["php", "php"],
+	["dotnet", "dotnet"],
+	["dotnet-core", "dotnet"],
+]);
 
 /** `tool version` lines (asdf) or `tool = "version"` lines (mise). */
 const toolLines =
 	(re: RegExp) =>
 	(text: string): Match[] =>
 		[...text.matchAll(re)].flatMap((m) => {
-			const product = TOOLS[m[1] ?? ""];
+			const product = TOOLS.get(m[1] ?? "");
 			const raw = m[2];
 			const at = m.indices?.[2];
 			if (!product || !at) return [];
@@ -208,21 +208,21 @@ const FRAMEWORK_SOURCES: ReadonlyArray<Source> = [
 ];
 
 /** Frameworks by `ecosystem|package` in the lockfiles code.dependencies parses. */
-const LOCKED_FRAMEWORKS: Record<string, string> = {
-	"npm|@angular/core": "angular",
-	"npm|next": "nextjs",
-	"npm|vue": "vue",
-	"PyPI|django": "django",
-	"RubyGems|rails": "rails",
-	"Packagist|laravel/framework": "laravel",
-};
+const LOCKED_FRAMEWORKS = new Map<string, string>([
+	["npm|@angular/core", "angular"],
+	["npm|next", "nextjs"],
+	["npm|vue", "vue"],
+	["PyPI|django", "django"],
+	["RubyGems|rails", "rails"],
+	["Packagist|laravel/framework", "laravel"],
+]);
 
 const frameworkOf = (d: Dependency) =>
-	LOCKED_FRAMEWORKS[
-		`${d.ecosystem}|${d.ecosystem === "PyPI" ? d.name.toLowerCase() : d.name}`
-	];
+	LOCKED_FRAMEWORKS.get(
+		`${d.ecosystem}|${d.ecosystem === "PyPI" ? d.name.toLowerCase() : d.name}`,
+	);
 
-export const isEolSource = (path: string) =>
+export const isEolSource = (path: string): boolean =>
 	[...SOURCES, ...FRAMEWORK_SOURCES].some((s) => s.file(path));
 
 /* -------------------------------------------------------------------------- */

@@ -7,7 +7,7 @@ import {
 	type Severity,
 	skip,
 } from "@openaudit/core";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 import type {
 	Browser,
 	BrowserContext,
@@ -82,12 +82,12 @@ interface Metrics {
 	readonly heap: number;
 }
 
-const IMPACT: Record<string, Severity> = {
-	critical: "high",
-	serious: "medium",
-	moderate: "low",
-	minor: "info",
-};
+const IMPACT = new Map<string, Severity>([
+	["critical", "high"],
+	["serious", "medium"],
+	["moderate", "low"],
+	["minor", "info"],
+]);
 
 /** `wcag2aa`, `wcag111` → `wcag-1.1.1`; other axe tags pass through. */
 const wcagTags = (tags: ReadonlyArray<string>): string[] =>
@@ -106,7 +106,7 @@ export const axeFindings = (
 			(node): FindingInput => ({
 				ruleId: `webapp.browser/axe-${v.id}`,
 				title: v.help,
-				severity: IMPACT[v.impact ?? "moderate"] ?? "low",
+				severity: IMPACT.get(v.impact ?? "moderate") ?? "low",
 				category: "accessibility",
 				message: `${v.description}${node.summary ? ` ${node.summary.replace(/\s+/g, " ")}` : ""}`,
 				location: { url, selector: node.target.map(String).join(" ") },
@@ -239,8 +239,19 @@ const launch = Effect.gen(function* () {
 			),
 		),
 	);
+	const defaultPw = "default" in pw ? pw.default : undefined;
 	const chromium =
-		pw.chromium ?? (pw as unknown as { default: typeof pw }).default.chromium;
+		pw.chromium ??
+		(typeof defaultPw === "object" &&
+		defaultPw !== null &&
+		"chromium" in defaultPw
+			? // SAFETY: CJS default export mirrors the playwright-core namespace.
+				(defaultPw as typeof pw).chromium
+			: undefined);
+	if (!chromium)
+		return yield* skip(
+			`playwright-core does not export chromium. ${INSTALL_HINT}`,
+		);
 	const attempt = (options: Parameters<typeof chromium.launch>[0]) =>
 		Effect.tryPromise(() => chromium.launch({ headless: true, ...options }));
 	return yield* attempt({}).pipe(
@@ -253,12 +264,19 @@ const launch = Effect.gen(function* () {
 	);
 });
 
+const stringSource = (value: unknown): string | undefined =>
+	typeof value === "object" &&
+	value !== null &&
+	"source" in value &&
+	typeof value.source === "string"
+		? value.source
+		: undefined;
+
 const axeSource = Effect.tryPromise(async () => {
-	const mod = (await import("axe-core")) as unknown as {
-		source?: string;
-		default?: { source?: string };
-	};
-	return mod.source ?? mod.default?.source;
+	const mod: object = await import("axe-core");
+	const direct = stringSource(mod);
+	if (direct) return direct;
+	return "default" in mod ? stringSource(mod.default) : undefined;
 }).pipe(Effect.orElseSucceed(() => undefined));
 
 /** What a page did while loading, gathered from its events. */
@@ -399,6 +417,7 @@ const runAxe = async (
 	// Evaluated through the DevTools protocol rather than an inline
 	// <script>, so a strict CSP on the audited page can't block it.
 	await page.evaluate(axe);
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const violations = (await page.evaluate(AXE_EXPR)) as AxeViolation[];
 	return axeFindings(url, violations);
 };
@@ -436,6 +455,7 @@ const loadAndInspect = async (
 
 	if (response && response.status() >= 400)
 		events.failed.delete(response.url());
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const metrics = (await page.evaluate(METRICS_EXPR)) as Metrics;
 	findings.push(...vitalsFindings(finalUrl, metrics));
 
@@ -469,7 +489,7 @@ const auditPage = (
 		},
 		catch: (cause) =>
 			new AuditorError({
-				message: `Browser audit of ${url} failed: ${cause instanceof Error ? cause.message.split("\n")[0] : String(cause)}`,
+				message: `Browser audit of ${url} failed: ${Predicate.isError(cause) ? cause.message.split("\n")[0] : String(cause)}`,
 				cause,
 			}),
 	});

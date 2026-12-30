@@ -1,4 +1,4 @@
-import type { FindingInput, Workspace } from "@openaudit/core";
+import type { FindingInput, JsonObject, Workspace } from "@openaudit/core";
 import { Effect } from "effect";
 
 import {
@@ -111,10 +111,7 @@ const scanIniFiles = (scan: PythonScan) =>
 const PYRIGHTS = ["basedpyright", "pyright"] as const;
 
 // basedpyright defaults to "recommended", pyright to "standard".
-const pyrightMode = (
-	name: (typeof PYRIGHTS)[number],
-	t: Record<string, unknown>,
-): string =>
+const pyrightMode = (name: (typeof PYRIGHTS)[number], t: JsonObject): string =>
 	typeof t.typeCheckingMode === "string"
 		? t.typeCheckingMode
 		: name === "basedpyright"
@@ -125,7 +122,7 @@ const pyrightMode = (
 const applyTypeCheckers = (
 	cfg: PythonConfig,
 	path: FilePath,
-	tool: Record<string, unknown>,
+	tool: JsonObject,
 ) => {
 	const mypyTool = tool.mypy;
 	if (isRecord(mypyTool)) {
@@ -143,7 +140,7 @@ const applyTypeCheckers = (
 };
 
 /** `[tool.*]` linters of a pyproject.toml. */
-const applyLinters = (cfg: PythonConfig, tool: Record<string, unknown>) => {
+const applyLinters = (cfg: PythonConfig, tool: JsonObject) => {
 	if (isRecord(tool.ruff)) recordLinter(cfg, "ruff");
 	if (isRecord(tool.pylint)) recordLinter(cfg, "pylint");
 	if (isRecord(tool.flake8)) recordLinter(cfg, "flake8");

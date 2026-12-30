@@ -1,6 +1,8 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireWorkspace,
 	skip,
 } from "@openaudit/core";
@@ -153,10 +155,10 @@ const lineForNeedle = (ctx: PolicyCtx, needle: string): number => {
 const DENY_ACTIONS = new Set(["deny", "block"]);
 const ALLOW_ACTIONS = new Set(["allow", "permit"]);
 
-const isDenyAction = (value: unknown): boolean =>
+const isDenyAction = (value: JsonValue | undefined): boolean =>
 	typeof value === "string" && DENY_ACTIONS.has(value.toLowerCase());
 
-const isAllowAction = (value: unknown): boolean =>
+const isAllowAction = (value: JsonValue | undefined): boolean =>
 	typeof value === "string" && ALLOW_ACTIONS.has(value.toLowerCase());
 
 const extractHostFromValue = (raw: string): string => {
@@ -173,8 +175,8 @@ const extractHostFromValue = (raw: string): string => {
 };
 
 const addChildren = (
-	add: (obj: unknown) => void,
-	obj: unknown,
+	add: (obj: JsonValue | undefined) => void,
+	obj: JsonValue | undefined,
 	keys: ReadonlyArray<string>,
 ): void => {
 	if (!isRecord(obj)) return;
@@ -182,11 +184,11 @@ const addChildren = (
 };
 
 const collectCandidateContainers = (
-	root: Record<string, unknown>,
-): ReadonlyArray<Record<string, unknown>> => {
-	const containers: Record<string, unknown>[] = [];
-	const seen = new Set<Record<string, unknown>>();
-	const add = (obj: unknown) => {
+	root: JsonObject,
+): ReadonlyArray<JsonObject> => {
+	const containers: JsonObject[] = [];
+	const seen = new Set<JsonObject>();
+	const add = (obj: JsonValue | undefined) => {
 		if (!isRecord(obj) || seen.has(obj)) return;
 		seen.add(obj);
 		containers.push(obj);
@@ -210,11 +212,11 @@ const collectCandidateContainers = (
 };
 
 const collectEgressRules = (
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 ): ReadonlyArray<unknown> => {
 	const rules: unknown[] = [];
 	const seen = new Set<unknown>();
-	const addList = (val: unknown) => {
+	const addList = (val: JsonValue | undefined) => {
 		if (!Array.isArray(val)) return;
 		for (const item of val) {
 			if (seen.has(item)) continue;
@@ -232,7 +234,7 @@ const collectEgressRules = (
 	return rules;
 };
 
-const readNumericTtl = (obj: Record<string, unknown>): number | undefined => {
+const readNumericTtl = (obj: JsonObject): number | undefined => {
 	for (const key of [...TTL_FIELDS, "ttl_secs", "ttlSecs"]) {
 		const val = obj[key];
 		if (typeof val === "number" && Number.isFinite(val)) return val;
@@ -240,7 +242,7 @@ const readNumericTtl = (obj: Record<string, unknown>): number | undefined => {
 	return undefined;
 };
 
-const capabilityNameOf = (item: Record<string, unknown>): string => {
+const capabilityNameOf = (item: JsonObject): string => {
 	for (const key of CAPABILITY_NAME_KEYS) {
 		const val = item[key];
 		if (typeof val === "string" && val) return val;
@@ -248,7 +250,7 @@ const capabilityNameOf = (item: Record<string, unknown>): string => {
 	return "";
 };
 
-const requiresMobileApproval = (obj: Record<string, unknown>): boolean =>
+const requiresMobileApproval = (obj: JsonObject): boolean =>
 	obj.require_mobile_approval === true || obj.requireMobileApproval === true;
 
 const collectArrayCapabilities = (
@@ -272,7 +274,7 @@ const collectArrayCapabilities = (
 };
 
 const collectRecordCapabilities = (
-	raw: Record<string, unknown>,
+	raw: JsonObject,
 	pushEntry: (entry: CapabilityEntry) => void,
 ): void => {
 	for (const [name, cfg] of Object.entries(raw)) {
@@ -289,7 +291,7 @@ const collectRecordCapabilities = (
 };
 
 const collectCapabilities = (
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 ): ReadonlyArray<CapabilityEntry> => {
 	const entries: CapabilityEntry[] = [];
 	const seen = new Set<string>();
@@ -310,11 +312,11 @@ const collectCapabilities = (
 	return entries;
 };
 
-const pushTrimmed = (out: string[], val: unknown): void => {
+const pushTrimmed = (out: string[], val: JsonValue | undefined): void => {
 	if (typeof val === "string" && val.trim()) out.push(val.trim());
 };
 
-const ruleHosts = (rule: Record<string, unknown>): string[] => {
+const ruleHosts = (rule: JsonObject): string[] => {
 	const hosts: string[] = [];
 	for (const field of SINGLE_HOST_FIELDS) pushTrimmed(hosts, rule[field]);
 	for (const field of MULTI_HOST_FIELDS) {
@@ -325,24 +327,24 @@ const ruleHosts = (rule: Record<string, unknown>): string[] => {
 	return hosts;
 };
 
-const ruleHasPort80 = (rule: Record<string, unknown>): boolean => {
+const ruleHasPort80 = (rule: JsonObject): boolean => {
 	if (rule.port === 80 || rule.port === "80") return true;
 	if (!Array.isArray(rule.ports)) return false;
 	return rule.ports.some((p) => p === 80 || p === "80");
 };
 
-const ruleProto = (rule: Record<string, unknown>): string => {
+const ruleProto = (rule: JsonObject): string => {
 	if (typeof rule.protocol === "string") return rule.protocol.toLowerCase();
 	if (typeof rule.proto === "string") return rule.proto.toLowerCase();
 	return "";
 };
 
-const ruleHasTls = (rule: Record<string, unknown>): boolean =>
+const ruleHasTls = (rule: JsonObject): boolean =>
 	rule.tls === true || rule.require_tls === true || rule.requireTls === true;
 
 const checkDefaultActions = (
 	ctx: PolicyCtx,
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 ): void => {
 	for (const container of containers) {
 		for (const field of ["default_action", "defaultAction"] as const) {
@@ -457,10 +459,7 @@ const checkRecordHost = (ctx: PolicyCtx, check: EgressHostCheck): void => {
 	}
 };
 
-const checkRecordEgressRule = (
-	ctx: PolicyCtx,
-	rawRule: Record<string, unknown>,
-): void => {
+const checkRecordEgressRule = (ctx: PolicyCtx, rawRule: JsonObject): void => {
 	if (isDenyAction(rawRule.action) || isDenyAction(rawRule.effect)) return;
 	const hasPort80 = ruleHasPort80(rawRule);
 	const isCleartextPortOrProto =
@@ -472,7 +471,7 @@ const checkRecordEgressRule = (
 
 const checkEgressRules = (
 	ctx: PolicyCtx,
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 ): void => {
 	for (const rawRule of collectEgressRules(containers)) {
 		if (typeof rawRule === "string") checkStringEgressRule(ctx, rawRule);
@@ -480,12 +479,12 @@ const checkEgressRules = (
 	}
 };
 
-const isFiniteNumber = (val: unknown): val is number =>
+const isFiniteNumber = (val: JsonValue | undefined): val is number =>
 	typeof val === "number" && Number.isFinite(val);
 
 const checkContainerTtls = (
 	ctx: PolicyCtx,
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 ): void => {
 	for (const container of containers) {
 		for (const field of TTL_FIELDS) {
@@ -512,7 +511,7 @@ const checkContainerTtls = (
 
 const checkCapabilities = (
 	ctx: PolicyCtx,
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 ): void => {
 	for (const cap of collectCapabilities(containers)) {
 		const line = lineForNeedle(ctx, cap.name);
@@ -595,7 +594,7 @@ const COORDINATOR_RULE: DisabledFlagRule = {
 
 const checkDisabledFlag = (
 	ctx: PolicyCtx,
-	containers: ReadonlyArray<Record<string, unknown>>,
+	containers: ReadonlyArray<JsonObject>,
 	rule: DisabledFlagRule,
 ): void => {
 	for (const container of containers) {

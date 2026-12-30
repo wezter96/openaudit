@@ -446,7 +446,7 @@ export const onPypi = (url: Url): boolean => {
 	return host !== undefined && PYPI_HOSTS.has(host) && pythonHost(url) === host;
 };
 
-export const isInsecureUrl = (s: Url) => {
+export const isInsecureUrl = (s: Url): boolean => {
 	const l = s.toLowerCase();
 	return (
 		l.startsWith("http://") ||

@@ -2,6 +2,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -19,33 +21,33 @@ type CheckName = string;
 type FilePath = string;
 
 /** Checks with a security impact, with a deliberate severity. */
-const SECURITY: Record<CheckName, Severity> = {
-	"privileged-container": "high",
-	"privilege-escalation-container": "high",
-	"docker-sock": "high",
-	"host-network": "high",
-	"host-pid": "high",
-	"host-ipc": "high",
-	"sensitive-host-mounts": "high",
-	"writable-host-mount": "high",
-	"cluster-admin-role-binding": "high",
-	"access-to-create-pods": "high",
-	"access-to-secrets": "high",
-	"wildcard-in-rules": "high",
-	"env-var-secret": "high",
-	"unsafe-proc-mount": "high",
-	"unsafe-sysctls": "high",
-	"run-as-non-root": "medium",
-	"no-read-only-root-fs": "medium",
-	"drop-net-raw-capability": "medium",
-	"read-secret-from-env-var": "medium",
-	"default-service-account": "medium",
-	"exposed-services": "medium",
-	"ssh-port": "medium",
-	"no-extensions-v1beta": "low",
-	"use-namespace": "low",
-	"restart-policy": "low",
-};
+const SECURITY = new Map<CheckName, Severity>([
+	["privileged-container", "high"],
+	["privilege-escalation-container", "high"],
+	["docker-sock", "high"],
+	["host-network", "high"],
+	["host-pid", "high"],
+	["host-ipc", "high"],
+	["sensitive-host-mounts", "high"],
+	["writable-host-mount", "high"],
+	["cluster-admin-role-binding", "high"],
+	["access-to-create-pods", "high"],
+	["access-to-secrets", "high"],
+	["wildcard-in-rules", "high"],
+	["env-var-secret", "high"],
+	["unsafe-proc-mount", "high"],
+	["unsafe-sysctls", "high"],
+	["run-as-non-root", "medium"],
+	["no-read-only-root-fs", "medium"],
+	["drop-net-raw-capability", "medium"],
+	["read-secret-from-env-var", "medium"],
+	["default-service-account", "medium"],
+	["exposed-services", "medium"],
+	["ssh-port", "medium"],
+	["no-extensions-v1beta", "low"],
+	["use-namespace", "low"],
+	["restart-policy", "low"],
+]);
 
 const RELIABILITY = new Set([
 	"unset-cpu-requirements",
@@ -68,28 +70,25 @@ const RELIABILITY = new Set([
 	"hpa-minimum-three-replicas",
 ]);
 
-const recordAt = (value: unknown): Record<string, unknown> =>
+const recordAt = (value: JsonValue | undefined): JsonObject =>
 	isRecord(value) ? value : {};
 
 const severityOf = (check: CheckName): Severity =>
-	SECURITY[check] ?? (RELIABILITY.has(check) ? "low" : "info");
+	SECURITY.get(check) ?? (RELIABILITY.has(check) ? "low" : "info");
 
 const categoryOf = (check: CheckName): Category => {
-	if (check in SECURITY) return "security";
+	if (SECURITY.has(check)) return "security";
 	return RELIABILITY.has(check) ? "reliability" : "best-practices";
 };
 
 /** `Kind/name` of the reported object, or "" when kube-linter omits both. */
-const resourceOf = (object: Record<string, unknown>): string => {
+const resourceOf = (object: JsonObject): string => {
 	const k8s = recordAt(object.K8sObject);
 	const gvk = recordAt(k8s.GroupVersionKind);
 	return [str(gvk.Kind), str(k8s.Name)].filter(Boolean).join("/");
 };
 
-const kubeLinterFinding = (
-	raw: Record<string, unknown>,
-	root: FilePath,
-): FindingInput => {
+const kubeLinterFinding = (raw: JsonObject, root: FilePath): FindingInput => {
 	const check = str(raw.Check) ?? "unknown";
 	const message = str(recordAt(raw.Diagnostic).Message) ?? check;
 	const object = recordAt(raw.Object);

@@ -5,6 +5,7 @@ import {
 	Exec,
 	type ExecResult,
 	Http,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -22,7 +23,7 @@ import { fixture } from "./helpers";
 // source tree in fixtures/mobile-mobsfscan/src; the scan root was rewritten to
 // /private/tmp/work/repo.
 const recordedPath = fixture("mobile-mobsfscan", "mobsfscan.json");
-const recorded = JSON.parse(readFileSync(recordedPath, "utf8")) as unknown;
+const recorded = parseJsonValue(readFileSync(recordedPath, "utf8"));
 const ROOT = "/private/tmp/work/repo";
 
 describe("mobsfscan parser", () => {

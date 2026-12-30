@@ -24,7 +24,7 @@ export interface LaunchedPackage {
 }
 
 /** The program a launch token runs: `/usr/bin/npx.cmd` is `npx`. */
-export const exeName = (t: Token) =>
+export const exeName = (t: Token): string =>
 	baseName(t)
 		.replace(/\.(?:cmd|exe|bat)$/i, "")
 		.toLowerCase();
@@ -51,7 +51,7 @@ const npmPinned = (spec: Spec): boolean | undefined => {
 	return at > 0 && EXACT_SEMVER.test(spec.slice(at + 1));
 };
 
-export const npmName = (spec: Spec) => {
+export const npmName = (spec: Spec): string => {
 	const at = spec.lastIndexOf("@");
 	return at > 0 ? spec.slice(0, at) : spec;
 };

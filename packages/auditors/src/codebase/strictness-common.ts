@@ -1,4 +1,9 @@
-import type { FindingInput, Severity, Workspace } from "@openaudit/core";
+import type {
+	FindingInput,
+	JsonObject,
+	Severity,
+	Workspace,
+} from "@openaudit/core";
 import { Effect } from "effect";
 
 import { isRecord } from "./util";
@@ -57,7 +62,7 @@ export const finding = (
 export const readOrEmpty = (ws: Workspace, path: FilePath) =>
 	ws.readText(path).pipe(Effect.orElseSucceed(() => ""));
 
-export const parseToml = (text: SourceText): Record<string, unknown> => {
+export const parseToml = (text: SourceText): JsonObject => {
 	try {
 		const doc: unknown = Bun.TOML.parse(text);
 		return isRecord(doc) ? doc : {};
@@ -66,8 +71,7 @@ export const parseToml = (text: SourceText): Record<string, unknown> => {
 	}
 };
 
-export const asRecord = (v: unknown): Record<string, unknown> =>
-	isRecord(v) ? v : {};
+export const asRecord = (v: unknown): JsonObject => (isRecord(v) ? v : {});
 
 export const lineOfIndex = (text: SourceText, index: number) => {
 	let line = 1;

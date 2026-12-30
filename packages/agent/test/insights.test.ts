@@ -67,18 +67,32 @@ const reportOf = (findings: Finding[]): Report => {
 const reply = (
 	content: unknown,
 	overrides: Partial<BetaMessage> = {},
-): BetaMessage =>
-	({
+): BetaMessage => {
+	const base = {
 		id: "msg_1",
-		type: "message",
-		role: "assistant",
+		type: "message" as const,
+		role: "assistant" as const,
 		model: "claude-opus-5-5",
-		content: [{ type: "text", text: JSON.stringify(content) }],
-		stop_reason: "end_turn",
+		content: [{ type: "text" as const, text: JSON.stringify(content) }],
+		stop_reason: "end_turn" as const,
 		stop_details: null,
-		usage: {},
+		usage: {
+			input_tokens: 0,
+			output_tokens: 0,
+			cache_creation_input_tokens: null,
+			cache_read_input_tokens: null,
+			cache_creation: null,
+			inference_geo: null,
+			iterations: null,
+			server_tool_use: null,
+			service_tier: null,
+			speed: null,
+		},
 		...overrides,
-	}) as unknown as BetaMessage;
+	};
+	// SAFETY: test double provides every field inspected by the insights runner.
+	return base as BetaMessage;
+};
 
 const fakeClient = (message: BetaMessage) => {
 	const calls: MessageCreateParamsNonStreaming[] = [];
@@ -172,12 +186,14 @@ describe("aiInsights", () => {
 			aiInsights(reportOf([finding(0)]), { client: refused.client }),
 		);
 		expect(r1).toMatchObject({ ok: false });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		expect((r1 as { message: string }).message).toContain("declined");
 
 		const bad = fakeClient(reply({ nope: true }));
 		const r2 = await outcome(
 			aiInsights(reportOf([finding(0)]), { client: bad.client }),
 		);
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		expect((r2 as { message: string }).message).toContain("schema");
 	});
 
@@ -239,6 +255,7 @@ describe("aiInsights", () => {
 			expect(runs[0]?.options.settingSources).toEqual([]);
 			expect(runs[0]?.options.strictMcpConfig).toBe(true);
 			const ask = runs[0]?.options.canUseTool;
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			const opts = {} as Parameters<NonNullable<typeof ask>>[2];
 			expect(await ask?.("Bash", {}, opts)).toMatchObject({ behavior: "deny" });
 			expect(await ask?.("StructuredOutput", {}, opts)).toMatchObject({
@@ -254,6 +271,7 @@ describe("aiInsights", () => {
 			);
 			const out = await outcome(aiInsights(reportOf([finding(0)]), { runner }));
 			expect(out).toMatchObject({ ok: false });
+			// SAFETY: test double or fixture satisfies the fields exercised by this test.
 			expect((out as { message: string }).message).toContain(
 				"ANTHROPIC_API_KEY or log in with Claude Code",
 			);

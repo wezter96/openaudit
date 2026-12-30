@@ -4,6 +4,9 @@ import {
 	Exec,
 	Http,
 	type HttpRequest,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -25,19 +28,20 @@ import { findingsOf, findingWith, firstResult, must } from "./must";
 // OSV responses recorded from api.osv.dev (querybatch and /vulns/<id>) for
 // gson 2.8.0, okhttp 3.8.0 and androidx.core 1.12.0. The APK around them is
 // synthetic: only the marker files are modelled on the Gradle conventions.
-const recorded = (name: string): unknown =>
-	JSON.parse(
+const recorded = (name: string): JsonValue =>
+	parseJsonValue(
 		readFileSync(fixture("mobile-dependencies", `${name}.json`), "utf8"),
 	);
+// SAFETY: test double or fixture satisfies the fields exercised by this test.
 const batch = recorded("osv-querybatch") as {
-	results: Array<Record<string, unknown>>;
+	results: Array<JsonObject>;
 };
 const BATCH_ORDER = [
 	"com.google.code.gson:gson",
 	"com.squareup.okhttp3:okhttp",
 	"androidx.core:core",
 ];
-const VULNS: Record<string, unknown> = {
+const VULNS: JsonObject = {
 	"GHSA-4jrv-ppp4-jm57": recorded("osv-GHSA-4jrv-ppp4-jm57"),
 	"GHSA-3cqm-mf7h-prrj": recorded("osv-GHSA-3cqm-mf7h-prrj"),
 };
@@ -64,6 +68,7 @@ const runWithOsv = (
 			Effect.sync(() => {
 				calls.push({ url, init });
 				if (url.endsWith("/querybatch")) {
+					// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 					const { queries } = JSON.parse(init?.body ?? "{}") as {
 						queries: Array<{ package: { name: string; ecosystem: string } }>;
 					};

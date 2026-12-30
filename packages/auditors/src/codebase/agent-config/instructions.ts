@@ -246,6 +246,7 @@ const scanUnicode = (file: SourceFile): FindingInput[] => {
 	}
 	const findings: FindingInput[] = [];
 	for (const hits of byLine.values()) {
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const first = hits[0] as UnicodeHit;
 		const line = lineOf(first.index);
 		const count = hits.reduce((n, h) => n + h.count, 0);

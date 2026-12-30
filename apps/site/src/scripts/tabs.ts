@@ -122,6 +122,7 @@ const KEY_MOVES = new Map<string, (i: TabIndex, n: TabCount) => TabIndex>([
 ]);
 
 const onKey = (set: TabSet, e: KeyboardEvent) => {
+	// SAFETY: DOM element matches the rendered markup contract.
 	const i = set.tabs.indexOf(e.target as HTMLButtonElement);
 	const move = KEY_MOVES.get(e.key);
 	if (i < 0 || !move) return;
@@ -130,6 +131,7 @@ const onKey = (set: TabSet, e: KeyboardEvent) => {
 };
 
 const onClick = (set: TabSet, e: MouseEvent) => {
+	// SAFETY: DOM element matches the rendered markup contract.
 	const tab = (e.target as Element).closest<HTMLButtonElement>("[role=tab]");
 	if (tab) select(set, set.tabs.indexOf(tab), { focus: false, animate: true });
 };

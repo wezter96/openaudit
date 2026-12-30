@@ -29,14 +29,18 @@ const typeOf = (p: Prop): string => {
 	return p.type ?? "any";
 };
 
-const defaults = config.defaults as Record<string, unknown>;
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | ReadonlyArray<JsonValue> | JsonObject;
+interface JsonObject {
+	readonly [key: string]: JsonValue | undefined;
+}
+
+const isRecord = (v: unknown): v is JsonObject =>
+	typeof v === "object" && v !== null && !Array.isArray(v);
+
 const defaultOf = (path: string[]): string => {
-	let v: unknown = defaults;
-	for (const k of path)
-		v =
-			v && typeof v === "object"
-				? (v as Record<string, unknown>)[k]
-				: undefined;
+	let v: unknown = config.defaults;
+	for (const k of path) v = isRecord(v) ? v[k] : undefined;
 	return v === undefined ? "" : JSON.stringify(v);
 };
 
@@ -68,6 +72,7 @@ export const configRows: ReadonlyArray<ConfigRow> = (() => {
 			});
 		}
 	};
+	// SAFETY: generated config.json schema properties conform to Prop.
 	walk(config.schema.properties as Record<string, Prop>, []);
 	return rows;
 })();
@@ -100,8 +105,9 @@ export const severities = [
 	),
 ].map((m) => ({ id: m[1] ?? "", text: m[2] ?? "" }));
 
-export const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-export const plural = (n: number, s: string) =>
+export const label = (s: string): string =>
+	s.charAt(0).toUpperCase() + s.slice(1);
+export const plural = (n: number, s: string): string =>
 	`${n} ${s}${n === 1 ? "" : "s"}`;
 
 /* --------------------------------------------------------------- HTTP API */
@@ -113,6 +119,7 @@ interface Operation {
 }
 /** Every operation in the generated OpenAPI document, in source order. */
 export const apiOperations = Object.entries(
+	// SAFETY: generated openapi.json paths conform to Record<string, Record<string, Operation>>.
 	openapi.paths as Record<string, Record<string, Operation>>,
 ).flatMap(([path, methods]) =>
 	Object.entries(methods).map(([method, op]) => ({

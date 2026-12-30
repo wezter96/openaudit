@@ -1,5 +1,5 @@
 import { Report } from "@openaudit/core/model";
-import { Result, Schema } from "effect";
+import { Predicate, Result, Schema } from "effect";
 
 /*
  * Loaded lazily by the report viewer so Effect Schema only ships to visitors
@@ -27,7 +27,7 @@ export const validateReport = (text: string): ValidationResult => {
 	} catch (e) {
 		return {
 			ok: false,
-			error: `This is not valid JSON: ${e instanceof Error ? e.message : String(e)}`,
+			error: `This is not valid JSON: ${Predicate.isError(e) ? e.message : String(e)}`,
 		};
 	}
 	if (hasOtherVersion(json))

@@ -18,11 +18,11 @@ import { dedupe, type FilePath, inRoot, manifestDirs, run } from "./shared";
 
 const ID = "code.dart-analyze";
 
-const DART_SEVERITY: Record<string, Severity> = {
-	ERROR: "high",
-	WARNING: "medium",
-	INFO: "info",
-};
+const DART_SEVERITY = new Map<string, Severity>([
+	["ERROR", "high"],
+	["WARNING", "medium"],
+	["INFO", "info"],
+]);
 
 const RELIABILITY_SEVERITIES = new Set(["ERROR", "WARNING"]);
 const RELIABILITY_TYPES = new Set(["COMPILE_TIME_ERROR", "STATIC_WARNING"]);
@@ -108,7 +108,7 @@ const parseDartLine = (
 		...rest
 	] = parts;
 	const sevKey = sevRaw.toUpperCase();
-	const severity = DART_SEVERITY[sevKey];
+	const severity = DART_SEVERITY.get(sevKey);
 	if (!severity || !code) return undefined;
 	const file = inRoot(root, filePath);
 	if (!file) return undefined;

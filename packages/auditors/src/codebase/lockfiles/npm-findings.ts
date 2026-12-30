@@ -231,6 +231,7 @@ const SOURCE_FINDINGS: {
  */
 const sourceFinding = (ctx: EntryContext): FindingInput | undefined => {
 	const source = classifySource(ctx.p.source);
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const find = SOURCE_FINDINGS[source.kind] as (
 		ctx: EntryContext,
 		source: Source,

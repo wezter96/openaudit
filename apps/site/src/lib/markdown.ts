@@ -47,38 +47,39 @@ export const slugify = (text: HeadingText): string =>
 		.replace(/\s+/g, "-");
 
 /** Repository files that have a page of their own on the site. */
-const PAGES: Record<string, string> = {
-	"README.md#quick-start": "/docs/",
-	"README.md#what-it-audits": "/developers/#areas",
-	"README.md#languages-and-ecosystems": "/developers/#cov-langs",
-	"README.md#what-it-checks-by-target": "/developers/#cov-targets",
-	"README.md#the-report": "/docs/report/",
-	"README.md#with-ai-agents": "/docs/agents/",
-	"README.md#in-ci": "/docs/ci/",
-	"README.md#configuration": "/docs/configuration/",
-	"README.md#safety": "/docs/safety/",
-	"README.md#contributing": "/docs/contributing/",
-	"README.md#community": "/#trust",
-	"README.md#ci": "/docs/ci/",
-	"integrations/README.md": "/docs/ci/",
-	"apps/cli/README.md": "/docs/cli/",
-	"apps/cli/README.md#configuration": "/docs/configuration/",
-	"apps/cli/README.md#agent-mode---json": "/docs/cli/#agent-mode---json",
-	"apps/cli/README.md#mcp-server": "/docs/agents/#mcp-server",
-	"apps/cli/README.md#mcp-over-http": "/docs/agents/#mcp-over-http",
-	"apps/cli/README.md#ci-github-code-scanning": "/docs/ci/",
-	"packages/agent/README.md": "/docs/agents/#playbooks",
-	"CONTRIBUTING.md": "/docs/contributing/",
-	"CONTRIBUTING.md#setup": "/docs/contributing/#setup",
-};
+const PAGES = new Map<string, string>([
+	["README.md#quick-start", "/docs/"],
+	["README.md#what-it-audits", "/developers/#areas"],
+	["README.md#languages-and-ecosystems", "/developers/#cov-langs"],
+	["README.md#what-it-checks-by-target", "/developers/#cov-targets"],
+	["README.md#the-report", "/docs/report/"],
+	["README.md#with-ai-agents", "/docs/agents/"],
+	["README.md#in-ci", "/docs/ci/"],
+	["README.md#configuration", "/docs/configuration/"],
+	["README.md#safety", "/docs/safety/"],
+	["README.md#contributing", "/docs/contributing/"],
+	["README.md#community", "/#trust"],
+	["README.md#ci", "/docs/ci/"],
+	["integrations/README.md", "/docs/ci/"],
+	["apps/cli/README.md", "/docs/cli/"],
+	["apps/cli/README.md#configuration", "/docs/configuration/"],
+	["apps/cli/README.md#agent-mode---json", "/docs/cli/#agent-mode---json"],
+	["apps/cli/README.md#mcp-server", "/docs/agents/#mcp-server"],
+	["apps/cli/README.md#mcp-over-http", "/docs/agents/#mcp-over-http"],
+	["apps/cli/README.md#ci-github-code-scanning", "/docs/ci/"],
+	["packages/agent/README.md", "/docs/agents/#playbooks"],
+	["CONTRIBUTING.md", "/docs/contributing/"],
+	["CONTRIBUTING.md#setup", "/docs/contributing/#setup"],
+]);
 
-const EXTERNAL: Record<string, string> = {
-	"https://openaudit.se/report/": "/report/",
-};
+const EXTERNAL = new Map<string, string>([
+	["https://openaudit.se/report/", "/report/"],
+]);
 
 /** A link that needs no repository lookup: another scheme or a site path. */
 const directLink = (href: Href): string | undefined => {
-	if (EXTERNAL[href]) return u(EXTERNAL[href]);
+	const ext = EXTERNAL.get(href);
+	if (ext) return u(ext);
 	if (/^[a-z]+:/i.test(href)) return href;
 	// A site path, as the guides write them.
 	if (href.startsWith("/")) return u(href);
@@ -104,9 +105,11 @@ const repoLink = (href: Href, from: RepoPath): RepoLink => {
 /** The site page (or same-page anchor) a repository link maps to, if any. */
 const siteLink = ({ file, path, hash }: RepoLink): string | undefined => {
 	const key = hash ? `${file}#${hash}` : file;
-	if (PAGES[key]) return u(PAGES[key]);
+	const exact = PAGES.get(key);
+	if (exact) return u(exact);
 	if (!path && hash) return `#${hash}`;
-	if (!hash && PAGES[file]) return u(PAGES[file]);
+	const base = PAGES.get(file);
+	if (!hash && base) return u(base);
 	return undefined;
 };
 
@@ -144,6 +147,7 @@ const tokens = (
 	let last = 0;
 	for (const m of text.matchAll(re)) {
 		const at = m.index ?? 0;
+		// SAFETY: RegExp.matchAll yields RegExpExecArray matches.
 		out += esc(text.slice(last, at)) + classify(m as RegExpExecArray);
 		last = at + m[0].length;
 	}
@@ -214,6 +218,7 @@ const parser = (from: RepoPath, shift: number) => {
 	md.use({
 		walkTokens(token: Token) {
 			if (token.type === "link") {
+				// SAFETY: token.type discriminator narrows this marked token variant.
 				const link = token as Tokens.Link;
 				link.href = resolveLink(link.href, from);
 			}
@@ -300,6 +305,7 @@ export const section = (
 
 /** Render repository markdown; `shift` demotes headings (## -> ### with 1). */
 export const render = (source: Markdown, from: RepoPath, shift = 0): string =>
+	// SAFETY: marked runs synchronously when async: false and returns a string.
 	parser(from, shift).parse(source, { async: false }) as string;
 
 /** Render one section of a repository file. */
@@ -314,7 +320,9 @@ export const renderSection = (
 export const inline = (
 	source: Markdown,
 	from: RepoPath = "README.md",
-): string => parser(from, 0).parseInline(source, { async: false }) as string;
+): string =>
+	// SAFETY: marked runs synchronously when async: false and returns a string.
+	parser(from, 0).parseInline(source, { async: false }) as string;
 
 export interface MdTable {
 	readonly header: ReadonlyArray<string>;

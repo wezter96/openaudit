@@ -3,12 +3,14 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	requireTool,
 	requireUrl,
 	type Severity,
 } from "@openaudit/core";
 import { Effect } from "effect";
 
+import { isRecord } from "../codebase/util";
 import { truncate } from "./util";
 
 interface LhAudit {
@@ -19,7 +21,7 @@ interface LhAudit {
 	readonly scoreDisplayMode?: string;
 	readonly displayValue?: string;
 	readonly details?: {
-		readonly items?: ReadonlyArray<Record<string, unknown>>;
+		readonly items?: ReadonlyArray<JsonObject>;
 	};
 }
 
@@ -71,9 +73,9 @@ const severityOf = (
 
 /** `[Learn more](https://…)` links in Lighthouse descriptions, and the text without them. */
 const splitDescription = (text = "") => {
-	const links = [...text.matchAll(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map(
-		(m) => m[1] as string,
-	);
+	const links = [
+		...text.matchAll(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g),
+	].flatMap((m) => (m[1] ? [m[1]] : []));
 	const plain = text
 		.replace(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, "$1")
 		.replace(/\s*Learn (more|how)[^.]*\.?\s*$/i, "")
@@ -81,9 +83,20 @@ const splitDescription = (text = "") => {
 	return { links, plain };
 };
 
-const nodeOf = (item: Record<string, unknown>) => {
-	const node = item.node as { selector?: string; snippet?: string } | undefined;
-	return node && typeof node === "object" ? node : undefined;
+const nodeOf = (
+	item: JsonObject,
+):
+	| {
+			readonly selector?: string | undefined;
+			readonly snippet?: string | undefined;
+	  }
+	| undefined => {
+	const node = item.node;
+	if (!isRecord(node)) return undefined;
+	return {
+		selector: typeof node.selector === "string" ? node.selector : undefined,
+		snippet: typeof node.snippet === "string" ? node.snippet : undefined,
+	};
 };
 
 type AuditRef = NonNullable<LhCategory["auditRefs"]>[number];
@@ -124,7 +137,7 @@ const failingAudit = (
 
 const evidenceOf = (
 	audit: LhAudit,
-	items: ReadonlyArray<Record<string, unknown>>,
+	items: ReadonlyArray<JsonObject>,
 	nodes: LhNode[],
 ): string => {
 	const firstUrl = items
@@ -232,6 +245,7 @@ export const lighthouse = defineAuditor({
 			const res = yield* ctx.exec.run(args, { timeoutMs: 180_000 });
 			const json = res.stdout.slice(res.stdout.indexOf("{"));
 			const report = yield* Effect.try({
+				// SAFETY: Lighthouse CLI writes valid JSON matching LighthouseReport.
 				try: () => JSON.parse(json) as LighthouseReport,
 				catch: (cause) =>
 					new AuditorError({

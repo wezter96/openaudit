@@ -3,6 +3,8 @@ import {
 	type Auditor,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	skip,
@@ -30,7 +32,7 @@ const isCoreRule = (ruleId: string | undefined): ruleId is string =>
 	ruleId ? !ruleId.includes("/") : false;
 
 const eslintFinding = (
-	m: Record<string, unknown>,
+	m: JsonObject,
 	file: RelativePath | undefined,
 ): FindingInput => {
 	const ruleId = str(m.ruleId);
@@ -56,7 +58,10 @@ const eslintFinding = (
 	};
 };
 
-const fileFindings = (entry: unknown, root: AbsolutePath): FindingInput[] => {
+const fileFindings = (
+	entry: JsonValue | undefined,
+	root: AbsolutePath,
+): FindingInput[] => {
 	if (!isRecord(entry)) return [];
 	const file = relPath(root, str(entry.filePath));
 	return arr(entry.messages)
@@ -65,7 +70,7 @@ const fileFindings = (entry: unknown, root: AbsolutePath): FindingInput[] => {
 };
 
 export const parseEslintReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: AbsolutePath,
 ): FindingInput[] => arr(json).flatMap((entry) => fileFindings(entry, root));
 

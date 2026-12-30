@@ -8,6 +8,8 @@ import {
 	DEFAULT_IGNORES,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	redact,
 	requireTool,
 	requireWorkspace,
@@ -40,7 +42,7 @@ import { cweUrl, isRecord, kebab, scrubLine, truncate } from "./util";
 
 /** Parses `gitleaks detect --report-format json` output. */
 export const parseGitleaksReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: string,
 ): FindingInput[] =>
 	arr(json).flatMap((item) => {
@@ -148,12 +150,15 @@ const SEMGREP_CATEGORIES = new Map<string, Category>([
 ]);
 
 /** Secret rules are always security, whatever category their metadata gives. */
-const semgrepCategory = (checkId: string, category: unknown): Category =>
+const semgrepCategory = (
+	checkId: string,
+	category: JsonValue | undefined,
+): Category =>
 	/secret/i.test(checkId)
 		? "security"
 		: (SEMGREP_CATEGORIES.get(str(category) ?? "") ?? "security");
 
-const semgrepConfidence = (value: unknown): Confidence => {
+const semgrepConfidence = (value: JsonValue | undefined): Confidence => {
 	const level = str(value)?.toLowerCase();
 	return level === "high" || level === "low" ? level : "medium";
 };
@@ -162,7 +167,10 @@ const semgrepConfidence = (value: unknown): Confidence => {
 const semgrepEvidence = (lines: string | undefined): string | undefined =>
 	lines && lines !== "requires login" ? truncate(scrubLine(lines)) : undefined;
 
-const semgrepFinding = (r: unknown, root: string): FindingInput[] => {
+const semgrepFinding = (
+	r: JsonValue | undefined,
+	root: string,
+): FindingInput[] => {
 	if (!isRecord(r)) return [];
 	const extra = recordOf(r.extra);
 	const meta = recordOf(extra.metadata);
@@ -260,18 +268,57 @@ interface OsvPackage {
 	readonly vulns: ReadonlyMap<string, OsvVuln>;
 }
 
-const osvVulnsById = (vulnerabilities: unknown): Map<string, OsvVuln> =>
+const toOsvVuln = (v: JsonObject): OsvVuln => {
+	const summary = str(v.summary);
+	const details = str(v.details);
+	const dbSeverity = isRecord(v.database_specific)
+		? str(v.database_specific.severity)
+		: undefined;
+	return {
+		id: str(v.id) ?? "",
+		aliases: stringsOf(v.aliases),
+		...(summary !== undefined ? { summary } : {}),
+		...(details !== undefined ? { details } : {}),
+		references: arr(v.references)
+			.filter(isRecord)
+			.flatMap((r) => {
+				const url = str(r.url);
+				return url ? [{ url }] : [];
+			}),
+		affected: arr(v.affected)
+			.filter(isRecord)
+			.map((a) => ({
+				ranges: arr(a.ranges)
+					.filter(isRecord)
+					.map((r) => ({
+						events: arr(r.events)
+							.filter(isRecord)
+							.flatMap((e) => {
+								const fixed = str(e.fixed);
+								return fixed ? [{ fixed }] : [];
+							}),
+					})),
+			})),
+		...(dbSeverity !== undefined
+			? { database_specific: { severity: dbSeverity } }
+			: {}),
+	};
+};
+
+const osvVulnsById = (
+	vulnerabilities: JsonValue | undefined,
+): Map<string, OsvVuln> =>
 	new Map(
 		arr(vulnerabilities).flatMap((v) =>
 			isRecord(v) && typeof v.id === "string"
-				? [[v.id, v as unknown as OsvVuln] as const]
+				? [[v.id, toOsvVuln(v)] as const]
 				: [],
 		),
 	);
 
 /** v2 groups aliases with a max severity; v1 lists each vulnerability alone. */
 const osvUnits = (
-	groups: unknown,
+	groups: JsonValue | undefined,
 	vulns: ReadonlyMap<string, OsvVuln>,
 ): OsvUnit[] => {
 	const records = arr(groups).filter(isRecord);

@@ -5,13 +5,13 @@ import type { UnixSeconds } from "./view";
 /** Text that goes into SVG or HTML markup. */
 export type Text = string;
 
-const ENTITIES: Record<string, string> = {
-	"&": "&amp;",
-	"<": "&lt;",
-	">": "&gt;",
-	'"': "&quot;",
-	"'": "&#39;",
-};
+const ENTITIES = new Map<string, string>([
+	["&", "&amp;"],
+	["<", "&lt;"],
+	[">", "&gt;"],
+	['"', "&quot;"],
+	["'", "&#39;"],
+]);
 
 /**
  * C0 and C1 controls (but tab and newline), bidi embeddings, overrides and
@@ -43,7 +43,7 @@ const neutralise = (text: Text) =>
  * replaces unsafe invisible characters with U+FFFD.
  */
 export const escapeXml = (text: Text): Text =>
-	neutralise(String(text)).replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
+	neutralise(String(text)).replace(/[&<>"']/g, (c) => ENTITIES.get(c) ?? c);
 
 const NARROW = /[ .,:;|!'ilIjft1()[\]]/;
 const WIDE = /[mwMW@%]/;

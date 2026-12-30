@@ -10,6 +10,8 @@ import {
 	type ExecResult,
 	type FindingInput,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -49,7 +51,8 @@ import { firstResult, must } from "./must";
 
 const text = (name: string) =>
 	readFileSync(fixture("codebase", "external", name), "utf8");
-const sample = (name: string): unknown => JSON.parse(text(`${name}.json`));
+const sample = (name: string): JsonValue =>
+	parseJsonValue(text(`${name}.json`));
 const supply = (dir: string) => fixture("codebase", "supply", dir);
 
 const summary = (
@@ -394,14 +397,14 @@ describe("scorecard", () => {
 
 test("parsers tolerate unexpected shapes", () => {
 	for (const parse of [
-		(v: unknown) => parsePipAuditReport(v, "/repo"),
-		(v: unknown) => parseCargoAuditReport(v, "/repo"),
-		(v: unknown) => parseNpmAuditReport(v, "/repo"),
-		(v: unknown) => parsePnpmAuditReport(v, "/repo"),
-		(v: unknown) => parseBunAuditReport(v, "/repo"),
-		(v: unknown) => parseGrypeReport(v, "/repo"),
-		(v: unknown) => parseSyftLicenses(v, "/repo"),
-		(v: unknown) => parseScorecardReport(v),
+		(v: JsonValue) => parsePipAuditReport(v, "/repo"),
+		(v: JsonValue) => parseCargoAuditReport(v, "/repo"),
+		(v: JsonValue) => parseNpmAuditReport(v, "/repo"),
+		(v: JsonValue) => parsePnpmAuditReport(v, "/repo"),
+		(v: JsonValue) => parseBunAuditReport(v, "/repo"),
+		(v: JsonValue) => parseGrypeReport(v, "/repo"),
+		(v: JsonValue) => parseSyftLicenses(v, "/repo"),
+		(v: JsonValue) => parseScorecardReport(v),
 	]) {
 		expect(parse(null)).toEqual([]);
 		expect(

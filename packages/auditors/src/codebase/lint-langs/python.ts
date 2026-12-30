@@ -2,6 +2,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -90,10 +92,7 @@ const ruffRule = (code: string | undefined, name: string, message: string) =>
 				confidence: "high" as const,
 			};
 
-const ruffDiagnostic = (
-	d: Record<string, unknown>,
-	root: FilePath,
-): FindingInput => {
+const ruffDiagnostic = (d: JsonObject, root: FilePath): FindingInput => {
 	const code = str(d.code);
 	const name = str(d.name) ?? code ?? "diagnostic";
 	const message = str(d.message) ?? name;
@@ -114,7 +113,10 @@ const ruffDiagnostic = (
 		remediation: fixable
 			? "Apply the autofix with `ruff check --fix`, or review the rule documentation."
 			: "See the ruff rule documentation, or suppress a justified false positive with `# noqa: <code>`.",
-		references: str(d.url) ? [str(d.url) as string] : [],
+		references: (() => {
+			const url = str(d.url);
+			return url ? [url] : [];
+		})(),
 		confidence: rule.confidence,
 		tags: ["python", ...rule.tags, ...(fixable ? ["autofixable"] : [])],
 	};
@@ -122,7 +124,7 @@ const ruffDiagnostic = (
 
 /** Parses `ruff check --output-format json`. */
 export const parseRuffReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] =>
 	arr(json).flatMap((d): FindingInput[] =>

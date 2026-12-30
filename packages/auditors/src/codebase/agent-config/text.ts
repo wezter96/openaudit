@@ -5,46 +5,46 @@
  * read straight through all of those. Everything here is linear-time.
  */
 
-const ENTITIES: Readonly<Record<string, string>> = {
-	amp: "&",
-	lt: "<",
-	gt: ">",
-	quot: '"',
-	apos: "'",
-	nbsp: " ",
-	sol: "/",
-	bsol: "\\",
-	verbar: "|",
-	vert: "|",
-	period: ".",
-	colon: ":",
-	semi: ";",
-	comma: ",",
-	tilde: "~",
-	hyphen: "-",
-	dash: "-",
-	ndash: "-",
-	mdash: "-",
-	lowbar: "_",
-	ast: "*",
-	grave: "`",
-	excl: "!",
-	num: "#",
-	dollar: "$",
-	percnt: "%",
-	lpar: "(",
-	rpar: ")",
-	equals: "=",
-	plus: "+",
-	quest: "?",
-	commat: "@",
-	lsqb: "[",
-	rsqb: "]",
-	lbrack: "[",
-	rbrack: "]",
-	lcub: "{",
-	rcub: "}",
-};
+const ENTITIES = new Map<string, string>([
+	["amp", "&"],
+	["lt", "<"],
+	["gt", ">"],
+	["quot", '"'],
+	["apos", "'"],
+	["nbsp", " "],
+	["sol", "/"],
+	["bsol", "\\"],
+	["verbar", "|"],
+	["vert", "|"],
+	["period", "."],
+	["colon", ":"],
+	["semi", ";"],
+	["comma", ","],
+	["tilde", "~"],
+	["hyphen", "-"],
+	["dash", "-"],
+	["ndash", "-"],
+	["mdash", "-"],
+	["lowbar", "_"],
+	["ast", "*"],
+	["grave", "`"],
+	["excl", "!"],
+	["num", "#"],
+	["dollar", "$"],
+	["percnt", "%"],
+	["lpar", "("],
+	["rpar", ")"],
+	["equals", "="],
+	["plus", "+"],
+	["quest", "?"],
+	["commat", "@"],
+	["lsqb", "["],
+	["rsqb", "]"],
+	["lbrack", "["],
+	["rbrack", "]"],
+	["lcub", "{"],
+	["rcub", "}"],
+]);
 /** A Unicode code point. */
 type CodePoint = number;
 /** One character, as a string. */
@@ -58,7 +58,7 @@ const ENTITY = /&(?:#(\d{1,7})|#[xX]([0-9A-Fa-f]{1,6})|([A-Za-z]{2,8}));/y;
 
 const decodeEntity = (m: RegExpExecArray): string | undefined => {
 	const [, dec, hex, name] = m;
-	if (name) return ENTITIES[name.toLowerCase()];
+	if (name) return ENTITIES.get(name.toLowerCase());
 	const cp = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex ?? "", 16);
 	return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : undefined;
 };

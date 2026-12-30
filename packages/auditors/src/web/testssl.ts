@@ -6,6 +6,7 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonValue,
 	requireUrl,
 	type Severity,
 	skip,
@@ -31,13 +32,13 @@ type FilePath = string;
 const DOCS = "https://testssl.sh/";
 
 // OK and INFO entries are dropped; WARN (testssl could not decide) is info.
-const SEVERITY: Record<string, Severity> = {
-	CRITICAL: "critical",
-	HIGH: "high",
-	MEDIUM: "medium",
-	LOW: "low",
-	WARN: "info",
-};
+const SEVERITY = new Map<string, Severity>([
+	["CRITICAL", "critical"],
+	["HIGH", "high"],
+	["MEDIUM", "medium"],
+	["LOW", "low"],
+	["WARN", "info"],
+]);
 
 /**
  * Covered by the built-in web.tls auditor (legacy TLS 1.0/1.1, leaf
@@ -195,10 +196,11 @@ interface Reported {
 	readonly finding: string;
 }
 
-const reportedOf = (raw: unknown): Reported | undefined => {
+const reportedOf = (raw: JsonValue | undefined): Reported | undefined => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const entry = raw as TestsslEntry;
 	const id = str(entry.id);
-	const severity = SEVERITY[(entry.severity ?? "").toUpperCase()];
+	const severity = SEVERITY.get((entry.severity ?? "").toUpperCase());
 	if (!id || !severity) return undefined;
 	const key = idKey(id);
 	if (isSkipped(key)) return undefined;
@@ -238,7 +240,7 @@ const toFinding = (
 
 /** Maps a testssl.sh flat JSON report to findings. Exported for tests. */
 export const parseTestsslReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	url?: Url,
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];

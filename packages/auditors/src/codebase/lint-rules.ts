@@ -148,12 +148,12 @@ const REACT_HOOKS_RULES = new Set([
 ]);
 
 /** ESLint plugin prefixes of oxlint plugins whose names differ. */
-const OXLINT_ESLINT_PREFIX: Readonly<Record<string, string>> = {
-	next: "@next/next",
-	node: "n",
-	typescript: "@typescript-eslint",
-	"typescript-eslint": "@typescript-eslint",
-};
+const OXLINT_ESLINT_PREFIX = new Map<string, string>([
+	["next", "@next/next"],
+	["node", "n"],
+	["typescript", "@typescript-eslint"],
+	["typescript-eslint", "@typescript-eslint"],
+]);
 
 /**
  * The ESLint id of an oxlint rule (`react-hooks(exhaustive-deps)` is
@@ -167,5 +167,5 @@ export const oxlintEslintId = (
 	if (plugin === "eslint") return rule;
 	if (plugin === "react" && REACT_HOOKS_RULES.has(rule))
 		return `react-hooks/${rule}`;
-	return `${OXLINT_ESLINT_PREFIX[plugin] ?? plugin}/${rule}`;
+	return `${OXLINT_ESLINT_PREFIX.get(plugin) ?? plugin}/${rule}`;
 };

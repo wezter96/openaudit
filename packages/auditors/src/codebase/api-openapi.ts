@@ -1,4 +1,9 @@
-import type { FindingInput, Severity } from "@openaudit/core";
+import type {
+	FindingInput,
+	JsonObject,
+	JsonValue,
+	Severity,
+} from "@openaudit/core";
 import { isMap, isSeq, LineCounter, parseDocument } from "yaml";
 
 import {
@@ -135,7 +140,7 @@ const isLocalHost = (host: Host) => LOCAL_HOST.test(host.replace(/:\d+$/, ""));
 type YamlDocument = ReturnType<typeof parseDocument>;
 
 interface ParsedSpec {
-	readonly data: Record<string, unknown>;
+	readonly data: JsonObject;
 	/** 1-based line of the key (or sequence item) at `path`, or its nearest ancestor. */
 	readonly lineAt: (path: Path) => number | undefined;
 }
@@ -143,8 +148,11 @@ interface ParsedSpec {
 const isScalarLike = (v: unknown): v is { value: unknown } =>
 	typeof v === "object" && v !== null && "value" in v;
 
-const rangeStart = (node: unknown): number | undefined =>
-	(node as { range?: number[] } | undefined)?.range?.[0];
+const rangeStart = (node: unknown): number | undefined => {
+	if (!node || typeof node !== "object" || !("range" in node)) return undefined;
+	const start = Array.isArray(node.range) ? node.range[0] : undefined;
+	return typeof start === "number" ? start : undefined;
+};
 
 /** Offset of the key `last` in a yaml map, or of item `last` in a sequence. */
 const childOffset = (
@@ -205,21 +213,24 @@ const decodePointer = (s: Pointer) =>
 	decodeURIComponent(s).replace(/~1/g, "/").replace(/~0/g, "~");
 
 const resolvePointer = (
-	root: Record<string, unknown>,
+	root: JsonObject,
 	ref: Pointer,
-): unknown => {
-	let next: unknown = root;
+): JsonValue | undefined => {
+	let next: JsonValue | undefined = root;
 	for (const part of ref.slice(2).split("/")) {
 		next = isRecord(next) ? next[decodePointer(part)] : undefined;
 	}
 	return next;
 };
 
-const localRefOf = (node: unknown): Pointer | undefined =>
+const localRefOf = (node: JsonValue | undefined): Pointer | undefined =>
 	isRecord(node) && typeof node.$ref === "string" ? node.$ref : undefined;
 
 /** Follows local `#/…` $refs (bounded); returns the target or the node itself. */
-const deref = (root: Record<string, unknown>, node: unknown): unknown => {
+const deref = (
+	root: JsonObject,
+	node: JsonValue | undefined,
+): JsonValue | undefined => {
 	let cur = node;
 	for (let i = 0; i < 8; i++) {
 		const ref = localRefOf(cur);
@@ -231,10 +242,11 @@ const deref = (root: Record<string, unknown>, node: unknown): unknown => {
 	return cur;
 };
 
-const arrayOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const arrayOf = (v: JsonValue | undefined): ReadonlyArray<JsonValue> =>
+	Array.isArray(v) ? v : [];
 
 /** True when the schema (or a one-level allOf/items parent) is an unbounded array. */
-const isArraySchema = (root: Record<string, unknown>, node: unknown) => {
+const isArraySchema = (root: JsonObject, node: JsonValue | undefined) => {
 	const s = deref(root, node);
 	return isRecord(s) && s.type === "array" ? s : undefined;
 };
@@ -252,14 +264,14 @@ interface Parameter {
 interface Operation {
 	readonly path: string;
 	readonly method: string;
-	readonly node: Record<string, unknown>;
+	readonly node: JsonObject;
 	readonly at: Path;
 	readonly params: ReadonlyArray<Parameter>;
 }
 
 const parametersOf = (
-	data: Record<string, unknown>,
-	list: unknown[],
+	data: JsonObject,
+	list: ReadonlyArray<JsonValue>,
 	base: Path,
 ): Parameter[] =>
 	list.flatMap((raw, i) => {
@@ -273,9 +285,9 @@ const parametersOf = (
 type RoutePath = string;
 
 const pathOperations = (
-	data: Record<string, unknown>,
+	data: JsonObject,
 	p: RoutePath,
-	item: unknown,
+	item: JsonValue | undefined,
 ): Operation[] => {
 	const pathItem = deref(data, item);
 	if (!isRecord(pathItem)) return [];
@@ -298,19 +310,18 @@ const pathOperations = (
 	return ops;
 };
 
-const collectOperations = (
-	data: Record<string, unknown>,
-): ReadonlyArray<Operation> => {
+const collectOperations = (data: JsonObject): ReadonlyArray<Operation> => {
 	const paths = isRecord(data.paths) ? data.paths : {};
 	return Object.entries(paths).flatMap(([p, item]) =>
 		pathOperations(data, p, item),
 	);
 };
 
-const securityRequirementsOf = (v: unknown): unknown[] | undefined =>
-	Array.isArray(v) ? v : undefined;
+const securityRequirementsOf = (
+	v: JsonValue | undefined,
+): ReadonlyArray<JsonValue> | undefined => (Array.isArray(v) ? v : undefined);
 
-const schemesOf = (data: Record<string, unknown>) => {
+const schemesOf = (data: JsonObject) => {
 	const components = isRecord(data.components) ? data.components : {};
 	const fromComponents = isRecord(components.securitySchemes)
 		? components.securitySchemes
@@ -319,7 +330,11 @@ const schemesOf = (data: Record<string, unknown>) => {
 		? data.securityDefinitions
 		: undefined;
 	return {
-		defs: (fromComponents ?? swagger ?? {}) as Record<string, unknown>,
+		defs: isRecord(fromComponents)
+			? fromComponents
+			: isRecord(swagger)
+				? swagger
+				: {},
 		at: fromComponents
 			? (["components", "securitySchemes"] as const)
 			: (["securityDefinitions"] as const),
@@ -334,7 +349,9 @@ interface SpecContext extends ParsedSpec {
 /* --------------------------------- servers -------------------------------- */
 
 /** The server's URL when it is plain HTTP on a non-local host. */
-const insecureServerUrl = (server: unknown): string | undefined => {
+const insecureServerUrl = (
+	server: JsonValue | undefined,
+): string | undefined => {
 	const url =
 		isRecord(server) && typeof server.url === "string" ? server.url : undefined;
 	if (!url || !/^http:\/\//i.test(url)) return undefined;
@@ -379,15 +396,15 @@ const swaggerSchemeFindings = (ctx: SpecContext): FindingInput[] => {
 
 interface NamedScheme {
 	readonly name: string;
-	readonly scheme: Record<string, unknown>;
+	readonly scheme: JsonObject;
 	readonly line: number | undefined;
 }
 
-const isHttpBasic = (scheme: Record<string, unknown>) =>
+const isHttpBasic = (scheme: JsonObject) =>
 	scheme.type === "http" &&
 	String(scheme.scheme ?? "").toLowerCase() === "basic";
 
-const isBasicScheme = (scheme: Record<string, unknown>) =>
+const isBasicScheme = (scheme: JsonObject) =>
 	scheme.type === "basic" || isHttpBasic(scheme);
 
 const schemeFindings = (
@@ -456,15 +473,15 @@ interface OperationScope {
 	/** Line of the operation itself, the fallback location. */
 	readonly line: number | undefined;
 	/** Security requirements of the operation, else the global ones. */
-	readonly effective: unknown[] | undefined;
+	readonly effective: ReadonlyArray<JsonValue> | undefined;
 	readonly looksPublic: boolean;
 }
 
-const isEmptyRequirement = (r: unknown) =>
+const isEmptyRequirement = (r: JsonValue | undefined) =>
 	isRecord(r) && Object.keys(r).length === 0;
 
 /** An empty list, or an empty `{}` alternative, allows anonymous calls. */
-const allowsAnonymous = (requirements: unknown[]) =>
+const allowsAnonymous = (requirements: ReadonlyArray<JsonValue>) =>
 	requirements.length === 0 || requirements.some(isEmptyRequirement);
 
 const noAuthSeverity = (s: OperationScope): Severity => {
@@ -523,20 +540,23 @@ const sensitiveQueryFindings = (s: OperationScope): FindingInput[] =>
 		}),
 	);
 
-const responseSchemas = (resp: Record<string, unknown>): unknown[] => {
+const responseSchemas = (resp: JsonObject): ReadonlyArray<JsonValue> => {
 	const content = isRecord(resp.content) ? resp.content : {};
 	return [
 		resp.schema,
 		...Object.values(content).map((m) => (isRecord(m) ? m.schema : undefined)),
-	];
+	].filter((x): x is JsonValue => x !== undefined);
 };
 
-const isUnboundedArray = (root: Record<string, unknown>, schema: unknown) => {
+const isUnboundedArray = (root: JsonObject, schema: JsonValue | undefined) => {
 	const array = isArraySchema(root, schema);
 	return array !== undefined && array.maxItems === undefined;
 };
 
-const returnsUnboundedArray = (root: Record<string, unknown>, raw: unknown) => {
+const returnsUnboundedArray = (
+	root: JsonObject,
+	raw: JsonValue | undefined,
+) => {
 	const resp = deref(root, raw);
 	if (!isRecord(resp)) return false;
 	return responseSchemas(resp).some((sch) => isUnboundedArray(root, sch));
@@ -566,42 +586,42 @@ const unboundedArrayFindings = (s: OperationScope): FindingInput[] => {
 };
 
 const requestBodySchemas = (
-	data: Record<string, unknown>,
+	data: JsonObject,
 	op: Operation,
-): unknown[] => {
+): ReadonlyArray<JsonValue> => {
 	const rb = deref(data, op.node.requestBody);
 	if (!isRecord(rb) || !isRecord(rb.content)) return [];
 	return Object.values(rb.content)
 		.filter(isRecord)
-		.map((m) => m.schema);
+		.flatMap((m) => (m.schema !== undefined ? [m.schema] : []));
 };
 
-const pathItemParameters = (data: Record<string, unknown>, op: Operation) => {
+const pathItemParameters = (data: JsonObject, op: Operation) => {
 	const paths = isRecord(data.paths) ? data.paths : {};
 	const item = paths[op.path];
 	return isRecord(item) ? item.parameters : [];
 };
 
-const isBodyParam = (p: unknown): p is Record<string, unknown> =>
+const isBodyParam = (p: unknown): p is JsonObject =>
 	isRecord(p) && p.in === "body";
 
 /** Swagger 2.0 `in: body` parameter schemas, operation first then path item. */
 const bodyParamSchemas = (
-	data: Record<string, unknown>,
+	data: JsonObject,
 	op: Operation,
-): unknown[] =>
+): ReadonlyArray<JsonValue> =>
 	[...arrayOf(op.node.parameters), ...arrayOf(pathItemParameters(data, op))]
 		.map((raw) => deref(data, raw))
 		.filter(isBodyParam)
-		.map((p) => p.schema);
+		.flatMap((p) => (p.schema !== undefined ? [p.schema] : []));
 
-const hasDeclaredProperties = (s: Record<string, unknown>) =>
+const hasDeclaredProperties = (s: JsonObject) =>
 	isRecord(s.properties) && Object.keys(s.properties).length > 0;
 
-const isOpenObject = (s: Record<string, unknown>) =>
+const isOpenObject = (s: JsonObject) =>
 	s.additionalProperties !== false && s.unevaluatedProperties !== false;
 
-const acceptsUndeclaredProperties = (schema: unknown) => {
+const acceptsUndeclaredProperties = (schema: JsonValue | undefined) => {
 	if (!isRecord(schema)) return false;
 	return hasDeclaredProperties(schema) && isOpenObject(schema);
 };
@@ -631,7 +651,7 @@ const massAssignmentFindings = (s: OperationScope): FindingInput[] => {
 const operationFindings = (
 	ctx: SpecContext,
 	op: Operation,
-	globalSecurity: unknown[] | undefined,
+	globalSecurity: ReadonlyArray<JsonValue> | undefined,
 ): FindingInput[] => {
 	const s: OperationScope = {
 		ctx,
@@ -650,7 +670,7 @@ const operationFindings = (
 	];
 };
 
-const isApiDefinition = (data: Record<string, unknown>) =>
+const isApiDefinition = (data: JsonObject) =>
 	typeof data.openapi === "string" || typeof data.swagger === "string";
 
 /** Audits one OpenAPI 3.x / Swagger 2.0 document. */

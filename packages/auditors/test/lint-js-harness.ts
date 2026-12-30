@@ -8,6 +8,8 @@ import {
 	type ExecOptions,
 	type ExecResult,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -18,8 +20,8 @@ import { fixture } from "./helpers";
 
 export const recorded = (name: string) =>
 	readFileSync(fixture("lint-js", "recorded", name), "utf8");
-export const recordedJson = (name: string): unknown =>
-	JSON.parse(recorded(name));
+export const recordedJson = (name: string): JsonValue =>
+	parseJsonValue(recorded(name));
 
 export const summary = (
 	findings: ReadonlyArray<{

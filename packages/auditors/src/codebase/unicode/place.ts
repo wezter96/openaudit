@@ -37,10 +37,10 @@ const CHAR_LITERAL = new Set(["c", "csharp", "go", "java", "rust", "swift"]);
 const MODELLED_LITERALS = new Set(["js", "python", "go"]);
 
 /** Heredocs and percent literals, which the lexer does not model. */
-const UNMODELLED_OPENER: Readonly<Record<string, RegExp>> = {
-	php: /<<</g,
-	ruby: /<<[~-]?["'`]?[A-Za-z_]|%[qQwWiIrsx]?[^\w\s=]/g,
-};
+const UNMODELLED_OPENER = new Map<string, RegExp>([
+	["php", /<<</g],
+	["ruby", /<<[~-]?["'`]?[A-Za-z_]|%[qQwWiIrsx]?[^\w\s=]/g],
+]);
 
 /** Java decodes `\uXXXX` before lexing, so one can end a string or comment. */
 const JAVA_ESCAPE = /\\u+[0-9A-Fa-f]{4}/;
@@ -102,7 +102,7 @@ const spanEnd = (mask: Uint8Array, from: Offset) => {
 
 /** The first heredoc or percent literal outside the mask. */
 const firstUnmodelled = (text: Code, lang: Lang, mask: Uint8Array) => {
-	const openers = UNMODELLED_OPENER[lang];
+	const openers = UNMODELLED_OPENER.get(lang);
 	if (!openers) return text.length;
 	for (const o of text.matchAll(openers))
 		if (!mask[o.index ?? 0]) return o.index ?? 0;

@@ -198,6 +198,7 @@ describe("code.health rules", () => {
 		});
 		expect(sets.length).toBe(2);
 		const forTest = rulesFor("test/a.ts", sets);
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		expect(forTest.weights["Complex Method" as RuleName]).toBe(0);
 		expect(forTest.thresholds.function_max_arguments).toBe(6);
 		expect(rulesFor("src/a.ts", sets).thresholds.function_max_arguments).toBe(

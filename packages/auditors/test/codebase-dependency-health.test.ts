@@ -9,6 +9,8 @@ import {
 	type Finding,
 	Http,
 	type HttpRequest,
+	type JsonObject,
+	type JsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -35,7 +37,7 @@ const FIXTURE_DIR = fixture("codebase", "dependency-health");
 const API_DIR = join(FIXTURE_DIR, "api");
 let root = "";
 
-const api = async (name: string): Promise<unknown> =>
+const api = async (name: string): Promise<JsonValue> =>
 	JSON.parse(await readFile(join(API_DIR, name), "utf8"));
 
 beforeAll(async () => {
@@ -98,9 +100,11 @@ describe("deps.dev parsers", () => {
 
 	test("deps.dev deprecation matches the npm registry and PyPI", async () => {
 		const { versions } = parseVersionBatch(await api("versionbatch.json"));
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const npm = (await api("npm-request-2.88.2.json")) as {
 			deprecated: string;
 		};
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const pypi = (await api("pypi-requests-2.32.0.json")) as {
 			info: { yanked: boolean; yanked_reason: string };
 		};
@@ -379,6 +383,7 @@ const recordedEntry = (entries: Entry[], keyOf: KeyOf) => (r: BatchKey) => {
 
 /** One page of recorded batch responses, paged the way deps.dev pages. */
 const replayBatch = (req: ReplayRequest, entries: Entry[], keyOf: KeyOf) => {
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	const body = JSON.parse(req.init?.body ?? "{}") as {
 		requests: BatchKey[];
 		pageToken?: string;
@@ -441,7 +446,7 @@ const fakeDepsDev = async (calls: Call[], options: FakeOptions = {}) => {
 const runHealth = async (
 	calls: Call[],
 	options: FakeOptions & {
-		readonly settings?: Record<string, unknown>;
+		readonly settings?: JsonObject;
 		readonly offline?: boolean;
 	} = {},
 ): Promise<Report> =>
@@ -646,14 +651,19 @@ describe("code.dependency-health auditor", () => {
 			location: { file: "package-lock.json", line: 37 },
 			fingerprint: "",
 		};
-		const result = (auditor: string, finding: Partial<Finding>) =>
-			({
-				auditor,
-				title: auditor,
-				status: "failed",
-				durationMs: 0,
-				findings: [{ ...base, auditor, ...finding } as Finding],
-			}) as unknown as AuditorResult;
+		const result = (
+			auditor: string,
+			finding: Partial<Finding>,
+		): AuditorResult => ({
+			auditor,
+			title: auditor,
+			engine: "builtin",
+			categories: ["supply-chain"],
+			status: "failed",
+			durationMs: 0,
+			// SAFETY: base provides all required Finding fields for this test fixture.
+			findings: [{ ...base, auditor, ...finding } as Finding],
+		});
 		const [vuln, health] = correlate([
 			result("code.dependencies", {
 				ruleId: "code.dependencies/vulnerable-dependency",

@@ -1,3 +1,9 @@
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | ReadonlyArray<JsonValue> | JsonObject;
+interface JsonObject {
+	readonly [key: string]: JsonValue | undefined;
+}
+
 /** JSON-RPC for the MCP server: one message in, its reply out. */
 import cli from "../../cli/package.json";
 import { type Args, type Assets, fail, RUN } from "./mcp-run";
@@ -63,7 +69,7 @@ const isId = (v: unknown): v is Id =>
 interface Call {
 	readonly id: Id;
 	readonly method: string;
-	readonly params: Record<string, unknown> | undefined;
+	readonly params: JsonObject | undefined;
 }
 /** What to send instead of answering a message; undefined sends nothing. */
 interface Instead {
@@ -71,30 +77,32 @@ interface Instead {
 }
 
 /** The message's id: undefined when it has none, null when it is malformed. */
-const idOf = (raw: Record<string, unknown>): Id | null | undefined => {
+const idOf = (raw: JsonObject): Id | null | undefined => {
 	if (!("id" in raw)) return undefined;
 	return isId(raw.id) ? raw.id : null;
 };
 
 /** A response to a server request; this server sends none, so it is ignored. */
-const isClientResponse = (raw: Record<string, unknown>) =>
+const isClientResponse = (raw: JsonObject) =>
 	!("id" in raw) || "result" in raw || "error" in raw;
 
-const isParams = (v: unknown): v is Record<string, unknown> | undefined =>
+const isParams = (v: unknown): v is JsonObject | undefined =>
 	v === undefined || isObject(v);
 
 const toCall = (raw: unknown): Call | Instead => {
 	if (!isObject(raw)) return { reply: invalid(null) };
-	const id = idOf(raw);
-	if (raw.jsonrpc !== "2.0" || id === null)
+	// SAFETY: isObject verified raw is a plain non-array JSON object.
+	const obj = raw as JsonObject;
+	const id = idOf(obj);
+	if (obj.jsonrpc !== "2.0" || id === null)
 		return { reply: invalid(id ?? null) };
-	if (typeof raw.method !== "string")
-		return { reply: isClientResponse(raw) ? undefined : invalid(id ?? null) };
+	if (typeof obj.method !== "string")
+		return { reply: isClientResponse(obj) ? undefined : invalid(id ?? null) };
 	// Notifications, e.g. notifications/initialized, get no reply.
 	if (id === undefined) return { reply: undefined };
-	if (!isParams(raw.params))
+	if (!isParams(obj.params))
 		return { reply: error(id, INVALID_PARAMS, "params must be an object") };
-	return { id, method: raw.method, params: raw.params };
+	return { id, method: obj.method, params: obj.params };
 };
 
 /* ---------------------------------------------------------------- methods */
@@ -121,6 +129,7 @@ const callTool = async (
 	const run = RUN[tool.name];
 	if (!run) return error(id, INTERNAL_ERROR, "Tool not implemented");
 	try {
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		return result(id, await run(args as Args, assets));
 	} catch {
 		return result(

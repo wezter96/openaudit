@@ -312,67 +312,64 @@ export const shannonEntropy = (s: SourceText): number => {
 	return h;
 };
 
-export { parseJsonc } from "@openaudit/core";
-
-export const isRecord = (v: unknown): v is Record<string, unknown> =>
-	typeof v === "object" && v !== null && !Array.isArray(v);
+export { isJsonObject as isRecord, parseJsonc } from "@openaudit/core";
 
 /* ------------------------------- references ------------------------------- */
 
 export const cweUrl = (id: CweId) =>
 	`https://cwe.mitre.org/data/definitions/${id}.html`;
 
-const OWASP_2021: Readonly<Record<string, string>> = {
-	a01: "A01_2021-Broken_Access_Control",
-	a02: "A02_2021-Cryptographic_Failures",
-	a03: "A03_2021-Injection",
-	a04: "A04_2021-Insecure_Design",
-	a05: "A05_2021-Security_Misconfiguration",
-	a06: "A06_2021-Vulnerable_and_Outdated_Components",
-	a07: "A07_2021-Identification_and_Authentication_Failures",
-	a08: "A08_2021-Software_and_Data_Integrity_Failures",
-	a09: "A09_2021-Security_Logging_and_Monitoring_Failures",
-	a10: "A10_2021-Server-Side_Request_Forgery_%28SSRF%29",
-};
+const OWASP_2021 = new Map<string, string>([
+	["a01", "A01_2021-Broken_Access_Control"],
+	["a02", "A02_2021-Cryptographic_Failures"],
+	["a03", "A03_2021-Injection"],
+	["a04", "A04_2021-Insecure_Design"],
+	["a05", "A05_2021-Security_Misconfiguration"],
+	["a06", "A06_2021-Vulnerable_and_Outdated_Components"],
+	["a07", "A07_2021-Identification_and_Authentication_Failures"],
+	["a08", "A08_2021-Software_and_Data_Integrity_Failures"],
+	["a09", "A09_2021-Security_Logging_and_Monitoring_Failures"],
+	["a10", "A10_2021-Server-Side_Request_Forgery_%28SSRF%29"],
+]);
 
 /** OWASP Top 10 (2021) page for a category such as `a03`. */
 export const owaspUrl = (category: StandardId) =>
-	`https://owasp.org/Top10/${OWASP_2021[category.toLowerCase()] ?? ""}/`;
+	`https://owasp.org/Top10/${OWASP_2021.get(category.toLowerCase()) ?? ""}/`;
 
-const OWASP_LLM_2025: Readonly<Record<string, string>> = {
-	llm01: "llm01-prompt-injection",
-	llm02: "llm022025-sensitive-information-disclosure",
-	llm03: "llm032025-supply-chain",
-	llm04: "llm042025-data-and-model-poisoning",
-	llm05: "llm052025-improper-output-handling",
-	llm06: "llm062025-excessive-agency",
-	llm07: "llm072025-system-prompt-leakage",
-	llm08: "llm082025-vector-and-embedding-weaknesses",
-	llm09: "llm092025-misinformation",
-	llm10: "llm102025-unbounded-consumption",
-};
+const OWASP_LLM_2025 = new Map<string, string>([
+	["llm01", "llm01-prompt-injection"],
+	["llm02", "llm022025-sensitive-information-disclosure"],
+	["llm03", "llm032025-supply-chain"],
+	["llm04", "llm042025-data-and-model-poisoning"],
+	["llm05", "llm052025-improper-output-handling"],
+	["llm06", "llm062025-excessive-agency"],
+	["llm07", "llm072025-system-prompt-leakage"],
+	["llm08", "llm082025-vector-and-embedding-weaknesses"],
+	["llm09", "llm092025-misinformation"],
+	["llm10", "llm102025-unbounded-consumption"],
+]);
 
 /** OWASP Top 10 for LLM Applications (2025) page for a risk such as `llm01`. */
 export const owaspLlmUrl = (risk: StandardId) =>
-	`https://genai.owasp.org/llmrisk/${OWASP_LLM_2025[risk.toLowerCase()] ?? ""}/`;
+	`https://genai.owasp.org/llmrisk/${OWASP_LLM_2025.get(risk.toLowerCase()) ?? ""}/`;
 
-const WCAG_SLUGS: Readonly<Record<string, string>> = {
-	"1.1.1": "non-text-content",
-	"1.3.1": "info-and-relationships",
-	"1.4.4": "resize-text",
-	"2.1.1": "keyboard",
-	"2.4.3": "focus-order",
-	"2.4.4": "link-purpose-in-context",
-	"2.4.7": "focus-visible",
-	"3.1.1": "language-of-page",
-	"3.2.1": "on-focus",
-	"3.3.2": "labels-or-instructions",
-	"4.1.2": "name-role-value",
-};
+const WCAG_SLUGS = new Map<string, string>([
+	["1.1.1", "non-text-content"],
+	["1.3.1", "info-and-relationships"],
+	["1.4.4", "resize-text"],
+	["2.1.1", "keyboard"],
+	["2.4.3", "focus-order"],
+	["2.4.4", "link-purpose-in-context"],
+	["2.4.7", "focus-visible"],
+	["3.1.1", "language-of-page"],
+	["3.2.1", "on-focus"],
+	["3.3.2", "labels-or-instructions"],
+	["4.1.2", "name-role-value"],
+]);
 
 /** WCAG 2.2 "Understanding" page for a success criterion such as `1.1.1`. */
 export const wcagUrl = (sc: StandardId) =>
-	`https://www.w3.org/WAI/WCAG22/Understanding/${WCAG_SLUGS[sc] ?? ""}.html`;
+	`https://www.w3.org/WAI/WCAG22/Understanding/${WCAG_SLUGS.get(sc) ?? ""}.html`;
 
 /** Converts an arbitrary identifier to kebab-case for rule ids. */
 export const kebab = (s: SourceText): string =>

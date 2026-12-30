@@ -4,7 +4,6 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import {
 	type Auditor,
-	type AuditorResult,
 	type AuditorStatus,
 	correlate,
 	Exec,
@@ -13,6 +12,9 @@ import {
 	type Finding,
 	type FindingInput,
 	Http,
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -36,17 +38,13 @@ import { findingWith, firstResult, must } from "./must";
 // - example-ciphers: `--sslv3 --tlsv1_2` against example.com.
 const sampleText = (name: string) =>
 	readFileSync(fixture("web", "external", `sslyze-${name}.json`), "utf8");
-const sample = (name: string): Record<string, unknown> =>
-	JSON.parse(sampleText(name));
+const sample = (name: string): JsonValue => parseJsonValue(sampleText(name));
 
 /** A recorded report with one scan command's result replaced. */
-const withResult = (
-	name: string,
-	key: string,
-	result: Record<string, unknown>,
-) => {
+const withResult = (name: string, key: string, result: JsonObject) => {
+	// SAFETY: sslyze fixture reports always contain server_scan_results[0].scan_result.
 	const json = sample(name) as {
-		server_scan_results: { scan_result: Record<string, unknown> }[];
+		server_scan_results: { scan_result: Record<string, JsonValue> }[];
 	};
 	const server = json.server_scan_results[0];
 	if (server)
@@ -174,15 +172,23 @@ const correlatePair = (
 	const [tlsResult, sslyzeResult] = correlate([
 		{
 			auditor: "web.tls",
+			title: "TLS",
+			engine: "builtin",
+			categories: ["security"],
 			status: "failed",
+			durationMs: 0,
 			findings: tls.map(asFinding("web.tls")),
 		},
 		{
 			auditor: "web.sslyze",
+			title: "sslyze",
+			engine: "external",
+			categories: ["security"],
 			status: "failed",
+			durationMs: 0,
 			findings: sslyzeFindings.map(asFinding("web.sslyze")),
 		},
-	] as unknown as AuditorResult[]);
+	]);
 	return {
 		tls: must(tlsResult, "the web.tls result"),
 		sslyze: must(sslyzeResult, "the web.sslyze result"),
@@ -202,7 +208,7 @@ const expectOnlyExpiryMerged = (findings: ReadonlyArray<Finding>) => {
 /* ------------------------- known vulnerabilities ------------------------- */
 
 /** Scan command, its result, then the expected rule, severity and CVE tag. */
-type Vulnerability = [string, Record<string, unknown>, string, string, string];
+type Vulnerability = [string, JsonObject, string, string, string];
 
 const VULNERABILITIES: Vulnerability[] = [
 	[
@@ -259,6 +265,7 @@ const expectVulnerability = ([
 		URL_1010,
 	);
 	const f = findings.find((x) => x.ruleId === `web.sslyze/${rule}`);
+	// SAFETY: test double or fixture satisfies the fields exercised by this test.
 	expect(f?.severity).toBe(severity as never);
 	expect(f?.tags).toContain(cve);
 	expect(f?.references?.[0]).toBe(
@@ -573,6 +580,7 @@ describe("web.sslyze parser", () => {
 	});
 
 	test("reports trust-store disagreement only when Mozilla trusts the chain", () => {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const json = sample("tls-v1-0") as {
 			server_scan_results: {
 				scan_result: {

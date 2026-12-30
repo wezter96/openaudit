@@ -1,6 +1,8 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -18,14 +20,14 @@ import { dedupe, type FilePath, inRoot, run, withTempDir } from "./shared";
 
 const ID = "code.pyright";
 
-const PYRIGHT_SEVERITY: Record<string, Severity> = {
-	error: "medium",
-	warning: "low",
-	information: "info",
-};
+const PYRIGHT_SEVERITY = new Map<string, Severity>([
+	["error", "medium"],
+	["warning", "low"],
+	["information", "info"],
+]);
 
 const startPos = (
-	diag: Record<string, unknown>,
+	diag: JsonObject,
 ): {
 	readonly line?: number | undefined;
 	readonly column?: number | undefined;
@@ -41,7 +43,7 @@ const startPos = (
 };
 
 const toPyrightFinding = (
-	diag: Record<string, unknown>,
+	diag: JsonObject,
 	root: FilePath,
 ): FindingInput | undefined => {
 	const file = inRoot(root, str(diag.file));
@@ -49,7 +51,7 @@ const toPyrightFinding = (
 	const rule = str(diag.rule) ?? "type-error";
 	const message = (str(diag.message) ?? rule).replace(/\s+/g, " ").trim();
 	const sevKey = (str(diag.severity) ?? "error").toLowerCase();
-	const severity = PYRIGHT_SEVERITY[sevKey] ?? "low";
+	const severity = PYRIGHT_SEVERITY.get(sevKey) ?? "low";
 	const pos = startPos(diag);
 	return {
 		ruleId: `${ID}/${kebab(rule)}`,
@@ -68,7 +70,7 @@ const toPyrightFinding = (
 
 /** Parses `pyright --outputjson` output. */
 export const parsePyrightReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];

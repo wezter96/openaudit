@@ -1,3 +1,8 @@
+import {
+	type JsonObject,
+	type JsonValue,
+	parseJsonValue,
+} from "@openaudit/core";
 import { isRecord, type SourceFile, truncate } from "../util";
 import {
 	dirOf,
@@ -78,10 +83,10 @@ const isQuotedIni = (val: string) =>
 	val.length > 1 && INI_QUOTES.some((q) => val[0] === q && val.endsWith(q));
 
 /** A quoted value: JSON-decoded, single quotes stripped first. */
-const unquoteIni = (quoted: string): unknown => {
+const unquoteIni = (quoted: string): JsonValue => {
 	const val = quoted[0] === "'" ? quoted.slice(1, -1) : quoted;
 	try {
-		return JSON.parse(val);
+		return parseJsonValue(val);
 	} catch {
 		return val;
 	}
@@ -104,7 +109,7 @@ const unescapeIni = (val: string): string => {
 };
 
 /** A value as the `ini` package (npm's .npmrc parser) unescapes it. */
-const iniValue = (raw: string): unknown => {
+const iniValue = (raw: string): JsonValue => {
 	const val = raw.trim();
 	return isQuotedIni(val) ? unquoteIni(val) : unescapeIni(val);
 };
@@ -160,7 +165,7 @@ const isRegistryKey = (key: ConfigKey) =>
 const registrySetting = (
 	at: SettingSite,
 	key: ConfigKey,
-	value: unknown,
+	value: JsonValue | undefined,
 	separator: "=" | " ",
 ): Registry | undefined => {
 	if (typeof value !== "string" || !isRegistryKey(key)) return undefined;
@@ -175,14 +180,14 @@ const registrySetting = (
 };
 
 /** `true`, `false` and `null` as npm's config reads them. */
-const INI_LITERALS = new Map<unknown, unknown>([
+const INI_LITERALS = new Map<JsonValue | undefined, boolean | null>([
 	["true", true],
 	["false", false],
 	["null", null],
 ]);
 
-const iniLiteral = (raw: unknown) =>
-	INI_LITERALS.has(raw) ? INI_LITERALS.get(raw) : raw;
+const iniLiteral = (raw: JsonValue | undefined): JsonValue | undefined =>
+	INI_LITERALS.get(raw) ?? raw;
 
 /** `key[]=value` appends to a list, which no setting read here is. */
 const isArrayKey = (key: ConfigKey) => key.length > 2 && key.endsWith("[]");
@@ -190,7 +195,9 @@ const isArrayKey = (key: ConfigKey) => key.length > 2 && key.endsWith("[]");
 /** A `key=value` (or bare `key`) line of an .npmrc, or undefined to skip it. */
 const npmrcEntry = (
 	m: RegExpExecArray,
-): { readonly key: ConfigKey; readonly value: unknown } | undefined => {
+):
+	| { readonly key: ConfigKey; readonly value: JsonValue | undefined }
+	| undefined => {
 	const key = npmEnv(String(iniValue(m[2] ?? "")));
 	if (isArrayKey(key)) return undefined;
 	const parsed = m[3] ? iniValue(m[4] ?? "") : true;
@@ -202,7 +209,7 @@ const npmrcEntry = (
 const npmrcValues = (text: string) => {
 	const values = new Map<
 		ConfigKey,
-		{ readonly value: unknown; readonly line: number }
+		{ readonly value: JsonValue | undefined; readonly line: number }
 	>();
 	let inSection = false;
 	stripBom(text)
@@ -222,7 +229,7 @@ const npmrcValues = (text: string) => {
 interface FlagRule {
 	readonly key: ConfigKey;
 	readonly field: "ignoreScripts" | "strictSslOff";
-	readonly matches: (value: unknown) => boolean;
+	readonly matches: (value: JsonValue | undefined) => boolean;
 	/** The setting, not the raw line: a trailing comment can hold anything. */
 	readonly evidence: string;
 }
@@ -267,7 +274,11 @@ const YARNRC: ConfigSyntax = {
 /** One `key value` setting of an .npmrc or .yarnrc, applied to `config`. */
 const applySetting = (
 	config: FileConfig,
-	{ at, key, value }: { at: SettingSite; key: ConfigKey; value: unknown },
+	{
+		at,
+		key,
+		value,
+	}: { at: SettingSite; key: ConfigKey; value: JsonValue | undefined },
 	syntax: ConfigSyntax,
 ) => {
 	const registry = registrySetting(at, key, value, syntax.separator);
@@ -303,10 +314,13 @@ const readYarnrc = (file: SourceFile, config: FileConfig): boolean => {
 };
 
 /** YAML parses an empty file to null; that is a valid, empty config. */
-const isEmptyDoc = (doc: unknown) => doc === null || doc === undefined;
+const isEmptyDoc = (doc: JsonValue | undefined) =>
+	doc === null || doc === undefined;
 
 /** The parsed document, or undefined when the parser throws. */
-const tryParse = (parse: () => unknown): { doc: unknown } | undefined => {
+const tryParse = (
+	parse: () => JsonValue | undefined,
+): { doc: JsonValue | undefined } | undefined => {
 	try {
 		return { doc: parse() };
 	} catch {
@@ -324,7 +338,7 @@ interface ConfigRead {
 /** A Yarn `npmRegistryServer`, at the top level or under `npmScopes.<scope>`. */
 const yarnRegistry = (
 	{ file, config, lineOf }: ConfigRead,
-	value: unknown,
+	value: JsonValue | undefined,
 	scope?: string,
 ) => {
 	if (typeof value !== "string") return;
@@ -338,7 +352,10 @@ const yarnRegistry = (
 	});
 };
 
-const yarnScopeRegistries = (read: ConfigRead, scopes: unknown) => {
+const yarnScopeRegistries = (
+	read: ConfigRead,
+	scopes: JsonValue | undefined,
+) => {
 	if (!isRecord(scopes)) return;
 	for (const [scope, value] of Object.entries(scopes))
 		if (isRecord(value))
@@ -366,7 +383,7 @@ const readYarnrcYml = (file: SourceFile, config: FileConfig): boolean => {
 /** A bunfig `install.registry` or `install.scopes.<scope>`: a URL or `{ url }`. */
 const bunRegistry = (
 	{ file, config, lineOf }: ConfigRead,
-	value: unknown,
+	value: JsonValue | undefined,
 	scope?: string,
 ) => {
 	const url = isRecord(value) ? str(value.url) : str(value);
@@ -380,18 +397,24 @@ const bunRegistry = (
 	});
 };
 
-const bunScopeRegistries = (read: ConfigRead, scopes: unknown) => {
+const bunScopeRegistries = (
+	read: ConfigRead,
+	scopes: JsonValue | undefined,
+) => {
 	if (!isRecord(scopes)) return;
 	for (const [scope, value] of Object.entries(scopes))
 		bunRegistry(read, value, scopeOf(scope));
 };
 
-const installTable = (doc: unknown): Record<string, unknown> =>
+const installTable = (doc: JsonValue | undefined): JsonObject =>
 	isRecord(doc) && isRecord(doc.install) ? doc.install : {};
 
 /** bunfig.toml, parsed with Bun's TOML parser: `install.registry` and `install.scopes`. */
 const readBunfig = (file: SourceFile, config: FileConfig): boolean => {
-	const parsed = tryParse(() => Bun.TOML.parse(stripBom(file.text)));
+	// SAFETY: TOML parses to JSON-compatible values (primitives, arrays, plain objects).
+	const parsed = tryParse(
+		() => Bun.TOML.parse(stripBom(file.text)) as JsonValue,
+	);
 	if (!parsed) return false;
 	const { doc } = parsed;
 	const install = installTable(doc);
@@ -403,7 +426,7 @@ const readBunfig = (file: SourceFile, config: FileConfig): boolean => {
 
 /** pnpm build settings, from pnpm-workspace.yaml or package.json `pnpm`. */
 const readPnpmBuildSettings = (
-	settings: Record<string, unknown>,
+	settings: JsonObject,
 	file: SourceFile,
 	config: FileConfig,
 ) => {
@@ -482,7 +505,7 @@ export const configsFor = (
 	);
 };
 
-export const scopeOfPackage = (name: string) =>
+export const scopeOfPackage = (name: string): string | undefined =>
 	name.startsWith("@") ? name.slice(0, name.indexOf("/")) : undefined;
 
 /** The registry a package manager would fetch `name` from, if configured. */

@@ -5,6 +5,8 @@ import {
 	type AuditContext,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -46,15 +48,15 @@ type RuleCode = string;
 /** Why a spec is not linted. */
 type Reason = string;
 
-const SEVERITY: Readonly<Record<number, Severity>> = {
-	0: "medium",
-	1: "low",
-	2: "info",
-	3: "info",
-};
+const SEVERITY = new Map<number, Severity>([
+	[0, "medium"],
+	[1, "low"],
+	[2, "info"],
+	[3, "info"],
+]);
 
 /** 1-based line where a result's range starts. */
-const startLine = (item: Record<string, unknown>) => {
+const startLine = (item: JsonObject) => {
 	const range = isRecord(item.range) ? item.range : {};
 	const start = isRecord(range.start) ? range.start : {};
 	const line = num(start.line);
@@ -62,7 +64,7 @@ const startLine = (item: Record<string, unknown>) => {
 };
 
 const spectralFinding = (
-	item: Record<string, unknown>,
+	item: JsonObject,
 	code: RuleCode,
 	root: FilePath,
 ): FindingInput => {
@@ -74,7 +76,7 @@ const spectralFinding = (
 	return {
 		ruleId: `code.spectral/${kebab(code) || "unknown"}`,
 		title: truncate(message, 120),
-		severity: SEVERITY[num(item.severity) ?? 1] ?? "low",
+		severity: SEVERITY.get(num(item.severity) ?? 1) ?? "low",
 		category: schemaError ? "reliability" : "best-practices",
 		message: path ? `${message} (at ${path})` : message,
 		location: {
@@ -93,7 +95,7 @@ const spectralFinding = (
 
 /** Parses `spectral lint -f json` output (an array of results). */
 export const parseSpectralOutput = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	const findings: FindingInput[] = [];

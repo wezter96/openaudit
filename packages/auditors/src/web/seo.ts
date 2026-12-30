@@ -5,7 +5,7 @@ import {
 	type HttpResponse,
 	type Severity,
 } from "@openaudit/core";
-import { Effect, type Option } from "effect";
+import { Effect, type Option, Predicate } from "effect";
 
 import {
 	attr,
@@ -305,7 +305,7 @@ const jsonLdFindings = (page: Page, s: El): FindingInput[] => {
 		return [
 			pageFinding(page, "structured-data-invalid", "medium", {
 				title: "JSON-LD structured data does not parse",
-				message: `A JSON-LD block is not valid JSON (${e instanceof Error ? e.message : String(e)}), so search engines ignore it.`,
+				message: `A JSON-LD block is not valid JSON (${Predicate.isError(e) ? e.message : String(e)}), so search engines ignore it.`,
 				location,
 				evidence: truncate(body.replace(/\s+/g, " "), 120),
 				remediation:

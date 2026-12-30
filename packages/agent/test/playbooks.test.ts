@@ -45,6 +45,7 @@ describe("playbooks", () => {
 	test("renderPlaybook appends the checklist", () => {
 		const authz = getPlaybook("agent.authz");
 		expect(authz).toBeDefined();
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const md = renderPlaybook(authz as NonNullable<typeof authz>);
 		expect(md).toContain("## Checklist");
 		expect(md).toContain("- [ ] Built an inventory of entry points");

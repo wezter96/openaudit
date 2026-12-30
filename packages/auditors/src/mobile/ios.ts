@@ -1,8 +1,10 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonValue,
 	lineAt,
 	lineOf,
+	parseJsonValue,
 	skip,
 	type Workspace,
 } from "@openaudit/core";
@@ -95,13 +97,16 @@ const plistFromText = (text: SourceText): PlistDict | undefined => {
 const dependencyNames = (file: FilePath, text: SourceText): string[] => {
 	try {
 		if (file.endsWith("package.json")) {
-			const pkg = JSON.parse(text) as Record<string, unknown>;
-			return ["dependencies", "devDependencies"].flatMap((k) =>
-				Object.keys((pkg[k] as Record<string, unknown> | undefined) ?? {}),
-			);
+			const pkg = parseJsonValue(text);
+			if (!isRecord(pkg)) return [];
+			return ["dependencies", "devDependencies"].flatMap((k) => {
+				const deps = pkg[k];
+				return isRecord(deps) ? Object.keys(deps) : [];
+			});
 		}
-		const doc = parseYamlText(text) as Record<string, unknown> | null;
-		return Object.keys((doc?.dependencies as Record<string, unknown>) ?? {});
+		const doc: unknown = parseYamlText(text);
+		if (!isRecord(doc) || !isRecord(doc.dependencies)) return [];
+		return Object.keys(doc.dependencies);
 	} catch {
 		return [];
 	}
@@ -141,19 +146,21 @@ const scanEntitlements = (scan: SourceScan, files: ReadonlyArray<FilePath>) =>
 
 const parseJsonText = (text: SourceText): { value: unknown } | undefined => {
 	try {
-		return { value: JSON.parse(text) };
+		return { value: parseJsonValue(text) };
 	} catch {
 		return undefined;
 	}
 };
 
-const expoSchemes = (scheme: unknown): unknown[] =>
+const expoSchemes = (
+	scheme: JsonValue | undefined,
+): ReadonlyArray<JsonValue> =>
 	typeof scheme === "string" ? [scheme] : Array.isArray(scheme) ? scheme : [];
 
 const expoSchemeFindings = (
 	file: FilePath,
 	text: SourceText,
-	scheme: unknown,
+	scheme: JsonValue | undefined,
 ): FindingInput[] => {
 	const idx = text.indexOf('"scheme"');
 	const location = {
@@ -172,9 +179,10 @@ const expoJsonFindings = (
 ): FindingInput[] | undefined => {
 	const json = parseJsonText(text)?.value;
 	if (!isRecord(json)) return undefined;
-	const config = (json.expo ?? json) as Record<string, unknown>;
-	const ios = config.ios as Record<string, unknown> | undefined;
+	const config = isRecord(json.expo) ? json.expo : json;
+	const ios = isRecord(config.ios) ? config.ios : undefined;
 	if (!ios) return undefined;
+	// SAFETY: parsed JSON config values are a subset of PlistValue.
 	const infoPlist = asDict(ios.infoPlist as PlistValue | undefined);
 	return [
 		...(infoPlist

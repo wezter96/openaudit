@@ -23,7 +23,7 @@ const NAME_NORMALIZERS: Partial<
 	"crates.io": (name) => name.toLowerCase().replace(/_/g, "-"),
 };
 
-export const directKey = (ecosystem: Ecosystem, name: PackageName) =>
+export const directKey = (ecosystem: Ecosystem, name: PackageName): string =>
 	`${ecosystem}|${NAME_NORMALIZERS[ecosystem]?.(name) ?? name}`;
 
 const REQUIREMENT_NAME = /^\s*([A-Za-z0-9][A-Za-z0-9._-]*)/;
@@ -200,7 +200,7 @@ export const declaredDependencies = (
 	files: ReadonlyArray<SourceFile>,
 ): Set<string> => new Set(files.flatMap(declaredKeys));
 
-export const isHealthManifest = (path: string) =>
+export const isHealthManifest = (path: string): boolean =>
 	isManifest(path) ||
 	(!isFixturePath(path) &&
 		/(^|\/)(Cargo\.toml|pyproject\.toml|Gemfile)$/.test(path));

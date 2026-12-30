@@ -68,6 +68,7 @@ const fromGitHub = (body: GitHubRepo): RepoLookup => {
 
 const parseGitHub = (text: string): RepoLookup => {
 	try {
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		return fromGitHub(JSON.parse(text) as GitHubRepo);
 	} catch {
 		return { kind: "unavailable" };
@@ -124,6 +125,7 @@ interface DnsAnswer {
 
 const answersOf = (text: string | undefined) => {
 	try {
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		return (JSON.parse(text ?? "{}") as DnsAnswer).Answer ?? [];
 	} catch {
 		return [];

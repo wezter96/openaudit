@@ -1,3 +1,4 @@
+import type { JsonObject } from "@openaudit/core";
 import { isRecord, type SourceFile } from "../util";
 import {
 	type Importer,
@@ -62,7 +63,7 @@ interface YarnLock {
 /** One entry of one reading of the file. */
 interface YarnEntry {
 	readonly key: Descriptor;
-	readonly value: Record<string, unknown>;
+	readonly value: JsonObject;
 	readonly line: number | undefined;
 	/** From the reading Yarn 1 uses. */
 	readonly classic: boolean;
@@ -133,7 +134,7 @@ const berryPackage = (
 
 const workspaceImporter = (
 	spec: Descriptor,
-	value: Record<string, unknown>,
+	value: JsonObject,
 ): readonly [string, Importer] => {
 	const dir = spec.slice("workspace:".length);
 	const deps = isRecord(value.dependencies) ? value.dependencies : {};
@@ -182,7 +183,7 @@ const sha1Fragment = (resolved: string | undefined) => {
 };
 
 /** Yarn 1's `resolved` and `integrity`, with an archive's SHA-1 moved over. */
-const classicFetch = (value: Record<string, unknown>) => {
+const classicFetch = (value: JsonObject) => {
 	const resolved = scalar(value.resolved) ?? sourceField(value.resolved);
 	const integrity = scalar(value.integrity);
 	const fragment = sha1Fragment(resolved);

@@ -3,6 +3,7 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonValue,
 	requireTool,
 	type Severity,
 	skip,
@@ -55,7 +56,7 @@ const classify = (kind: string, message: string): Classification => {
 
 /** Parses `actionlint -format '{{json .}}'` output (a JSON array, or null). */
 export const parseActionlintReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: string,
 ): FindingInput[] =>
 	arr(json).flatMap((raw): FindingInput[] => {

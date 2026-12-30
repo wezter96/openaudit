@@ -1,6 +1,7 @@
 import {
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	requireWorkspace,
 } from "@openaudit/core";
 import { Effect } from "effect";
@@ -184,7 +185,7 @@ export const assetFindings = (path: string, size: number): FindingInput[] => {
 const HEAVY_DEPS: ReadonlyArray<{
 	readonly name: string;
 	readonly alternative: string;
-	readonly when?: (deps: Record<string, unknown>) => boolean;
+	readonly when?: (deps: JsonObject) => boolean;
 }> = [
 	{
 		name: "moment",

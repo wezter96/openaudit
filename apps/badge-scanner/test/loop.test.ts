@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Predicate } from "effect";
 
 import {
 	backoffMs,
@@ -44,7 +45,7 @@ const fakeClient = (
 	const client: ScannerClient = {
 		claim: async () => {
 			const step = steps.shift() ?? null;
-			if (step instanceof Error) throw step;
+			if (Predicate.isError(step)) throw step;
 			return step;
 		},
 		report: async (id, result) => {

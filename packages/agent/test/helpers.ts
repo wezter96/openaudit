@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { JsonObject } from "@openaudit/core";
 import {
 	type AuditContext,
 	type AuditOptions,
@@ -86,8 +87,9 @@ export const urlContext = (
 };
 
 /** Loosely typed SDK messages for scripted runs. */
-const msg = (m: Record<string, unknown>): SDKMessage =>
-	m as unknown as SDKMessage;
+const msg = (m: JsonObject): SDKMessage =>
+	// SAFETY: test helpers construct partial SDKMessage payloads matching fields read by our runners.
+	m as SDKMessage;
 
 export const assistant = (error?: string) =>
 	msg({
@@ -97,7 +99,7 @@ export const assistant = (error?: string) =>
 		...(error ? { error } : {}),
 	});
 
-export const result = (subtype = "success", extra: object = {}) =>
+export const result = (subtype = "success", extra: JsonObject = {}) =>
 	msg({
 		type: "result",
 		subtype,

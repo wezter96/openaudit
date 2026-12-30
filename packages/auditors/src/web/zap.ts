@@ -51,18 +51,18 @@ export interface ZapReport {
 }
 
 /** Risk 0-3 → info/low/medium/high (ZAP has no critical level). */
-const RISK: Record<string, Severity> = {
-	"0": "info",
-	"1": "low",
-	"2": "medium",
-	"3": "high",
-};
-const CONFIDENCE: Record<string, "high" | "medium" | "low"> = {
-	"1": "low",
-	"2": "medium",
-	"3": "high",
-	"4": "high",
-};
+const RISK = new Map<string, Severity>([
+	["0", "info"],
+	["1", "low"],
+	["2", "medium"],
+	["3", "high"],
+]);
+const CONFIDENCE = new Map<string, "high" | "medium" | "low">([
+	["1", "low"],
+	["2", "medium"],
+	["3", "high"],
+	["4", "high"],
+]);
 const MAX_INSTANCES = 20;
 
 const kebab = (s: string) =>
@@ -132,7 +132,7 @@ const alertFindings = (
 	back: ReturnType<typeof rewriter>,
 	auditorId: string,
 ): FindingInput[] => {
-	const severity = RISK[alert.riskcode ?? ""];
+	const severity = RISK.get(alert.riskcode ?? "");
 	const name = alert.name ?? alert.alert;
 	if (!severity || !name) return [];
 	// confidence 0 is a ZAP-confirmed false positive.
@@ -155,7 +155,7 @@ const alertFindings = (
 		evidence: instanceEvidence(inst) || undefined,
 		remediation,
 		references,
-		confidence: CONFIDENCE[alert.confidence ?? ""],
+		confidence: CONFIDENCE.get(alert.confidence ?? ""),
 		tags,
 	}));
 };
@@ -256,6 +256,7 @@ const zapCommand = (scan: ZapScan, run: ZapRun, args: ReadonlyArray<string>) =>
 	run.local
 		? [run.local, ...args]
 		: [
+				// SAFETY: run.docker is checked defined before calling.
 				run.docker as string,
 				"run",
 				"--rm",
@@ -280,6 +281,7 @@ const readReport = (dir: string, script: string, res: ExecResult) =>
 				}),
 			);
 		return yield* Effect.try({
+			// SAFETY: ZAP writes JSON output conforming to ZapReport.
 			try: () => JSON.parse(body) as ZapReport,
 			catch: (cause) =>
 				new AuditorError({

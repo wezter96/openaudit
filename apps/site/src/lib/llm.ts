@@ -187,6 +187,7 @@ function cliDocs(): string {
 		md(CLI, "Agent mode (`--json`)"),
 		"## Help output",
 		"Printed by the CLI itself, so it always matches the version the site was built with.",
+		// SAFETY: generated cli-help.json maps command names to help text strings.
 		...Object.entries(help as Record<string, string>).map(helpSection),
 	);
 }
@@ -611,6 +612,7 @@ export const catalogueData = () => ({
 	})),
 	playbooks: playbooks.map((p) => ({
 		...p,
+		// SAFETY: generated playbooks.json maps playbook ids to markdown strings.
 		markdown: (playbookText as Record<string, string>)[p.id] ?? "",
 	})),
 });

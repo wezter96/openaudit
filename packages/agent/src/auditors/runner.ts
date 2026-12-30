@@ -5,6 +5,7 @@ import {
 	type SDKMessage,
 	type SDKResultMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import { Predicate } from "effect";
 import type { ToolHandler } from "./reporting";
 
 /* -------------------------------------------------------------------------- */
@@ -86,5 +87,5 @@ export const pump = async (
 	}
 };
 
-export const errorText = (cause: unknown) =>
-	cause instanceof Error ? cause.message : String(cause);
+export const errorText = (cause: unknown): string =>
+	Predicate.isError(cause) ? cause.message : String(cause);

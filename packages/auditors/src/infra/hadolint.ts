@@ -12,12 +12,12 @@ import { Effect } from "effect";
 import { DOCKERFILE_RE } from "./dockerfile";
 import { asArray, asRecord, targetFiles } from "./shared";
 
-const LEVELS: Record<string, Severity> = {
-	error: "medium",
-	warning: "low",
-	info: "info",
-	style: "info",
-};
+const LEVELS = new Map<string, Severity>([
+	["error", "medium"],
+	["warning", "low"],
+	["info", "info"],
+	["style", "info"],
+]);
 
 /** Hadolint rules with a security impact; the rest are hygiene. */
 const SECURITY_RULES = new Set([
@@ -50,7 +50,7 @@ export const parseHadolintOutput = (stdout: string): FindingInput[] => {
 			{
 				ruleId: `container.hadolint/${code.toLowerCase()}`,
 				title: `${code}: ${message.length > 80 ? `${message.slice(0, 80)}…` : message}`,
-				severity: LEVELS[String(item.level)] ?? "info",
+				severity: LEVELS.get(String(item.level)) ?? "info",
 				category,
 				message,
 				remediation: `See the ${code.startsWith("SC") ? "ShellCheck" : "hadolint"} rule documentation for the fix.`,

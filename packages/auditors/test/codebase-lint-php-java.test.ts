@@ -18,6 +18,8 @@ import {
 	type ExecOptions,
 	type ExecResult,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -39,7 +41,7 @@ import { must } from "./must";
 
 const text = (name: string) =>
 	readFileSync(fixture("lint-langs", name), "utf8");
-const json = (name: string): unknown => JSON.parse(text(name));
+const json = (name: string): JsonValue => parseJsonValue(text(name));
 
 const summary = (
 	findings: ReadonlyArray<{

@@ -37,15 +37,24 @@ interface ToolResult {
 	}>;
 	readonly isError?: boolean;
 }
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | ReadonlyArray<JsonValue> | JsonObject;
+interface JsonObject {
+	readonly [key: string]: JsonValue | undefined;
+}
+
 interface Tool {
 	readonly name: string;
 	readonly description: string;
 	readonly inputSchema: object;
 	readonly annotations?: { readonly readOnlyHint?: boolean };
-	readonly execute: (input: Record<string, unknown>) => Promise<ToolResult>;
+	readonly execute: (input: JsonObject) => Promise<ToolResult>;
 }
 interface ModelContext {
-	registerTool: (tool: Tool, options?: { signal?: AbortSignal }) => unknown;
+	registerTool: (
+		tool: Tool,
+		options?: { signal?: AbortSignal },
+	) => void | Promise<void>;
 }
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -58,11 +67,12 @@ let catalogue: Promise<Catalogue> | undefined;
 const load = () => {
 	catalogue ??= fetch(`${BASE}/data/catalogue.json`).then((r) => {
 		if (!r.ok) throw new Error(`catalogue: HTTP ${r.status}`);
+		// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 		return r.json() as Promise<Catalogue>;
 	});
 	return catalogue;
 };
-const str = (v: unknown, max = 200) =>
+const str = (v: JsonValue | undefined, max = 200): string =>
 	typeof v === "string" ? v.trim().slice(0, max) : "";
 
 const line = (a: Auditor) =>
@@ -183,12 +193,22 @@ const tools: Tool[] = [
 	},
 ];
 
-const context = ((document as unknown as { modelContext?: ModelContext })
-	.modelContext ??
-	(navigator as unknown as { modelContext?: ModelContext }).modelContext) as
-	| ModelContext
-	| undefined;
-if (context && typeof context.registerTool === "function") {
+const isModelContext = (value: unknown): value is ModelContext =>
+	typeof value === "object" &&
+	value !== null &&
+	"registerTool" in value &&
+	typeof value.registerTool === "function";
+
+const getModelContext = (
+	host: Document | Navigator,
+): ModelContext | undefined => {
+	if (!("modelContext" in host)) return undefined;
+	const candidate = host.modelContext;
+	return isModelContext(candidate) ? candidate : undefined;
+};
+
+const context = getModelContext(document) ?? getModelContext(navigator);
+if (context) {
 	// Unregister when the page goes away (including into the back/forward cache).
 	const controller = new AbortController();
 	addEventListener("pagehide", () => controller.abort(), { once: true });

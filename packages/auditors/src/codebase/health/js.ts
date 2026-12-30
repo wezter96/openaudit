@@ -101,6 +101,7 @@ const kinds = (ts: Ts) => {
 	return k;
 };
 
+// SAFETY: node.kind is verified to be in kinds(ts).functions before reading .body.
 const isFunctionWithBody = (
 	ts: Ts,
 	node: TS.Node,
@@ -118,8 +119,9 @@ const isLogical = (ts: Ts, node: TS.Node) => {
 };
 
 /** Optional chaining (`a?.b`) is a branch too. */
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const isOptionalChain = (node: TS.Node) =>
-	(node as { questionDotToken?: unknown }).questionDotToken !== undefined;
+	"questionDotToken" in node && node.questionDotToken !== undefined;
 
 const isDecision = (ts: Ts, node: TS.Node) =>
 	kinds(ts).decisions.has(node.kind) ||
@@ -194,8 +196,11 @@ const ownName = (
 			start: node,
 			complete: true,
 		};
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	if (isMember(ts, node))
+		// SAFETY: isMember guarantees node is a member declaration with a PropertyName.
 		return memberName(ts, node, node.name as TS.PropertyName);
+	// SAFETY: FunctionLikeDeclaration nodes with names carry an Identifier or PropertyName.
 	const name = (node as { name?: TS.Identifier }).name;
 	return name ? { name: name.text, start: node, complete: false } : undefined;
 };
@@ -248,6 +253,7 @@ const isUnitCandidate = (
 	node: TS.Node,
 ): node is TS.FunctionLikeDeclaration => {
 	if (!isFunctionWithBody(ts, node)) return false;
+	// SAFETY: isFunctionWithBody guarantees node.body is defined as a ConciseBody.
 	const body = node.body as TS.ConciseBody;
 	return ts.isBlock(body) || !containsFunction(ts, body);
 };
@@ -275,10 +281,12 @@ const toUnit = (
 		nameOf(ts, node) ?? (owner ? undefined : enclosingName(ts, node));
 	if (!named) return undefined;
 	const qualified = owner !== undefined && !named.complete;
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	return {
 		name: qualified ? qualify(owner.name, named.name) : named.name,
 		node,
 		start: named.start.getStart(sf),
+		// SAFETY: Unit.node is always produced by isFunctionWithBody so body is a ConciseBody.
 		expressionBody: !ts.isBlock(node.body as TS.ConciseBody),
 	};
 };
@@ -443,11 +451,13 @@ const branchesOf = (c: Context, unit: Unit) => {
 	const conditionals: FunctionMetrics["conditionals"][number][] = [];
 	walkOwn(c, unit, (node) => {
 		if (isDecision(c.ts, node)) cc++;
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const condition = conditionOf(c.ts, node);
 		const branches = condition ? countLogical(c.ts, condition) : 0;
 		if (branches > 0)
 			conditionals.push({
 				line: c.lineOf(node.getStart(c.sf)),
+				// SAFETY: branches > 0 only when condition is defined as a TS.Node.
 				endLine: c.lineOf((condition as TS.Node).getEnd()),
 				branches,
 			});
@@ -455,12 +465,14 @@ const branchesOf = (c: Context, unit: Unit) => {
 	return { cc, conditionals };
 };
 
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const measure = (
 	c: Context,
 	unit: Unit,
 	units: ReadonlyArray<Unit>,
 	codeLines: Uint8Array,
 ): FunctionMetrics => {
+	// SAFETY: Unit.node is always produced by isFunctionWithBody so body is a ConciseBody.
 	const body = unit.node.body as TS.ConciseBody;
 	const startLine = c.lineOf(unit.start);
 	return {

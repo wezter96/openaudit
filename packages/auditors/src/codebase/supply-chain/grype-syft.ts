@@ -3,6 +3,8 @@ import {
 	AuditorError,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -28,7 +30,7 @@ import { run, scanPath, vulnFinding, withTempDir } from "./shared";
 /*                                    grype                                   */
 /* -------------------------------------------------------------------------- */
 
-const strings = (value: unknown): string[] =>
+const strings = (value: JsonValue | undefined): string[] =>
 	arr(value).filter((v): v is string => typeof v === "string");
 
 const baseScores = (cvss: unknown): number[] => {
@@ -37,7 +39,7 @@ const baseScores = (cvss: unknown): number[] => {
 	return score !== undefined ? [score] : [];
 };
 
-const grypeSeverity = (vuln: Record<string, unknown>): Severity => {
+const grypeSeverity = (vuln: JsonObject): Severity => {
 	const label = str(vuln.severity)?.toLowerCase();
 	if (label === "negligible") return "info";
 	if (label && label !== "unknown") return severityOf(label);
@@ -126,7 +128,7 @@ const grypeFinding = (m: GrypeMatch, root: RootPath) => {
 
 /** Parses `grype -o json`. */
 export const parseGrypeReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: RootPath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];
@@ -246,7 +248,7 @@ export const classifyLicenseExpression = (
 		: result;
 };
 
-const licenseValues = (art: Record<string, unknown>): string[] =>
+const licenseValues = (art: JsonObject): string[] =>
 	arr(art.licenses).flatMap((l) => {
 		if (typeof l === "string") return [l];
 		if (!isRecord(l)) return [];
@@ -338,7 +340,7 @@ const missingLicenseFinding = (
 
 /** Turns `syft -o syft-json` into licence-policy findings. */
 export const parseSyftLicenses = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: RootPath,
 ): FindingInput[] => {
 	if (!isRecord(json)) return [];
@@ -370,7 +372,9 @@ const isPlainPath = (value: string) =>
 	!value.startsWith("-");
 
 /** `sbomOut` must be a plain, non-empty path string. */
-export const validSbomPath = (value: unknown): string | undefined =>
+export const validSbomPath = (
+	value: JsonValue | undefined,
+): string | undefined =>
 	typeof value === "string" && isPlainPath(value) ? value : undefined;
 
 export const syftLicenses = defineAuditor({

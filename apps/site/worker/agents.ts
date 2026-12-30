@@ -68,7 +68,8 @@ export const linkHeader = (markdown?: string): string =>
 	].join(", ");
 
 /** About 4 characters a token: the estimate x-markdown-tokens reports. */
-export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
+export const estimateTokens = (text: string): number =>
+	Math.ceil(text.length / 4);
 
 const JSON_TYPE = "application/json";
 const MARKDOWN = "text/markdown; charset=utf-8";

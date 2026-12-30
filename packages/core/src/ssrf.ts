@@ -1,6 +1,6 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Predicate } from "effect";
 
 import type { Auditor } from "./auditor";
 import { AuditorError } from "./errors";
@@ -342,8 +342,12 @@ export const parsePublicUrl = (
 };
 
 /** IPv4 first: servers often lack IPv6 egress even when a host publishes AAAA. */
-const pickAddress = (addresses: ReadonlyArray<string>): string =>
-	addresses.find((a) => isIP(a) === 4) ?? (addresses[0] as string);
+const pickAddress = (addresses: ReadonlyArray<string>): string => {
+	const first = addresses[0];
+	if (first === undefined)
+		throw new SsrfError("dns", "DNS resolution returned no addresses");
+	return addresses.find((a) => isIP(a) === 4) ?? first;
+};
 
 /**
  * Full check: syntax, then one DNS resolution. Every resolved address must be
@@ -642,7 +646,7 @@ export const guardedHttpLayer = (
 				try: (signal) => guardedFetch(url, init, { guard, limits, signal }),
 				catch: (cause) =>
 					new AuditorError({
-						message: `Request to ${url} failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+						message: `Request to ${url} failed: ${Predicate.isError(cause) ? cause.message : String(cause)}`,
 						cause,
 					}),
 			}),

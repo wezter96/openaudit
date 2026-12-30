@@ -7,6 +7,7 @@ import { type Policy, policies } from "../lib/policies";
 
 export const getStaticPaths = (() => policies.map((policy) => ({ params: { policy: policy.slug }, props: { policy } }))) satisfies GetStaticPaths;
 
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const { policy } = Astro.props as { policy: Policy };
 ---
 

@@ -1,6 +1,9 @@
 import {
 	type AuditContext,
 	type AuditorError,
+	isJsonObject,
+	type JsonObject,
+	type JsonValue,
 	requireWorkspace,
 	type SkipAudit,
 	type Workspace,
@@ -85,7 +88,7 @@ export type YamlPath = ReadonlyArray<string | number>;
 
 export interface YamlDoc {
 	/** Plain JS value of the document. */
-	readonly value: unknown;
+	readonly value: JsonValue | undefined;
 	/** 1-based line of the key (or item) at `path`; falls back to the closest ancestor. */
 	readonly lineOf: (path: YamlPath) => number | undefined;
 }
@@ -153,10 +156,11 @@ const offsetAt = (root: unknown, path: YamlPath): number | undefined => {
 /** Plain JS value of a document, or `undefined` when it has errors or cannot be converted. */
 const documentValue = (
 	doc: Document.Parsed,
-): { readonly value: unknown } | undefined => {
+): { readonly value: JsonValue | undefined } | undefined => {
 	if (doc.errors.length > 0) return undefined;
 	try {
-		return { value: doc.toJS({ maxAliasCount: 1000 }) };
+		// SAFETY: YAML documents convert to JSON-compatible primitives, arrays, and plain objects.
+		return { value: doc.toJS({ maxAliasCount: 1000 }) as JsonValue };
 	} catch {
 		return undefined;
 	}
@@ -185,15 +189,12 @@ export const parseYaml = (text: string): ParsedYaml => {
 	return { docs, hasErrors: docs.length < parsed.length };
 };
 
-/** Narrows an unknown YAML value to a plain object. */
-export const asRecord = (v: unknown): Record<string, unknown> | undefined =>
-	isObject(v) && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+/** Narrows a YAML value to a plain object. */
+export const asRecord = (v: unknown): JsonObject | undefined =>
+	isJsonObject(v) ? v : undefined;
 
-const isObject = (v: unknown): v is object =>
-	v !== null && typeof v === "object";
-
-/** Narrows an unknown YAML value to an array (empty otherwise). */
-export const asArray = (v: unknown): ReadonlyArray<unknown> =>
+/** Narrows a YAML value to an array (empty otherwise). */
+export const asArray = (v: JsonValue | undefined): ReadonlyArray<JsonValue> =>
 	Array.isArray(v) ? v : [];
 
 /** Variable names that usually hold credentials. */

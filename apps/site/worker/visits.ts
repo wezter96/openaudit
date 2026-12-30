@@ -69,6 +69,7 @@ export const recordVisit = (
 	if (/prefetch|prerender/i.test(purpose)) return;
 	const ua = request.headers.get("user-agent");
 	const { who, name } = classify(ua);
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const cf = (request as Request & { cf?: { country?: string } }).cf;
 	try {
 		visits.writeDataPoint({

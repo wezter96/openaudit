@@ -20,6 +20,8 @@ import {
 	type FindingInput,
 	GIT_HARDENING_ENV,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -36,8 +38,8 @@ import { findingsOf, firstResult, must } from "./must";
 
 const fx = (name: string) => fixture("api", "oasdiff", name);
 const read = (name: string) => readFileSync(fx(name), "utf8");
-const recordedYaml: unknown = JSON.parse(read("breaking-yaml.json"));
-const recordedJson: unknown = JSON.parse(read("breaking-json.json"));
+const recordedYaml: JsonValue = parseJsonValue(read("breaking-yaml.json"));
+const recordedJson: JsonValue = parseJsonValue(read("breaking-json.json"));
 
 const tmps: string[] = [];
 afterAll(() => {
@@ -374,6 +376,7 @@ describe("code.oasdiff", () => {
 		const catFile = call(2);
 		const run = call(3);
 		expect(calls.length).toBe(4);
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		const root = mergeBase.cmd[2] as string;
 		expect(realpathSync(root)).toBe(realpathSync(target));
 		for (const c of [mergeBase, lsTree, catFile]) expectHardenedGit(c, root);
@@ -397,6 +400,7 @@ describe("code.oasdiff", () => {
 		expect(catFile.cmd.slice(3)).toEqual(["cat-file", "blob", BASE_OID]);
 
 		// oasdiff: our empty config, no external refs, relative temp files.
+		// SAFETY: enclosing guard ensures this value is a defined string.
 		const cwd = run.options?.cwd as string;
 		expect(cwd).not.toBe(root);
 		expect(run.cmd).toEqual([
@@ -598,6 +602,7 @@ const realGitFakeOasdiff = async (repo: string) => {
 						) => {
 							if (cmd[0] !== "/fake/oasdiff") return live.run(cmd, options);
 							return Effect.sync((): ExecResult => {
+								// SAFETY: enclosing guard ensures this value is a defined string.
 								const cwd = options?.cwd as string;
 								seen.push(
 									cmd

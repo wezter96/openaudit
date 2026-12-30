@@ -251,6 +251,7 @@ const runWithMockOsv = (
 			Effect.sync(() => {
 				calls.push({ url, init });
 				if (url.endsWith("/querybatch")) {
+					// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 					const { queries } = JSON.parse(init?.body ?? "{}") as {
 						queries: Array<{ package: { name: string }; version: string }>;
 					};

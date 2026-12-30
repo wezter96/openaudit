@@ -76,8 +76,8 @@ const painter =
 		color ? `${CODES[style]}${text}${CODES.reset}` : text;
 
 // Every string from the report may come from a hostile repo or site.
-const t = (value: unknown) => sanitizeText(value);
-const block = (value: unknown) =>
+const t = (value: string): string => sanitizeText(value);
+const block = (value: string): string =>
 	sanitizeText(value, { multiline: true }).replace(/\n/g, "\n     ");
 
 export const toTerminal = (

@@ -184,14 +184,18 @@ describe("svg helpers", () => {
 const HOSTILE = `<script>alert(1)</script>"'\u202Ejavascript:alert(1)\u2066x\u0000`;
 const RAW = ["<script", "\"'", "\u202E", "\u2066", "\u0000"];
 
-const hostileSummary = (): TargetSummary => ({
-	...summary(96, "A"),
-	grade: HOSTILE as TargetSummary["grade"],
-	score: HOSTILE as unknown as number,
-	categories: [{ category: HOSTILE, score: 1, grade: "A" }],
-	hiddenBy: [{ kind: HOSTILE, value: HOSTILE, reason: HOSTILE, count: 1 }],
-	openauditVersion: HOSTILE,
-});
+const hostileSummary = (): TargetSummary => {
+	const base = {
+		...summary(96, "A"),
+		grade: HOSTILE,
+		score: HOSTILE,
+		categories: [{ category: HOSTILE, score: 1, grade: "A" }],
+		hiddenBy: [{ kind: HOSTILE, value: HOSTILE, reason: HOSTILE, count: 1 }],
+		openauditVersion: HOSTILE,
+	};
+	// SAFETY: intentionally injects hostile strings into grade/score fields to verify SVG escaping.
+	return JSON.parse(JSON.stringify(base)) as TargetSummary;
+};
 
 const hostileProject = (): ProjectState => {
 	const bad = scan({

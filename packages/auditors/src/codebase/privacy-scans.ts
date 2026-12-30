@@ -31,7 +31,7 @@ export type TrackingId = string;
 /** A tracker's name in the shared list. */
 export type TrackerName = string;
 
-export const isEnvFile = (path: FilePath) =>
+export const isEnvFile = (path: FilePath): boolean =>
 	/^\.env(\.|$)/.test(baseName(path));
 
 /** A script element or loader line, so a tracker URL in code is a real load. */

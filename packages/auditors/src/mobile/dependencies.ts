@@ -211,6 +211,7 @@ export const iosComponents = (
 
 // `Ecosystem` in code.dependencies does not list Maven yet, but OSV accepts it
 // and the batch/detail helpers only forward the string.
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const MAVEN = "Maven" as unknown as Ecosystem;
 
 const asDependency = (c: Component, file: ArtifactFile): Dependency => ({

@@ -6,7 +6,7 @@ import {
 	requireWorkspace,
 	skip,
 } from "@openaudit/core";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 
 import {
 	type Dependency,
@@ -115,7 +115,7 @@ const loadSettings = (ctx: AuditContext) =>
 		try: () => readHealthSettings(ctx.options.settings?.[DEPENDENCY_HEALTH_ID]),
 		catch: (e) =>
 			new AuditorError({
-				message: e instanceof Error ? e.message : String(e),
+				message: Predicate.isError(e) ? e.message : String(e),
 			}),
 	});
 

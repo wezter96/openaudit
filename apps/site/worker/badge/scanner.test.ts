@@ -90,6 +90,7 @@ describe("claim and upload", () => {
 		at(T0 + 30 * 60 + 1);
 		const second = (await claim()).job;
 		expect(second?.id).not.toBe(first?.id);
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const row = h.d1.sqlite
 			.query("SELECT status, error FROM scans WHERE id = ?")
 			.get(first?.id ?? "") as { status: string; error: string };
@@ -103,6 +104,7 @@ describe("claim and upload", () => {
 		const expiry = T0 + 30 * 60 + 1;
 		at(expiry);
 		expect(await claim()).toEqual({ job: null });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const row = h.d1.sqlite
 			.query("SELECT next_scan_at FROM projects WHERE id = ?")
 			.get(reg.id) as { next_scan_at: number };
@@ -117,6 +119,7 @@ describe("claim and upload", () => {
 			...okReport(),
 			error: "site: <script>timed out</script>",
 		});
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const state = (await (
 			await h.call("GET", `/api/badges/${reg.id}`)
 		).json()) as ProjectState;
@@ -145,6 +148,7 @@ describe("claim and upload", () => {
 		expect(
 			h.r2.objects.get(`${reg.id}/${job.id}/codebase.html`)?.contentType,
 		).toBe("text/html; charset=utf-8");
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const state = (await (
 			await h.call("GET", `/api/badges/${reg.id}`)
 		).json()) as ProjectState;
@@ -174,6 +178,7 @@ describe("claim and upload", () => {
 		const good = await scanOnce();
 		at(T0 + 8 * 86_400);
 		await scanOnce({ status: "failed", error: "verification file missing" });
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const state = (await (
 			await h.call("GET", `/api/badges/${reg.id}`)
 		).json()) as ProjectState;
@@ -194,6 +199,7 @@ describe("claim and upload", () => {
 			at(T0 + i * 8 * 86_400);
 			jobs.push(await scanOnce(okReport(90 + i)));
 		}
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const ids = h.d1.sqlite.query("SELECT id FROM scans").all() as {
 			id: string;
 		}[];
@@ -216,6 +222,7 @@ describe("claim and upload", () => {
 		expect((await h.call("GET", `/v/${reg.id}/report`)).status).toBe(404);
 		const again = await activeProject(h);
 		expect(again.id).toBe(reg.id);
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const state = (await (
 			await h.call("GET", `/api/badges/${reg.id}`)
 		).json()) as ProjectState;

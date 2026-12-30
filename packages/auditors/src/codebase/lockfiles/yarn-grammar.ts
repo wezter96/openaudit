@@ -1,3 +1,4 @@
+import type { JsonObject, JsonValue } from "@openaudit/core";
 import { isRecord } from "../util";
 import { parseYaml, yamlKeyLines } from "./shared";
 
@@ -30,7 +31,7 @@ type YarnToken =
 
 /** A parsed file and the line of each top-level key. */
 export interface YarnDocument {
-	readonly obj: Record<string, unknown>;
+	readonly obj: JsonObject;
 	readonly lines: Map<string, number>;
 }
 
@@ -135,7 +136,7 @@ const PUNCTUATION = new Map<string, "colon" | "comma">([
 ]);
 
 const scanPunctuation = (st: LexState): Scan | undefined => {
-	const type = PUNCTUATION.get(st.s[st.i] as string);
+	const type = PUNCTUATION.get(st.s[st.i] ?? "");
 	if (!type) return undefined;
 	return { chop: 1, token: { type, line: st.line } };
 };
@@ -143,9 +144,9 @@ const scanPunctuation = (st: LexState): Scan | undefined => {
 const BARE_END = new Set([":", " ", "\n", "\r", ","]);
 
 const scanBare = (st: LexState): Scan | undefined => {
-	if (!/[a-zA-Z/.-]/.test(st.s[st.i] as string)) return undefined;
+	if (!/[a-zA-Z/.-]/.test(st.s[st.i] ?? "")) return undefined;
 	let j = st.i;
-	while (j < st.s.length && !BARE_END.has(st.s[j] as string)) j++;
+	while (j < st.s.length && !BARE_END.has(st.s[j] ?? "")) j++;
 	const value = st.s.slice(st.i, j);
 	return { chop: j - st.i, token: { type: "string", value, line: st.line } };
 };
@@ -217,15 +218,15 @@ class YarnParser {
 		return this.token;
 	}
 
-	parse(indent: Depth): Record<string, unknown> {
-		const obj: Record<string, unknown> = Object.create(null);
+	parse(indent: Depth): JsonObject {
+		const obj: JsonObject = Object.create(null);
 		let more = true;
 		while (more) more = this.step(obj, indent);
 		return obj;
 	}
 
 	/** Reads the next token of a block; false where the block ends. */
-	private step(obj: Record<string, unknown>, indent: Depth): boolean {
+	private step(obj: JsonObject, indent: Depth): boolean {
 		const t = this.token;
 		switch (t.type) {
 			case "newline":
@@ -254,7 +255,7 @@ class YarnParser {
 	}
 
 	private entry(
-		obj: Record<string, unknown>,
+		obj: Record<string, JsonValue | undefined>,
 		t: ScalarToken,
 		indent: Depth,
 	): boolean {
@@ -284,7 +285,7 @@ class YarnParser {
 	}
 
 	private entryValue(indent: Depth): {
-		readonly value: unknown;
+		readonly value: JsonValue | undefined;
 		readonly plain: boolean;
 	} {
 		const wasColon = this.token.type === "colon";
@@ -316,7 +317,7 @@ export const grammarDocument = (text: string): YarnDocument | undefined => {
 /** The file read as YAML, or `undefined` where it is not a YAML mapping. */
 export const yamlDocument = (text: string): YarnDocument | undefined => {
 	try {
-		const doc: unknown = parseYaml(text);
+		const doc: JsonValue | undefined = parseYaml(text);
 		if (isRecord(doc))
 			return { obj: doc, lines: yamlKeyLines(text, undefined) };
 	} catch {

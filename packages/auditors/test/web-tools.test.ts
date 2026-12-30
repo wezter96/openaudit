@@ -8,6 +8,8 @@ import {
 	type ExecResult,
 	type FindingInput,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -22,7 +24,7 @@ import { findingWith, firstResult, must } from "./must";
 
 const sampleText = (name: string) =>
 	readFileSync(fixture("web", "external", name), "utf8");
-const sample = (name: string): unknown => JSON.parse(sampleText(name));
+const sample = (name: string): JsonValue => parseJsonValue(sampleText(name));
 
 const runWithExec = (
 	auditor: Auditor,
@@ -181,6 +183,7 @@ describe("web.pa11y", () => {
 
 describe("web.zap-baseline", () => {
 	test("maps ZAP alerts to findings and restores the original host", () => {
+		// SAFETY: test double or fixture satisfies the fields exercised by this test.
 		const findings = parseZapReport(sample("zap-baseline.json") as never, {
 			from: "host.docker.internal",
 			to: "127.0.0.1",

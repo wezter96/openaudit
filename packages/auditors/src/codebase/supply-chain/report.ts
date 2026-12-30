@@ -1,4 +1,4 @@
-import type { FindingInput } from "@openaudit/core";
+import type { FindingInput, JsonObject, JsonValue } from "@openaudit/core";
 
 import { arr } from "../../tool";
 
@@ -7,7 +7,7 @@ import { arr } from "../../tool";
 /* -------------------------------------------------------------------------- */
 
 /** A parsed JSON object. */
-export type Json = Record<string, unknown>;
+export type Json = JsonObject;
 /** Workspace-relative path of a scanned file. */
 export type FilePath = string;
 /** Absolute path of the scanned workspace. */
@@ -42,5 +42,5 @@ export const firstPerKey = (entries: Iterable<Keyed>): FindingInput[] => {
 };
 
 /** The string items of a JSON array. */
-export const strings = (value: unknown): string[] =>
+export const strings = (value: JsonValue | undefined): string[] =>
 	arr(value).filter((v): v is string => typeof v === "string");

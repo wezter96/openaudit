@@ -3,12 +3,13 @@ import {
 	type Confidence,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
 	requireWorkspace,
 	Severity,
 	skip,
 	type Workspace,
 } from "@openaudit/core";
-import { Effect, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 
 import {
 	type Dependency,
@@ -98,9 +99,7 @@ export const anyOf = (values: ReadonlyArray<string>): string | undefined => {
 };
 
 /** `license` (string or legacy `{type}`) or legacy `licenses` (alternatives). */
-export const npmLicense = (
-	pkg: Record<string, unknown>,
-): string | undefined => {
+export const npmLicense = (pkg: JsonObject): string | undefined => {
 	const single = stringOrType(pkg.license)?.trim();
 	if (single) return single;
 	return Array.isArray(pkg.licenses)
@@ -117,7 +116,7 @@ interface LockEntry {
 
 const NODE_MODULES = "node_modules/";
 
-type LockPackage = Record<string, unknown> & { readonly version: string };
+type LockPackage = JsonObject & { readonly version: string };
 
 /** An installed (not linked) package of a package-lock `packages` map. */
 const isInstalledPackage = (
@@ -159,7 +158,7 @@ const packageLockEntries = (file: SourceFile): Array<[string, LockEntry]> => {
 const arrayOrEmpty = (v: unknown): ReadonlyArray<unknown> =>
 	Array.isArray(v) ? v : [];
 
-type ComposerPackage = Record<string, unknown> & {
+type ComposerPackage = JsonObject & {
 	readonly name: string;
 	readonly version: string;
 };
@@ -247,10 +246,8 @@ const npmCandidates = (d: Dependency, installDir: FilePath | undefined) => [
 	]),
 ];
 
-const isInstalledVersion = (
-	pkg: unknown,
-	d: Dependency,
-): pkg is Record<string, unknown> => isRecord(pkg) && pkg.version === d.version;
+const isInstalledVersion = (pkg: unknown, d: Dependency): pkg is JsonObject =>
+	isRecord(pkg) && pkg.version === d.version;
 
 /**
  * The first installed npm package.json matching the dependency's version.
@@ -530,7 +527,7 @@ const decodeSettings = Schema.decodeUnknownSync(LicenseSettings);
 
 const invalidSettings = (cause: unknown) =>
 	new AuditorError({
-		message: `Invalid settings["${LICENSES_ID}"]: ${cause instanceof Error ? cause.message : String(cause)}`,
+		message: `Invalid settings["${LICENSES_ID}"]: ${Predicate.isError(cause) ? cause.message : String(cause)}`,
 		cause,
 	});
 

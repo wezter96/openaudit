@@ -99,10 +99,15 @@ export const summarize = (results: ReadonlyArray<AuditorResult>): Summary => {
  * pass/fail statuses, correlation (dropping a kept finding promotes one of its
  * duplicates) and the summary. Unchanged results are returned as they were.
  */
+export interface FilteredResults {
+	readonly results: AuditorResult[];
+	readonly summary: Summary;
+}
+
 export const filterFindings = (
 	results: ReadonlyArray<AuditorResult>,
 	keep: (f: Finding) => boolean,
-): { results: AuditorResult[]; summary: Summary } => {
+): FilteredResults => {
 	const filtered = results.map((r): AuditorResult => {
 		const findings = r.findings.filter(keep);
 		if (findings.length === r.findings.length) return r;

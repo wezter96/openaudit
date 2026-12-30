@@ -41,6 +41,7 @@ const unbase = (pathname: string) =>
 		? pathname.slice(BASE.length)
 		: pathname;
 const fonts = join(site, "node_modules", "@expo-google-fonts");
+// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 const self = (await Bun.file(
 	join(site, "src", "generated", "self-audit.json"),
 ).json()) as {
@@ -80,20 +81,20 @@ const C = {
 	none: "#d5dbe3",
 	accent: "#2340e8",
 };
-const ARC: Record<string, string> = {
-	A: "#19a86a",
-	B: "#7fb236",
-	C: "#f0a22b",
-	D: "#e04a1f",
-	F: "#a1123a",
-};
-const GRADE: Record<string, string> = {
-	A: "#0b7a4e",
-	B: "#4f7a12",
-	C: "#8c5600",
-	D: "#b4380f",
-	F: "#a1123a",
-};
+const ARC = new Map<string, string>([
+	["A", "#19a86a"],
+	["B", "#7fb236"],
+	["C", "#f0a22b"],
+	["D", "#e04a1f"],
+	["F", "#a1123a"],
+]);
+const GRADE = new Map<string, string>([
+	["A", "#0b7a4e"],
+	["B", "#4f7a12"],
+	["C", "#8c5600"],
+	["D", "#b4380f"],
+	["F", "#a1123a"],
+]);
 const sha = (s: string) =>
 	`'sha256-${createHash("sha256").update(s).digest("base64")}'`;
 const esc = (s: string) =>
@@ -138,7 +139,7 @@ const dial = (): string => {
 	)
 		.map((s) => {
 			const dash = (clamp(s.score ?? 0) / 100) * segLength;
-			return `<path d="${s.d}" fill="none" stroke="${C.none}" stroke-width="6"/><path d="${s.d}" fill="none" stroke="${ARC[s.grade ?? "A"]}" stroke-width="6" stroke-dasharray="${dash.toFixed(2)} ${segLength.toFixed(2)}"/>`;
+			return `<path d="${s.d}" fill="none" stroke="${C.none}" stroke-width="6"/><path d="${s.d}" fill="none" stroke="${ARC.get(s.grade ?? "A")}" stroke-width="6" stroke-dasharray="${dash.toFixed(2)} ${segLength.toFixed(2)}"/>`;
 		})
 		.join("");
 	const ring = 2 * Math.PI * 80;
@@ -147,9 +148,9 @@ const dial = (): string => {
 <path d="${ticks(120, 93, 96.5, false)}" stroke="${C.graphite}" stroke-width=".8" opacity=".5"/>
 <path d="${ticks(120, 92, 97, true)}" stroke="${C.ink}" stroke-width="1.3" opacity=".6"/>
 <circle cx="120" cy="120" r="80" fill="none" stroke="${C.none}" stroke-width="15"/>
-<circle cx="120" cy="120" r="80" fill="none" stroke="${ARC[grade]}" stroke-width="15" stroke-linecap="round" stroke-dasharray="${((clamp(score) / 100) * ring).toFixed(2)} ${ring.toFixed(2)}" transform="rotate(-90 120 120)"/>
-<circle cx="${cap.x}" cy="${cap.y}" r="4" fill="${C.paper2}" stroke="${ARC[grade]}" stroke-width="3"/>
-<text x="117" y="146" text-anchor="middle" font-family="Inter" font-weight="800" font-size="92" letter-spacing="-6" fill="${GRADE[grade]}">${grade}</text>
+<circle cx="120" cy="120" r="80" fill="none" stroke="${ARC.get(grade)}" stroke-width="15" stroke-linecap="round" stroke-dasharray="${((clamp(score) / 100) * ring).toFixed(2)} ${ring.toFixed(2)}" transform="rotate(-90 120 120)"/>
+<circle cx="${cap.x}" cy="${cap.y}" r="4" fill="${C.paper2}" stroke="${ARC.get(grade)}" stroke-width="3"/>
+<text x="117" y="146" text-anchor="middle" font-family="Inter" font-weight="800" font-size="92" letter-spacing="-6" fill="${GRADE.get(grade)}">${grade}</text>
 <text x="120" y="170" text-anchor="middle" font-family="JetBrains Mono" font-weight="500" font-size="11" fill="${C.ink}">${clamp(score)}<tspan fill="${C.graphite}" font-size="8.5">/100</tspan></text>`;
 };
 
@@ -522,6 +523,7 @@ for (const url of [
 	if (!(await exists(path))) broken.push(`agent files -> ${url}`);
 }
 // Docs search results (remote MCP) link to headings: each id must exist.
+// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 const docsData = (await Bun.file(join(dist, "data", "docs.json")).json()) as {
 	sections: { url: string }[];
 };

@@ -4,6 +4,8 @@ import {
 	defineAuditor,
 	type ExecResult,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	redact,
 	type Severity,
 	type SkipAudit,
@@ -42,7 +44,7 @@ export interface ImageConfig {
 }
 
 const toConfig = (
-	config: Record<string, unknown> | undefined,
+	config: JsonObject | undefined,
 	created: unknown,
 	size: unknown,
 ): ImageConfig => ({
@@ -227,19 +229,19 @@ export const configFindings = (
 	now: EpochMillis = Date.now(),
 ): FindingInput[] => CONFIG_RULES.flatMap((rule) => rule(image, cfg, now));
 
-const TRIVY_SEVERITY: Record<string, Severity> = {
-	CRITICAL: "critical",
-	HIGH: "high",
-	MEDIUM: "medium",
-	LOW: "low",
-};
+const TRIVY_SEVERITY = new Map<string, Severity>([
+	["CRITICAL", "critical"],
+	["HIGH", "high"],
+	["MEDIUM", "medium"],
+	["LOW", "low"],
+]);
 
 export interface TrivyResult {
 	readonly findings: FindingInput[];
 	readonly config: ImageConfig | undefined;
 }
 
-type JsonRecord = Record<string, unknown>;
+type JsonRecord = JsonObject;
 
 const osEolFindings = (
 	image: ImageName,
@@ -263,7 +265,7 @@ const osEolFindings = (
 	];
 };
 
-const optionalString = (v: unknown): string | undefined =>
+const optionalString = (v: JsonValue | undefined): string | undefined =>
 	typeof v === "string" ? v : undefined;
 
 const vulnerabilityFinding = (
@@ -278,7 +280,7 @@ const vulnerabilityFinding = (
 	return {
 		ruleId: "container.image/vulnerability",
 		title: `${id} in ${pkg}`,
-		severity: TRIVY_SEVERITY[String(vuln.Severity)] ?? "info",
+		severity: TRIVY_SEVERITY.get(String(vuln.Severity)) ?? "info",
 		category: "supply-chain",
 		message: `${pkg}@${version} is affected by ${id}${vuln.Title ? `: ${vuln.Title}` : ""}.`,
 		remediation: fixed
@@ -299,7 +301,7 @@ const secretFinding = (target: ImageName, secret: JsonRecord): FindingInput => {
 	return {
 		ruleId: "container.image/secret",
 		title: `Secret in image: ${secret.Title ?? secret.RuleID ?? "credential"}`,
-		severity: TRIVY_SEVERITY[String(secret.Severity)] ?? "high",
+		severity: TRIVY_SEVERITY.get(String(secret.Severity)) ?? "high",
 		category: "security",
 		message: `A ${secret.Category ? `${secret.Category} ` : ""}secret (${secret.RuleID ?? "unknown rule"}) is embedded in ${target}.`,
 		remediation:
@@ -315,7 +317,7 @@ const secretFinding = (target: ImageName, secret: JsonRecord): FindingInput => {
 };
 
 /** The records in a JSON array, skipping anything that is not an object. */
-const records = (v: unknown): JsonRecord[] =>
+const records = (v: JsonValue | undefined): JsonRecord[] =>
 	asArray(v).flatMap((item) => {
 		const record = asRecord(item);
 		return record ? [record] : [];

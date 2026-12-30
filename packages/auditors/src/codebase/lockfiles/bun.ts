@@ -1,3 +1,4 @@
+import type { JsonValue } from "@openaudit/core";
 import { isRecord, type SourceFile } from "../util";
 import {
 	declaredSpecs,
@@ -14,7 +15,7 @@ import {
 
 /** `name@spec` from a bun.lock package entry, split at the version `@`. */
 const splitIdent = (
-	value: unknown,
+	value: JsonValue | undefined,
 ): { name: string; spec: string } | undefined => {
 	if (!Array.isArray(value)) return undefined;
 	const ident = str(value[0]);
@@ -25,7 +26,7 @@ const splitIdent = (
 
 const bunPackage = (
 	key: string,
-	value: unknown,
+	value: JsonValue | undefined,
 	line: number | undefined,
 ): LockedPackage => {
 	const ident = splitIdent(value);
@@ -50,10 +51,11 @@ const bunImporters = (workspaces: unknown): Map<string, Importer> => {
 	return importers;
 };
 
-const parseJsonc = (text: string): unknown => {
+const parseJsonc = (text: string): JsonValue | undefined => {
 	try {
 		// Bun's own parser: comments, trailing commas, single quotes and a BOM.
-		return Bun.JSONC.parse(text);
+		// SAFETY: JSONC parses to JSON values (primitives, arrays, or plain objects).
+		return Bun.JSONC.parse(text) as JsonValue;
 	} catch {
 		return undefined;
 	}

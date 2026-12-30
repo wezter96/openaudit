@@ -18,8 +18,10 @@ export interface Region {
 }
 
 /** Whether `index` falls in one of `regions`, which are sorted and disjoint. */
-export const within = (regions: ReadonlyArray<Region>, index: Offset) =>
-	containing(regions, index) !== undefined;
+export const within = (
+	regions: ReadonlyArray<Region>,
+	index: Offset,
+): boolean => containing(regions, index) !== undefined;
 
 const containing = (
 	regions: ReadonlyArray<Region>,
@@ -29,6 +31,7 @@ const containing = (
 	let hi = regions.length - 1;
 	while (lo <= hi) {
 		const mid = (lo + hi) >> 1;
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const r = regions[mid] as Region;
 		if (index < r.start) hi = mid - 1;
 		else if (index >= r.end) lo = mid + 1;
@@ -467,6 +470,7 @@ const definitionAt = (
 	k: number,
 	referenced: ReadonlySet<string | undefined>,
 ): Definition | undefined => {
+	// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 	const text = (lines[k] as Line).text;
 	const footnote = FOOTNOTE_DEF.exec(text);
 	if (footnote)
@@ -494,6 +498,7 @@ const definitions = ({ text, lines, code }: Doc): Region[] => {
 	const referenced = new Set([...text.matchAll(FOOTNOTE_REF)].map((m) => m[1]));
 	const regions: Region[] = [];
 	for (let k = 0; k < lines.length; k++) {
+		// SAFETY: enclosing check guarantees the runtime value matches the asserted type.
 		const line = lines[k] as Line;
 		if (within(code, line.start)) continue;
 		const def = definitionAt(lines, k, referenced);

@@ -6,6 +6,8 @@ import {
 	type Category,
 	defineAuditor,
 	type FindingInput,
+	type JsonObject,
+	type JsonValue,
 	requireTool,
 	requireWorkspace,
 	type Severity,
@@ -40,9 +42,7 @@ const PHPSTAN_LEVELS = new Set<unknown>(
 );
 
 /** `settings["code.phpstan"].level`: an integer 0-10 or "max". */
-export const phpstanLevel = (
-	settings: Record<string, unknown> | undefined,
-): string => {
+export const phpstanLevel = (settings: JsonObject | undefined): string => {
 	const level = settings?.level;
 	if (level === "max") return "max";
 	return String(PHPSTAN_LEVELS.has(level) ? level : PHPSTAN_DEFAULT_LEVEL);
@@ -125,10 +125,7 @@ const phpstanRemediation = (missing: boolean, tip: string | undefined) =>
 		.filter(Boolean)
 		.join(" ");
 
-const phpstanMessage = (
-	m: Record<string, unknown>,
-	file: FilePath,
-): FindingInput => {
+const phpstanMessage = (m: JsonObject, file: FilePath): FindingInput => {
 	const message = str(m.message) ?? "PHPStan error";
 	const identifier = str(m.identifier);
 	const { category, severity } = phpstanClass(identifier);
@@ -152,7 +149,7 @@ const phpstanMessage = (
 
 const phpstanFile = (
 	path: FilePath,
-	entry: unknown,
+	entry: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	const file = inRoot(root, path);
@@ -164,7 +161,7 @@ const phpstanFile = (
 
 /** Parses `phpstan analyse --error-format=json`; general (non-file) errors are dropped. */
 export const parsePhpstanReport = (
-	json: unknown,
+	json: JsonValue | undefined,
 	root: FilePath,
 ): FindingInput[] => {
 	if (!isRecord(json) || !isRecord(json.files)) return [];

@@ -34,6 +34,7 @@ const sql = async (query: string): Promise<Row[]> => {
 	);
 	const text = await res.text();
 	if (!res.ok) throw new Error(`Analytics Engine ${res.status}: ${text}`);
+	// SAFETY: parsed JSON payload conforms to the expected boundary shape.
 	return (JSON.parse(text) as { data: Row[] }).data;
 };
 

@@ -14,6 +14,8 @@ import {
 	Exec,
 	type ExecResult,
 	Http,
+	type JsonValue,
+	parseJsonValue,
 	type Report,
 	runAudit,
 	Workspaces,
@@ -32,8 +34,8 @@ import {
 } from "../src/codebase/external";
 import { fixture } from "./helpers";
 
-const sample = (name: string): unknown =>
-	JSON.parse(
+const sample = (name: string): JsonValue =>
+	parseJsonValue(
 		readFileSync(fixture("codebase", "external", `${name}.json`), "utf8"),
 	);
 const sampleText = (name: string) =>

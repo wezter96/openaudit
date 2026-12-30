@@ -25,7 +25,8 @@ const arcReverse = (c: number, r: number, a0: number, a1: number): string => {
 	return `M${f(x0)} ${f(y0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 0 ${f(x1)} ${f(y1)}`;
 };
 
-export const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+export const clamp = (n: number): number =>
+	Math.max(0, Math.min(100, Math.round(n)));
 
 /** One major tick every 10 points, minor ticks every 2. */
 export const ticks = (c: number, r0: number, r1: number, major: boolean) => {

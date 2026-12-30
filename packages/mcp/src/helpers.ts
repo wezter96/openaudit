@@ -1,15 +1,12 @@
 import { realpath, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import type * as Agent from "@openaudit/agent";
-import type { Auditor, Report } from "@openaudit/core";
+import type { Auditor, JsonObject, Report } from "@openaudit/core";
 import { Effect } from "effect";
 
 type Playbook = Agent.Playbook;
 
-export const textResult = (
-	text: string,
-	structuredContent?: Record<string, unknown>,
-) => ({
+export const textResult = (text: string, structuredContent?: JsonObject) => ({
 	content: [{ type: "text" as const, text }],
 	...(structuredContent ? { structuredContent } : {}),
 });
