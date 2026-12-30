@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
+import { hygiene } from "../src/codebase/hygiene";
 import {
 	parseBandageJson,
 	parseBloodScannerJson,
@@ -13,6 +17,7 @@ import {
 } from "../src/codebase/lockfiles/blood";
 import { scanSecurity } from "../src/codebase/security";
 import { isLockfile, isTestPath, languageOf } from "../src/codebase/util";
+import { ruleIds, runAuditor } from "./helpers";
 
 describe("Blood & C++ language helpers", () => {
 	test("recognizes .blood, .🩸, and missing C++ extensions", () => {
@@ -313,5 +318,20 @@ describe("parseBloodScannerJson", () => {
 			file: "package.blood",
 			line: 7,
 		});
+	});
+});
+
+describe("Blood hygiene lockfile check", () => {
+	test("accepts package.lock when package.blood accompanies package.json", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "openaudit-blood-hygiene-"));
+		try {
+			writeFileSync(join(dir, "package.json"), '{"name":"demo","bin":{}}');
+			writeFileSync(join(dir, "package.blood"), 'package { name: "demo" }');
+			writeFileSync(join(dir, "package.lock"), "deps = []\n");
+			const report = await runAuditor(hygiene, dir);
+			expect(ruleIds(report)).not.toContain("code.hygiene/lockfile-missing");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });

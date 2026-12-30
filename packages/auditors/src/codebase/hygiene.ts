@@ -66,7 +66,10 @@ const DOC_CHECKS: ReadonlyArray<FileCheck> = [
 /** Checks that run after the .gitignore ones, in report order. */
 const BUILD_CHECKS: ReadonlyArray<FileCheck> = [
 	{
-		missing: (files) => files.includes("package.json") && !has(files, LOCKFILE),
+		missing: (files) =>
+			files.includes("package.json") &&
+			!has(files, LOCKFILE) &&
+			!(files.includes("package.blood") && files.includes("package.lock")),
 		finding: {
 			ruleId: "code.hygiene/lockfile-missing",
 			title: "No dependency lockfile",
