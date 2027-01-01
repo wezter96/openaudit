@@ -299,10 +299,15 @@ const requestParams = (
 
 /** An error for responses that stopped without a complete answer. */
 const stopError = (response: BetaMessage): AuditorError | undefined => {
-	if (response.stop_reason === "refusal")
+	if (response.stop_reason === "refusal") {
+		const category =
+			response.stop_details?.type === "refusal"
+				? response.stop_details.category
+				: undefined;
 		return new AuditorError({
-			message: `Claude declined to triage this report${response.stop_details?.category ? ` (${response.stop_details.category})` : ""}.`,
+			message: `Claude declined to triage this report${category ? ` (${category})` : ""}.`,
 		});
+	}
 	if (response.stop_reason === "max_tokens")
 		return new AuditorError({
 			message: "AI insights response was truncated (max_tokens).",

@@ -17,7 +17,7 @@
 		"@orpc/openapi": "catalog:",
 		"@orpc/server": "catalog:",
 		"@orpc/zod": "catalog:",
-		"effect": "4.2.1",
+		"effect": "4.2.3",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
